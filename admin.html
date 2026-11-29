@@ -10,25 +10,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS CDN with Warm Studio Palette -->
+  <!-- Tailwind CSS CDN with Army Green & Warm Beige Palette -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: '#FF791D',
-            brandDark: '#E06512',
-            brandLight: '#FFF3E8',
-            secondary: '#CC783F',
-            secondaryLight: '#996C4E',
-            espresso: '#665448',
-            dark: '#33302D',
-            muted: '#665448',
-            card: '#FFFFFF',
-            canvas: '#FAF7F4',
-            cream: '#F3ECE4',
-            borderCard: '#DFD5CA'
+            brand: '#D6C7B2',
+            brandDark: '#E6DAC8',
+            brandLight: '#5E6846',
+            secondary: '#C4B299',
+            secondaryLight: '#D6C7B2',
+            espresso: '#5E6846',
+            dark: '#F4EFE6',
+            muted: '#C4B299',
+            card: '#4B5338',
+            canvas: '#3F472E',
+            cream: '#2B311F',
+            borderCard: '#5E6846'
           },
           fontFamily: {
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
@@ -46,24 +46,24 @@
   <style>
     .editorial-grid-bg {
       background-image:
-        linear-gradient(to right, rgba(102, 84, 72, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(102, 84, 72, 0.05) 1px, transparent 1px);
+        linear-gradient(to right, rgba(214, 199, 178, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(214, 199, 178, 0.07) 1px, transparent 1px);
       background-size: 32px 32px;
     }
     @media print {
       body * { visibility: hidden; }
       #spk-modal-content, #spk-modal-content * { visibility: visible; }
-      #spk-modal-content { position: fixed; inset: 0; padding: 24px; background: white; z-index: 9999; }
+      #spk-modal-content { position: fixed; inset: 0; padding: 24px; background: white; color: #111; z-index: 9999; }
     }
   </style>
 </head>
-<body class="bg-canvas editorial-grid-bg text-dark font-sans antialiased selection:bg-brand selection:text-white min-h-screen flex flex-col justify-between">
+<body class="bg-canvas editorial-grid-bg text-dark font-sans antialiased selection:bg-brand selection:text-[#2B311F] min-h-screen flex flex-col justify-between">
 
   <!-- ==================== EDITORIAL NAVBAR ==================== -->
-  <header class="sticky top-0 z-50 bg-canvas/95 backdrop-blur-md border-b border-espresso/20">
+  <header class="sticky top-0 z-50 bg-canvas/95 backdrop-blur-md border-b border-brand/25">
     <!-- Top Editorial Micro-Bar -->
-    <div class="border-b border-espresso/10 bg-cream/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] text-espresso">
+    <div class="border-b border-brand/15 bg-cream/90">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] text-muted">
         <span>SOLO, INDONESIA &bull; EST. 2023</span>
         <span class="hidden sm:inline">DRIZZLEOS ENTERPRISE SUITE</span>
         <span>CRM &bull; ERP &bull; SCM</span>
@@ -73,13 +73,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 grid grid-cols-2 md:grid-cols-3 items-center gap-4">
       <!-- Left Navigation -->
       <nav class="hidden md:flex items-center gap-6 text-xs font-mono uppercase tracking-wider">
-        <a href="index.html" class="text-espresso hover:text-dark transition" data-i18n="nav.catalog">Beranda & Katalog</a>
-        <a href="order.html" class="text-espresso hover:text-dark transition" data-i18n="nav.order">Pesan Sekarang</a>
+        <a href="index.html" class="text-muted hover:text-dark transition" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+        <a href="order.html" class="text-muted hover:text-dark transition" data-i18n="nav.order">Pesan Sekarang</a>
       </nav>
 
       <!-- Center Logo -->
       <a href="index.html" class="flex items-center md:justify-center gap-2.5 group">
-        <div class="w-8 h-8 border-2 border-dark bg-brand flex items-center justify-center font-serif italic font-bold text-white text-lg group-hover:bg-dark transition-colors shadow-[2px_2px_0_0_#33302D]">
+        <div class="w-8 h-8 border-2 border-[#2B311F] bg-brand flex items-center justify-center font-serif italic font-bold text-[#2B311F] text-lg group-hover:bg-[#2B311F] group-hover:text-brand transition-colors shadow-[2px_2px_0_0_#2B311F]">
           D
         </div>
         <div class="md:text-center">
@@ -91,35 +91,35 @@
       <!-- Right Navigation & Language Switcher -->
       <div class="flex items-center justify-end gap-3 sm:gap-4">
         <nav class="hidden md:flex items-center gap-5 text-xs font-mono uppercase tracking-wider">
-          <a href="tracking.html" class="text-espresso hover:text-dark transition" data-i18n="nav.tracking">Lacak Pesanan</a>
-          <a href="admin.html" class="text-brand font-bold flex items-center gap-1.5 px-2.5 py-1 border border-brand/40 bg-brandLight" data-i18n-html="nav.admin">
+          <a href="tracking.html" class="text-muted hover:text-dark transition" data-i18n="nav.tracking">Lacak Pesanan</a>
+          <a href="admin.html" class="text-brand font-bold flex items-center gap-1.5 px-2.5 py-1 border border-brand/50 bg-brandLight" data-i18n-html="nav.admin">
             <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
             Dashboard Admin
           </a>
         </nav>
 
         <!-- Language Switcher ID | EN -->
-        <div class="lang-switcher inline-flex items-center rounded border border-espresso/30 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
-          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-white shadow-xs">ID</button>
+        <div class="lang-switcher inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-[#2B311F] shadow-xs">ID</button>
           <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
         </div>
 
         <!-- WhatsApp Official Badge -->
-        <a href="https://wa.me/6289522951860" target="_blank" class="hidden xl:flex items-center gap-1.5 text-[10px] font-mono text-dark bg-card px-2.5 py-1 border border-espresso/30 hover:border-brand transition">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <a href="https://wa.me/6289522951860" target="_blank" class="hidden xl:flex items-center gap-1.5 text-[10px] font-mono text-dark bg-card px-2.5 py-1 border border-brand/40 hover:border-brand transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span class="font-bold">WA: +62 895-2295-1860</span>
         </a>
       </div>
     </div>
 
     <!-- Mobile Quick Nav -->
-    <div class="md:hidden border-t border-espresso/15 bg-cream/60 px-4 py-2 flex items-center justify-center gap-4 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
-      <a href="index.html" class="text-espresso whitespace-nowrap" data-i18n="nav.catalog">Beranda & Katalog</a>
-      <span class="text-espresso/30">/</span>
-      <a href="order.html" class="text-espresso whitespace-nowrap" data-i18n="nav.order">Pesan Sekarang</a>
-      <span class="text-espresso/30">/</span>
-      <a href="tracking.html" class="text-espresso whitespace-nowrap" data-i18n="nav.tracking">Lacak Pesanan</a>
-      <span class="text-espresso/30">/</span>
+    <div class="md:hidden border-t border-brand/15 bg-cream/85 px-4 py-2 flex items-center justify-center gap-4 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
+      <a href="index.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+      <span class="text-muted/40">/</span>
+      <a href="order.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.order">Pesan Sekarang</a>
+      <span class="text-muted/40">/</span>
+      <a href="tracking.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.tracking">Lacak Pesanan</a>
+      <span class="text-muted/40">/</span>
       <a href="admin.html" class="text-brand font-bold whitespace-nowrap" data-i18n="nav.admin">Dashboard Admin</a>
     </div>
   </header>
@@ -343,7 +343,7 @@
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-card border border-borderCard p-3.5 rounded-xl shadow-sm">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-xs font-mono font-bold text-muted uppercase mr-1">Filter Segmen:</span>
-          <button onclick="setCRMSegmentFilter('ALL')" id="crm-filter-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-white transition shadow-sm">Semua</button>
+          <button onclick="setCRMSegmentFilter('ALL')" id="crm-filter-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-[#2B311F] transition shadow-sm">Semua</button>
           <button onclick="setCRMSegmentFilter('Baru')" id="crm-filter-baru" class="px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition">Baru</button>
           <button onclick="setCRMSegmentFilter('Repeat')" id="crm-filter-repeat" class="px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition">Repeat</button>
           <button onclick="setCRMSegmentFilter('Instansi')" id="crm-filter-instansi" class="px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition">Instansi</button>
@@ -392,7 +392,7 @@
             <h3 class="font-bold text-sm text-dark font-mono uppercase mt-0.5">Inventaris Bahan Baku & Kemasan Gudang</h3>
             <p class="text-xs text-muted mt-0.5">Stok kain, tinta, dan kemasan berkurang otomatis saat SPK/produksi berjalan. Status otomatis menjadi "Stok Kritis" jika stok berada di bawah batas minimum.</p>
           </div>
-          <button onclick="triggerAutoPOAll()" class="bg-brand hover:bg-brandDark text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+          <button onclick="triggerAutoPOAll()" class="bg-brand hover:bg-brandDark text-[#2B311F] text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
             <span>+ Auto-Procurement Seluruh Bahan Kurang</span>
           </button>
         </div>
@@ -578,7 +578,7 @@
           <h3 class="text-lg font-extrabold text-dark" id="spk-modal-title">Dokumen SPK Produksi</h3>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="window.print()" class="text-xs font-semibold px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brandDark transition">
+          <button onclick="window.print()" class="text-xs font-semibold px-3 py-1.5 bg-brand text-[#2B311F] rounded-lg hover:bg-brandDark transition">
             🖨️ Cetak SPK
           </button>
           <button onclick="closeSPKModal()" class="text-muted hover:text-dark text-xl font-bold px-2">&times;</button>
@@ -617,7 +617,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeResiModal()" class="px-3.5 py-2 bg-canvas border border-borderCard rounded-lg text-xs">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-brand text-white font-bold rounded-lg text-xs hover:bg-brandDark transition">Simpan Resi</button>
+          <button type="submit" class="px-4 py-2 bg-brand text-[#2B311F] font-bold rounded-lg text-xs hover:bg-brandDark transition">Simpan Resi</button>
         </div>
       </form>
     </div>
@@ -729,7 +729,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closePOModal()" class="px-3.5 py-2 bg-canvas border border-borderCard rounded-lg text-xs hover:border-dark">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-brand text-white font-bold rounded-lg text-xs hover:bg-brandDark transition shadow-sm">
+          <button type="submit" class="px-4 py-2 bg-brand text-[#2B311F] font-bold rounded-lg text-xs hover:bg-brandDark transition shadow-sm">
             Kirim PO (Status: ORDERED)
           </button>
         </div>
@@ -775,10 +775,10 @@
       </div>
 
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="confirmPayment()" class="flex-1 bg-brand hover:bg-brandDark text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
+        <button type="button" onclick="confirmPayment()" class="flex-1 bg-brand hover:bg-brandDark text-[#2B311F] font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
           ✓ Simpan Pembayaran ke Kas ERP
         </button>
-        <button type="button" onclick="closePaymentModal()" class="px-4 bg-canvas border border-borderCard rounded-xl text-xs text-dark hover:border-dark transition">
+        <button type="button" onclick="closePaymentModal()" class="px-4 bg-canvas border border-borderCard rounded-xl text-xs text-dark hover:border-brand transition">
           Batal
         </button>
       </div>
@@ -786,17 +786,17 @@
   </div>
 
   <!-- ==================== FOOTER ==================== -->
-  <footer class="bg-dark text-cream/80 border-t-2 border-brand py-8 text-xs mt-12">
+  <footer class="bg-[#2B311F] text-muted border-t-2 border-brand py-8 text-xs mt-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div>
-        <span class="font-serif font-bold text-white text-base">Drizzle Project</span>
-        <p class="mt-0.5 font-mono text-[11px] text-cream/60">&copy; 2026 Drizzle Project. All Product Include Packaging. Est. Late 2023.</p>
+        <span class="font-serif font-bold text-dark text-base">Drizzle Project</span>
+        <p class="mt-0.5 font-mono text-[11px] text-muted/80">&copy; 2026 Drizzle Project. All Product Include Packaging. Est. Late 2023.</p>
         <p class="mt-0.5 font-mono text-[11px]">WhatsApp Resmi: <a href="https://wa.me/6289522951860" target="_blank" class="text-brand font-semibold hover:underline">+62 895-2295-1860</a></p>
       </div>
       <div class="flex items-center gap-6 font-mono text-[11px] uppercase tracking-wider">
-        <a href="index.html" class="hover:text-white transition">Beranda &amp; Katalog</a>
-        <a href="order.html" class="hover:text-white transition">Pesan Sekarang</a>
-        <a href="tracking.html" class="hover:text-white transition">Lacak Pesanan</a>
+        <a href="index.html" class="hover:text-dark transition">Beranda &amp; Katalog</a>
+        <a href="order.html" class="hover:text-dark transition">Pesan Sekarang</a>
+        <a href="tracking.html" class="hover:text-dark transition">Lacak Pesanan</a>
         <a href="admin.html" class="text-brand font-bold">Dashboard Admin</a>
       </div>
     </div>
@@ -1044,7 +1044,7 @@
           <div class="pt-1.5 border-t border-borderCard flex items-center justify-between gap-1 flex-wrap">
             <div class="flex items-center gap-1">
               ${prevStage ? `<button onclick="advanceStage('${order.orderId}', '${prevStage}')" title="Kembalikan ke ${prevStage}" class="px-2 py-0.5 rounded bg-canvas border border-borderCard hover:bg-borderCard text-muted hover:text-dark font-mono font-bold text-[10px]">&larr;</button>` : ''}
-              ${nextStage ? `<button onclick="advanceStage('${order.orderId}', '${nextStage}')" title="Majukan ke ${nextStage}" class="px-2 py-0.5 rounded bg-brand text-white hover:bg-brandDark font-mono font-bold text-[10px] flex items-center gap-0.5">${nextLabel}</button>` : ''}
+              ${nextStage ? `<button onclick="advanceStage('${order.orderId}', '${nextStage}')" title="Majukan ke ${nextStage}" class="px-2 py-0.5 rounded bg-brand text-[#2B311F] hover:bg-brandDark font-mono font-bold text-[10px] flex items-center gap-0.5">${nextLabel}</button>` : ''}
             </div>
             
             <div class="flex items-center gap-1">
@@ -1229,7 +1229,7 @@
         const btn = document.getElementById(`crm-filter-${f.toLowerCase()}`);
         if (!btn) return;
         if (f === segment) {
-          btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-white transition shadow-sm';
+          btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-[#2B311F] transition shadow-sm';
         } else {
           btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition';
         }
@@ -1283,7 +1283,7 @@
           <td class="px-4 py-3 font-mono font-bold text-dark tabular-nums">${window.DrizzleApp.formatRupiah(c.totalSpent || 0)}</td>
           <td class="px-4 py-3 text-muted max-w-xs truncate">${esc(c.address || '-')}</td>
           <td class="px-4 py-3 text-right whitespace-nowrap">
-            <button onclick="openCustomerOrdersModal('${esc(c.customerId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-white transition font-mono font-bold text-[10px] mr-1 shadow-sm">
+            <button onclick="openCustomerOrdersModal('${esc(c.customerId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-[#2B311F] transition font-mono font-bold text-[10px] mr-1 shadow-sm">
               Riwayat (${cOrders.length})
             </button>
             <a href="order.html${cOrders.length > 0 ? '?reorder=' + encodeURIComponent(cOrders[0].orderId) : ''}" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-dark text-[10px] text-muted">
@@ -1400,7 +1400,7 @@
           <td class="px-4 py-3">${packBadge}</td>
           <td class="px-4 py-3">${statusBadge}</td>
           <td class="px-4 py-3 text-right">
-            <button onclick="openPOModal('${esc(m.materialId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-white transition font-mono font-bold text-[10px] shadow-sm">
+            <button onclick="openPOModal('${esc(m.materialId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-[#2B311F] transition font-mono font-bold text-[10px] shadow-sm">
               Terbitkan PO ke Vendor
             </button>
           </td>
@@ -1465,7 +1465,7 @@
                            <button onclick="openResiModal('${esc(o.orderId)}')" class="text-[10px] font-mono underline text-muted hover:text-dark">Edit Resi</button>
                          </div>`;
           } else if (isQC && isLunas) {
-            actionBtn = `<button onclick="openResiModal('${esc(o.orderId)}')" class="px-3 py-1.5 rounded-lg bg-brand text-white font-bold text-[11px] hover:bg-brandDark transition shadow-sm flex items-center gap-1 ml-auto">
+            actionBtn = `<button onclick="openResiModal('${esc(o.orderId)}')" class="px-3 py-1.5 rounded-lg bg-brand text-[#2B311F] font-bold text-[11px] hover:bg-brandDark transition shadow-sm flex items-center gap-1 ml-auto">
                            <span>🚚 Input Resi Kurir (Kirim)</span>
                          </button>`;
           } else if (isQC && !isLunas) {

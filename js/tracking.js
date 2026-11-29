@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
     phoneChips.forEach(c => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'px-2.5 py-1 rounded-lg bg-brandLight text-brand hover:bg-brand hover:text-white text-xs font-mono font-bold border border-brand/20 transition shadow-sm flex items-center gap-1';
+      btn.className = 'px-2.5 py-1 rounded-lg bg-brandLight text-brand hover:bg-brand hover:text-[#2B311F] text-xs font-mono font-bold border border-brand/30 transition shadow-sm flex items-center gap-1';
       btn.innerHTML = `<span>WA: ${esc(c.whatsapp)}</span>`;
       btn.title = `Lacak via WhatsApp (${c.name})`;
       btn.addEventListener('click', () => {
@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = isSelected 
-        ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white shadow-sm transition'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-[#2B311F] shadow-sm transition'
         : 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-card text-dark border border-borderCard hover:border-brand transition shadow-sm';
       btn.textContent = `${ord.orderId} (${ord.serviceName || ord.serviceId})`;
       btn.addEventListener('click', () => {
@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
         circleClass = 'bg-emerald-500 text-white border-emerald-500';
         circleText = '✓';
       } else if (isActive) {
-        circleClass = 'bg-brand text-white border-brand ring-4 ring-brand/20 animate-pulse';
+        circleClass = 'bg-brand text-[#2B311F] border-brand ring-4 ring-brand/25 animate-pulse';
         circleText = idx + 1;
       } else {
         circleClass = 'bg-card text-muted border-borderCard';

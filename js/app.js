@@ -413,7 +413,7 @@ function showToast(message, type = 'info') {
   }
 
   const toast = document.createElement('div');
-  toast.className = 'pointer-events-auto bg-[#33302D] text-[#FAF7F4] border border-[#E6DDD6]/30 rounded-xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5 text-xs transition-all duration-300 transform translate-y-3 opacity-0';
+  toast.className = 'pointer-events-auto bg-[#2B311F] text-[#F4EFE6] border border-[#D6C7B2]/40 rounded-xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5 text-xs transition-all duration-300 transform translate-y-3 opacity-0';
 
   let icon = '⚡';
   if (type === 'success') icon = '✓';
@@ -421,8 +421,8 @@ function showToast(message, type = 'info') {
   else if (type === 'danger') icon = '✕';
 
   toast.innerHTML = `
-    <span class="w-5 h-5 rounded-full bg-[#FF791D]/20 text-[#FF791D] flex items-center justify-center font-bold text-[11px] shrink-0">${icon}</span>
-    <span class="flex-1 text-[#FAF7F4] text-[11px] leading-tight font-sans font-medium">${message}</span>
+    <span class="w-5 h-5 rounded-full bg-[#D6C7B2]/20 text-[#D6C7B2] flex items-center justify-center font-bold text-[11px] shrink-0">${icon}</span>
+    <span class="flex-1 text-[#F4EFE6] text-[11px] leading-tight font-sans font-medium">${message}</span>
   `;
 
   container.appendChild(toast);
@@ -535,7 +535,7 @@ const KANBAN_STAGES_CONFIG = [
   { key: 'DESIGN',      label: '2. Desain & Brief',        badge: 'bg-sky-100 text-sky-800 border-sky-300' },
   { key: 'PRINTING',    label: '3. Sablon & Bordir',       badge: 'bg-blue-100 text-blue-800 border-blue-300' },
   { key: 'SEWING',      label: '4. Jahit & Assembly',      badge: 'bg-purple-100 text-purple-800 border-purple-300' },
-  { key: 'QC',          label: '5. Quality Control',       badge: 'bg-orange-100 text-orange-800 border-orange-300' },
+  { key: 'QC',          label: '5. Quality Control',       badge: 'bg-[#E6DAC8] text-[#2B311F] border-[#C4B299]' },
   { key: 'SHIPPED',     label: '6. Siap Kirim / Terkirim', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
   { key: 'CANCELLED',   label: '✕ Dibatalkan',             badge: 'bg-red-100 text-red-800 border-red-300' },
   { key: 'RETURNED',    label: '↩ Dikembalikan',           badge: 'bg-rose-100 text-rose-800 border-rose-300' }
