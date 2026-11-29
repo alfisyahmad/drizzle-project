@@ -143,154 +143,75 @@
     </div>
   </header>
 
-  <!-- ==================== HERO LOOKBOOK SECTION ==================== -->
+  <!-- ==================== HERO FULL-BLEED LOOKBOOK SECTION ==================== -->
   <main class="flex-1">
-    <section class="relative editorial-grid-bg border-b border-espresso/20 overflow-hidden">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-16">
+    <section class="relative w-full border-b border-espresso/20 overflow-hidden">
+      <!-- Full-Bleed Background Photo -->
+      <div
+        class="relative w-full min-h-[540px] sm:min-h-[620px] lg:min-h-[680px] flex items-end"
+        style="background-image: url('assets/hero-lookbook.jpg'); background-size: cover; background-position: center 20%; background-repeat: no-repeat;"
+      >
+        <!-- Smooth High-Contrast Gradient Overlay -->
+        <div class="absolute inset-0 bg-gradient-to-t from-[#33302D] via-[#33302D]/60 to-[#33302D]/20"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#33302D]/85 via-[#33302D]/45 to-transparent"></div>
 
-        <!-- Editorial Spread Container -->
-        <div class="relative bg-cream/60 border border-espresso/25 p-5 sm:p-8 lg:p-10 shadow-sm">
-          <!-- Corner Editorial Marks -->
-          <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-espresso/80 pb-4 mb-6 border-b border-espresso/20">
-            <span>ARCHIVE VOL. 04 // CUSTOM APPAREL</span>
-            <span class="inline-flex items-center gap-1.5 text-brand font-bold">
+        <!-- Hero Content -->
+        <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pb-16 lg:pb-20">
+          <div class="max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 bg-dark/80 border border-brand/50 text-brand text-[11px] font-mono font-bold uppercase tracking-[0.16em] mb-5 backdrop-blur-xs">
               <span class="w-1.5 h-1.5 bg-brand inline-block"></span>
               <span data-i18n="hero.badge">Customize Your Merchandise — We Handle What You Need</span>
-            </span>
-            <span class="hidden sm:inline">SURAKARTA STUDIO</span>
-          </div>
-
-          <!-- Main Lookbook Grid: Left Detail Frame + Center Hero Visual & Copy + Right Detail Frame -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-
-            <!-- Left Decorative Retro Pixel-Grid Frame (Print Detail) -->
-            <div class="hidden lg:flex lg:col-span-2 flex-col gap-5">
-              <div class="retro-pixel-frame bg-card p-2">
-                <div class="retro-grid-mat p-1">
-                  <div class="aspect-[3/4] overflow-hidden bg-dark">
-                    <img src="assets/hero-lookbook.jpg" alt="Detail Sablon Belakang Apparel Hitam Drizzle Project" class="w-full h-full object-cover object-[18%_22%] lookbook-photo-filter hover:scale-105 transition-transform duration-500">
-                  </div>
-                </div>
-                <div class="pt-2 flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-espresso">
-                  <span>FIG. 01</span>
-                  <span class="text-brand font-bold">BACK PRINT</span>
-                </div>
-              </div>
-
-              <div class="border border-espresso/25 bg-canvas p-3 text-[10px] font-mono text-espresso leading-relaxed">
-                <span class="block text-dark font-bold uppercase mb-1">Material Spec</span>
-                Cotton Combed 24s &amp; 20s • Plastisol High Density Ink
-              </div>
             </div>
 
-            <!-- Center Hero Visual + Editorial Overlay -->
-            <div class="lg:col-span-8">
-              <div class="relative border-2 border-dark bg-dark overflow-hidden shadow-[6px_6px_0_0_#665448]">
-                <!-- Hero Lookbook Photo -->
-                <div class="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden">
-                  <img src="assets/hero-lookbook.jpg" alt="Drizzle Project Apparel Lookbook" class="w-full h-full object-cover object-center lookbook-photo-filter">
-                  <!-- Warm Vintage Cream & Espresso Gradient Overlay for High Text Contrast -->
-                  <div class="absolute inset-0 bg-gradient-to-t from-[#33302D] via-[#33302D]/55 to-[#FAF7F4]/25"></div>
-                  <div class="absolute inset-0 bg-gradient-to-r from-[#33302D]/70 via-transparent to-[#33302D]/40"></div>
-                </div>
+            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.08] drop-shadow-sm">
+              <span data-i18n-html="hero.title_pre">Custom Merchandise, Apparel &amp; </span><span class="italic text-brand" data-i18n="hero.title_hl">Creative Studio</span>
+            </h1>
 
-                <!-- Editorial Headline & CTA Overlay (Bottom-aligned so models' faces remain clear) -->
-                <div class="relative sm:absolute sm:inset-x-0 sm:bottom-0 p-6 sm:p-8 lg:p-10 bg-dark sm:bg-transparent text-canvas">
-                  <h1 class="font-serif text-3xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight text-white leading-[1.08] drop-shadow-sm">
-                    <span data-i18n-html="hero.title_pre">Custom Merchandise, Apparel &amp; </span><span class="italic text-brand" data-i18n="hero.title_hl">Creative Studio</span>
-                  </h1>
-                  <p class="mt-3 text-xs sm:text-sm text-cream/90 max-w-2xl leading-relaxed" data-i18n="hero.desc">
-                    Solusi terpadu konveksi apparel berkualitas dan konsultasi identitas brand. Dari ide konsep, produksi presisi dengan kemasan eksklusif, hingga pelacakan real-time.
-                  </p>
+            <p class="mt-4 text-sm sm:text-base text-cream/95 max-w-2xl leading-relaxed" data-i18n="hero.desc">
+              Solusi terpadu konveksi apparel berkualitas dan konsultasi identitas brand. Dari ide konsep, produksi presisi dengan kemasan eksklusif, hingga pelacakan real-time.
+            </p>
 
-                  <!-- Lookbook Action Buttons -->
-                  <div class="mt-6 flex flex-wrap items-center gap-3.5">
-                    <a href="order.html" class="bg-brand hover:bg-brandDark text-white font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-6 py-3.5 border-2 border-brand hover:border-white transition shadow-[3px_3px_0_0_#FAF7F4] flex items-center gap-2">
-                      <span data-i18n="hero.btn_order">Pesan Custom / Konsultasi</span>
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                    </a>
-                    <a href="tracking.html" class="bg-canvas/95 hover:bg-white text-dark border-2 border-dark font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-5 py-3.5 transition flex items-center gap-2 shadow-[3px_3px_0_0_#CC783F]">
-                      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span data-i18n="hero.btn_track">Lacak Pesanan</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Decorative Retro Pixel-Grid Frames (Apparel & Artwork Details) -->
-            <div class="hidden lg:flex lg:col-span-2 flex-col gap-5">
-              <div class="retro-pixel-frame-accent bg-card p-2">
-                <div class="retro-grid-mat p-1">
-                  <div class="aspect-[3/4] overflow-hidden bg-dark">
-                    <img src="assets/hero-lookbook.jpg" alt="Detail Longsleeve Apparel Hitam Drizzle Project" class="w-full h-full object-cover object-[88%_42%] lookbook-photo-filter hover:scale-105 transition-transform duration-500">
-                  </div>
-                </div>
-                <div class="pt-2 flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-espresso">
-                  <span>FIG. 02</span>
-                  <span class="text-secondary font-bold">CHEST BADGE</span>
-                </div>
-              </div>
-
-              <div class="retro-pixel-frame bg-card p-2">
-                <div class="aspect-[4/3] overflow-hidden bg-dark">
-                  <img src="assets/hero-lookbook.jpg" alt="Detail Sablon Artwork Biru Plastisol" class="w-full h-full object-cover object-[64%_88%] lookbook-photo-filter hover:scale-105 transition-transform duration-500">
-                </div>
-                <div class="pt-1.5 flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-espresso">
-                  <span>FIG. 03</span>
-                  <span class="text-dark font-bold">INK DETAIL</span>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Mobile Detail Strip (shows 2 retro frames side-by-side on mobile/tablet) -->
-          <div class="grid grid-cols-2 gap-4 mt-6 lg:hidden">
-            <div class="retro-pixel-frame bg-card p-1.5">
-              <div class="aspect-[16/10] overflow-hidden bg-dark">
-                <img src="assets/hero-lookbook.jpg" alt="Detail Sablon Belakang" class="w-full h-full object-cover object-[18%_22%] lookbook-photo-filter">
-              </div>
-              <div class="pt-1.5 flex justify-between text-[9px] font-mono uppercase text-espresso">
-                <span>FIG. 01</span><span class="text-brand font-bold">BACK PRINT</span>
-              </div>
-            </div>
-            <div class="retro-pixel-frame-accent bg-card p-1.5">
-              <div class="aspect-[16/10] overflow-hidden bg-dark">
-                <img src="assets/hero-lookbook.jpg" alt="Detail Sablon Artwork" class="w-full h-full object-cover object-[64%_88%] lookbook-photo-filter">
-              </div>
-              <div class="pt-1.5 flex justify-between text-[9px] font-mono uppercase text-espresso">
-                <span>FIG. 02</span><span class="text-secondary font-bold">INK DETAIL</span>
-              </div>
+            <!-- Lookbook Action Buttons -->
+            <div class="mt-7 flex flex-wrap items-center gap-3.5">
+              <a href="order.html" class="bg-brand hover:bg-brandDark text-white font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-6 py-3.5 border-2 border-brand hover:border-white transition shadow-[3px_3px_0_0_#FAF7F4] flex items-center gap-2">
+                <span data-i18n="hero.btn_order">Pesan Custom / Konsultasi</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+              </a>
+              <a href="tracking.html" class="bg-canvas/95 hover:bg-white text-dark border-2 border-dark font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-5 py-3.5 transition flex items-center gap-2 shadow-[3px_3px_0_0_#CC783F]">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span data-i18n="hero.btn_track">Lacak Pesanan</span>
+              </a>
             </div>
           </div>
+        </div>
+      </div>
 
-          <!-- Trust Ribbon (3 Editorial Numbered Cards) -->
-          <div class="mt-8 pt-8 border-t border-espresso/20 grid grid-cols-1 sm:grid-cols-3 gap-5 text-left">
-            <div class="p-5 bg-card border border-espresso/25 hover:border-brand transition shadow-[3px_3px_0_0_rgba(102,84,72,0.12)]">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.pkg_title">All Product</span>
-                <span class="text-xs font-mono text-espresso/50">01</span>
-              </div>
-              <span class="font-serif font-bold text-dark text-lg sm:text-xl block" data-i18n="trust.pkg_hl">Include Packaging</span>
-              <p class="text-xs text-muted mt-1 leading-relaxed" data-i18n-html="trust.pkg_desc">Setiap pcs lengkap Polymailer &amp; Thank You Card (1:1).</p>
+      <!-- Trust Ribbon (3 Editorial Numbered Cards Below Hero) -->
+      <div class="bg-canvas editorial-grid-bg border-t border-espresso/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-3 gap-5 text-left">
+          <div class="p-5 bg-card border border-espresso/25 hover:border-brand transition shadow-[3px_3px_0_0_rgba(102,84,72,0.12)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.pkg_title">All Product</span>
+              <span class="text-xs font-mono text-espresso/50">01</span>
             </div>
-            <div class="p-5 bg-card border border-espresso/25 hover:border-brand transition shadow-[3px_3px_0_0_rgba(102,84,72,0.12)]">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.apparel_title">Apparel Katalog</span>
-                <span class="text-xs font-mono text-espresso/50">02</span>
-              </div>
-              <span class="font-serif font-bold text-dark text-lg sm:text-xl block" data-i18n="trust.apparel_hl">12 Lini Produk</span>
-              <p class="text-xs text-muted mt-1 leading-relaxed" data-i18n="trust.apparel_desc">T-shirt, kemeja, jaket, polo, jersey, rompi.</p>
+            <span class="font-serif font-bold text-dark text-lg sm:text-xl block" data-i18n="trust.pkg_hl">Include Packaging</span>
+            <p class="text-xs text-muted mt-1 leading-relaxed" data-i18n-html="trust.pkg_desc">Setiap pcs lengkap Polymailer &amp; Thank You Card (1:1).</p>
+          </div>
+          <div class="p-5 bg-card border border-espresso/25 hover:border-brand transition shadow-[3px_3px_0_0_rgba(102,84,72,0.12)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.apparel_title">Apparel Katalog</span>
+              <span class="text-xs font-mono text-espresso/50">02</span>
             </div>
-            <div class="p-5 bg-card border border-espresso/25 hover:border-brand transition shadow-[3px_3px_0_0_rgba(102,84,72,0.12)]">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.creative_title">Layanan Kreatif</span>
-                <span class="text-xs font-mono text-espresso/50">03</span>
-              </div>
-              <span class="font-serif font-bold text-dark text-lg sm:text-xl block" data-i18n="trust.creative_hl">7 Jasa Desain</span>
-              <p class="text-xs text-muted mt-1 leading-relaxed" data-i18n-html="trust.creative_desc">Brand Identity, layout, editorial &amp; social media.</p>
+            <span class="font-serif font-bold text-dark text-lg sm:text-xl block" data-i18n="trust.apparel_hl">12 Lini Produk</span>
+            <p class="text-xs text-muted mt-1 leading-relaxed" data-i18n="trust.apparel_desc">T-shirt, kemeja, jaket, polo, jersey, rompi.</p>
+          </div>
+          <div class="p-5 bg-card border border-espresso/25 hover:border-brand transition shadow-[3px_3px_0_0_rgba(102,84,72,0.12)]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.creative_title">Layanan Kreatif</span>
+              <span class="text-xs font-mono text-espresso/50">03</span>
             </div>
+            <span class="font-serif font-bold text-dark text-lg sm:text-xl block" data-i18n="trust.creative_hl">7 Jasa Desain</span>
+            <p class="text-xs text-muted mt-1 leading-relaxed" data-i18n-html="trust.creative_desc">Brand Identity, layout, editorial &amp; social media.</p>
           </div>
         </div>
       </div>
