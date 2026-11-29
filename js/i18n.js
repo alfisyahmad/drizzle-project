@@ -13,12 +13,12 @@
     id: {
       // Common Navigation
       'nav.brand': 'Drizzle Project',
-      'nav.tagline': 'Merch &amp; Creative Studio',
+      'nav.tagline': 'Merch & Creative Studio',
       'nav.catalog': 'Beranda & Katalog',
       'nav.order': 'Pesan Sekarang',
       'nav.tracking': 'Lacak Pesanan',
       'nav.admin': 'Dashboard Admin',
-      'nav.cta_order': 'Pesan Custom &rarr;',
+      'nav.cta_order': 'Pesan Custom →',
       'nav.live_sync': 'Live Sync Aktif',
 
       // Footer
@@ -29,7 +29,7 @@
 
       // index.html - Hero
       'hero.badge': 'Customize Your Merchandise — We Handle What You Need',
-      'hero.title_pre': 'Custom Merchandise, Apparel &amp; ',
+      'hero.title_pre': 'Custom Merchandise, Apparel & ',
       'hero.title_hl': 'Creative Studio',
       'hero.desc': 'Solusi terpadu konveksi apparel berkualitas dan konsultasi identitas brand. Dari ide konsep, produksi presisi dengan kemasan eksklusif, hingga pelacakan real-time.',
       'hero.btn_order': 'Pesan Custom / Konsultasi',
@@ -38,26 +38,26 @@
       // index.html - Trust Ribbon
       'trust.pkg_title': 'All Product',
       'trust.pkg_hl': 'Include Packaging',
-      'trust.pkg_desc': 'Setiap pcs lengkap Polymailer &amp; Thank You Card (1:1).',
+      'trust.pkg_desc': 'Setiap pcs lengkap Polymailer & Thank You Card (1:1).',
       'trust.apparel_title': 'Apparel Katalog',
       'trust.apparel_hl': '12 Lini Produk',
       'trust.apparel_desc': 'T-shirt, kemeja, jaket, polo, jersey, rompi.',
       'trust.creative_title': 'Layanan Kreatif',
       'trust.creative_hl': '7 Jasa Desain',
-      'trust.creative_desc': 'Brand Identity, layout, editorial &amp; social media.',
+      'trust.creative_desc': 'Brand Identity, layout, editorial & social media.',
 
       // index.html - Catalog Section
       'catalog.badge': 'Service Hub // Katalog Terpadu Drizzle',
-      'catalog.title': 'Katalog Layanan &amp; Produk Custom',
+      'catalog.title': 'Katalog Layanan & Produk Custom',
       'catalog.desc': 'Pilih filter kategori untuk melihat spesifikasi produk konveksi, merchandise, maupun paket jasa desain kreatif.',
       'catalog.filter_all': 'Semua Layanan (19)',
       'catalog.filter_apparel': 'Apparel (9)',
       'catalog.filter_merch': 'Merchandise (3)',
       'catalog.filter_design': 'Creative (7)',
-      'catalog.pkg_banner': '✓ <strong>Aturan Wajib Kemasan 1:1:</strong> Seluruh produk fisik apparel &amp; merchandise sudah termasuk kemasan eksklusif Polymailer/Box dan Thank You Card gratis.',
-      'catalog.pkg_order_now': 'Pesan Sekarang &rarr;',
+      'catalog.pkg_banner': '✓ <strong>Aturan Wajib Kemasan 1:1:</strong> Seluruh produk fisik apparel & merchandise sudah termasuk kemasan eksklusif Polymailer/Box dan Thank You Card gratis.',
+      'catalog.pkg_order_now': 'Pesan Sekarang →',
       'catalog.card_start_from': 'Mulai Dari',
-      'catalog.card_order_btn': 'Pesan &rarr;',
+      'catalog.card_order_btn': 'Pesan →',
       'catalog.card_free_2dz': 'Gratis (Min. 2 Lusin)',
       'catalog.card_free_badge': 'Gratis Min. 2 Lusin',
       'catalog.card_creative_badge': 'Studio Creative',
@@ -68,7 +68,7 @@
 
       // index.html - Portfolio Section
       'portfolio.badge': 'Client Portfolio // Proyek Nyata Mitra Drizzle',
-      'portfolio.title': 'Rekap Proyek Klien &amp; Portofolio Riil',
+      'portfolio.title': 'Rekap Proyek Klien & Portofolio Riil',
       'portfolio.desc': 'Portofolio pengerjaan order apparel custom konveksi dan merchandise dari berbagai universitas, instansi, dan komunitas.',
       'portfolio.filter_all': 'Semua Kategori (17 Proyek)',
       'portfolio.filter_tshirt': 'T-Shirt & Kaos (9)',
@@ -77,13 +77,13 @@
       'portfolio.cat_tshirt': 'T-Shirt & Kaos Komunitas',
       'portfolio.cat_shirt': 'Kemeja PDH & Seragam Instansi',
       'portfolio.cat_outer': 'Jaket, Outerwear & Polo Shirt',
-      'portfolio.card_track': 'Lacak Status &rarr;',
+      'portfolio.card_track': 'Lacak Status →',
       'portfolio.card_reorder': 'Pesan Model Ini',
       'portfolio.projects_count': '{count} Proyek',
 
       // order.html - Main
       'order.badge': 'Formulir Terpadu // Portal Pemesanan',
-      'order.title': 'Form Pemesanan &amp; Konsultasi',
+      'order.title': 'Form Pemesanan & Konsultasi',
       'order.desc': 'Pilih kategori layanan di bawah ini. Kode tracking otomatis <span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span> akan diterbitkan langsung setelah pengiriman formulir.',
       'order.tab_apparel': '👕 Apparel Custom',
       'order.tab_merch': '🎁 Merchandise',
@@ -92,7 +92,7 @@
       'order.portfolio_drawer_desc': 'Klik salah satu proyek klien untuk mengisi otomatis form pemesanan dengan spesifikasi yang sama.',
 
       // order.html - Form Sections
-      'order.sec_contact': '1. Data Pemesan &amp; Kontak',
+      'order.sec_contact': '1. Data Pemesan & Kontak',
       'order.lbl_name': 'Nama Lengkap / PIC *',
       'order.ph_name': 'Contoh: Budi Santoso',
       'order.lbl_wa': 'Nomor WhatsApp (Aktif) *',
@@ -102,19 +102,19 @@
       'order.lbl_addr': 'Alamat Pengiriman Lengkap *',
       'order.ph_addr': 'Jl. Slamet Riyadi No. XX, Surakarta, Jawa Tengah (Kode Pos: 571xx)',
 
-      'order.sec_spec': '2. Spesifikasi Produk &amp; Layanan',
+      'order.sec_spec': '2. Spesifikasi Produk & Layanan',
       'order.lbl_service': 'Pilih Produk / Layanan *',
       'order.lbl_qty': 'Jumlah Pesanan (Pcs) *',
       'order.lbl_size_matrix': 'Matriks Ukuran (S - XXL)',
-      'order.lbl_notes': 'Catatan Desain &amp; Brief *',
+      'order.lbl_notes': 'Catatan Desain & Brief *',
       'order.ph_notes': 'Jelaskan detail warna bahan, posisi sablon/bordir, deadline acara, atau tautan Google Drive desain...',
       'order.lbl_courier': 'Pilihan Pengiriman / Ekspedisi *',
 
-      'order.sec_pricing': '3. Rincian Estimasi Biaya &amp; DP 50%',
+      'order.sec_pricing': '3. Rincian Estimasi Biaya & DP 50%',
       'order.lbl_est_total': 'Total Estimasi Biaya:',
       'order.lbl_est_dp': 'Uang Muka (DP 50%):',
       'order.lbl_dp_info': 'Pembayaran DP 50% diperlukan untuk memulai proses desain dan pra-produksi.',
-      'order.btn_submit': 'Kirim Pesanan &amp; Terbitkan Tracking &rarr;',
+      'order.btn_submit': 'Kirim Pesanan & Terbitkan Tracking →',
       'order.submitting': 'Memproses Pesanan...',
 
       // tracking.html
@@ -126,10 +126,10 @@
       'tracking.sample_label': 'Contoh Kode / WhatsApp:',
       'tracking.not_found_title': 'Pesanan Tidak Ditemukan',
       'tracking.not_found_desc': 'Silakan periksa kembali kode pesanan atau nomor WhatsApp yang Anda masukkan.',
-      'tracking.btn_create_order': 'Buat Pesanan Baru &rarr;',
+      'tracking.btn_create_order': 'Buat Pesanan Baru →',
       'tracking.order_info': 'Informasi Pesanan',
       'tracking.customer_info': 'Detail Pemesan',
-      'tracking.spec_info': 'Spesifikasi &amp; Ukuran',
+      'tracking.spec_info': 'Spesifikasi & Ukuran',
       'tracking.payment_status': 'Status Pembayaran',
       'tracking.history_log': 'Log Riwayat Tracking',
       'tracking.resi_title': 'Nomor Resi Pengiriman',
@@ -139,8 +139,8 @@
       // admin.html - Header & KPIs
       'admin.badge': 'Unified Management Console',
       'admin.collections_badge': '6 Koleksi Relasional',
-      'admin.title': 'Dashboard Terpadu CRM &bull; ERP &bull; SCM',
-      'admin.desc': 'Memantau alur operasional 12 lini apparel &amp; 7 layanan kreatif Drizzle Project, integrasi Kanban, MRP, dan Buku Kas.',
+      'admin.title': 'Dashboard Terpadu CRM • ERP • SCM',
+      'admin.desc': 'Memantau alur operasional 12 lini apparel & 7 layanan kreatif Drizzle Project, integrasi Kanban, MRP, dan Buku Kas.',
       'admin.btn_backup': '⬇ Backup (.JSON)',
       'admin.btn_reset': '🗑 Reset Transaksi (Mulai Bersih)',
       'admin.btn_refresh': '↻ Segarkan',
@@ -152,22 +152,22 @@
 
       // admin.html - Tabs
       'admin.tab_kanban': '📌 Kanban Produksi (6 Tahap)',
-      'admin.tab_crm': '👥 Modul CRM (Klien &amp; Segmen)',
-      'admin.tab_scm': '📦 Modul SCM (Gudang, MRP &amp; PO)',
-      'admin.tab_finance': '💰 Buku Kas ERP (Finance &amp; Laba)',
+      'admin.tab_crm': '👥 Modul CRM (Klien & Segmen)',
+      'admin.tab_scm': '📦 Modul SCM (Gudang, MRP & PO)',
+      'admin.tab_finance': '💰 Buku Kas ERP (Finance & Laba)',
       'admin.tab_tenant': '⚙️ Pengaturan Tenant',
 
       // Kanban Stages (ID)
       'stage.MENUNGGU_DP.name': '1. Menunggu Konfirmasi',
-      'stage.MENUNGGU_DP.desc': 'Verifikasi pesanan &amp; pembayaran DP via WA.',
-      'stage.DESIGN.name': '2. Desain &amp; Brief',
-      'stage.DESIGN.desc': 'Mockup disetujui &amp; approval desain.',
-      'stage.PRINTING.name': '3. Sablon &amp; Bordir',
-      'stage.PRINTING.desc': 'Potong bahan &amp; sablon/bordir presisi.',
-      'stage.SEWING.name': '4. Jahit &amp; Assembly',
-      'stage.SEWING.desc': 'Perakitan garmen &amp; label woven Drizzle.',
+      'stage.MENUNGGU_DP.desc': 'Verifikasi pesanan & pembayaran DP via WA.',
+      'stage.DESIGN.name': '2. Desain & Brief',
+      'stage.DESIGN.desc': 'Mockup disetujui & approval desain.',
+      'stage.PRINTING.name': '3. Sablon & Bordir',
+      'stage.PRINTING.desc': 'Potong bahan & sablon/bordir presisi.',
+      'stage.SEWING.name': '4. Jahit & Assembly',
+      'stage.SEWING.desc': 'Perakitan garmen & label woven Drizzle.',
       'stage.QC.name': '5. Quality Control',
-      'stage.QC.desc': 'Steam press &amp; kemasan wajib 1:1.',
+      'stage.QC.desc': 'Steam press & kemasan wajib 1:1.',
       'stage.SHIPPED.name': '6. Siap Kirim / Selesai',
       'stage.SHIPPED.desc': 'Serah terima / kurir kargo ekspedisi.',
 
@@ -200,12 +200,12 @@
     en: {
       // Common Navigation
       'nav.brand': 'Drizzle Project',
-      'nav.tagline': 'Merch &amp; Creative Studio',
+      'nav.tagline': 'Merch & Creative Studio',
       'nav.catalog': 'Home & Catalog',
       'nav.order': 'Order Now',
       'nav.tracking': 'Track Order',
       'nav.admin': 'Admin Dashboard',
-      'nav.cta_order': 'Custom Order &rarr;',
+      'nav.cta_order': 'Custom Order →',
       'nav.live_sync': 'Live Sync Active',
 
       // Footer
@@ -216,7 +216,7 @@
 
       // index.html - Hero
       'hero.badge': 'Customize Your Merchandise — We Handle What You Need',
-      'hero.title_pre': 'Custom Merchandise, Apparel &amp; ',
+      'hero.title_pre': 'Custom Merchandise, Apparel & ',
       'hero.title_hl': 'Creative Studio',
       'hero.desc': 'Integrated high-quality apparel manufacturing and brand identity consulting. From conceptual ideas, precision production with exclusive packaging, to real-time tracking.',
       'hero.btn_order': 'Custom Order / Consultation',
@@ -225,26 +225,26 @@
       // index.html - Trust Ribbon
       'trust.pkg_title': 'All Products',
       'trust.pkg_hl': 'Include Packaging',
-      'trust.pkg_desc': 'Every piece includes Polymailer &amp; Thank You Card (1:1).',
+      'trust.pkg_desc': 'Every piece includes Polymailer & Thank You Card (1:1).',
       'trust.apparel_title': 'Apparel Catalog',
       'trust.apparel_hl': '12 Product Lines',
       'trust.apparel_desc': 'T-shirts, shirts, jackets, polos, jerseys, vests.',
       'trust.creative_title': 'Creative Services',
       'trust.creative_hl': '7 Design Services',
-      'trust.creative_desc': 'Brand Identity, layout, editorial &amp; social media.',
+      'trust.creative_desc': 'Brand Identity, layout, editorial & social media.',
 
       // index.html - Catalog Section
       'catalog.badge': 'Service Hub // Drizzle Unified Catalog',
-      'catalog.title': 'Custom Services &amp; Products Catalog',
+      'catalog.title': 'Custom Services & Products Catalog',
       'catalog.desc': 'Filter by category to view specifications for apparel, merchandise, or creative design packages.',
       'catalog.filter_all': 'All Services (19)',
       'catalog.filter_apparel': 'Apparel (9)',
       'catalog.filter_merch': 'Merchandise (3)',
       'catalog.filter_design': 'Creative (7)',
-      'catalog.pkg_banner': '✓ <strong>Mandatory 1:1 Packaging Rule:</strong> All physical apparel &amp; merchandise include complimentary exclusive Polymailer/Box packaging and Thank You Card.',
-      'catalog.pkg_order_now': 'Order Now &rarr;',
+      'catalog.pkg_banner': '✓ <strong>Mandatory 1:1 Packaging Rule:</strong> All physical apparel & merchandise include complimentary exclusive Polymailer/Box packaging and Thank You Card.',
+      'catalog.pkg_order_now': 'Order Now →',
       'catalog.card_start_from': 'Starting From',
-      'catalog.card_order_btn': 'Order &rarr;',
+      'catalog.card_order_btn': 'Order →',
       'catalog.card_free_2dz': 'Free (Min. 2 Dozen)',
       'catalog.card_free_badge': 'Free Min. 2 Dozen',
       'catalog.card_creative_badge': 'Creative Studio',
@@ -255,7 +255,7 @@
 
       // index.html - Portfolio Section
       'portfolio.badge': 'Client Portfolio // Real Projects of Drizzle Partners',
-      'portfolio.title': 'Client Projects &amp; Real Portfolio',
+      'portfolio.title': 'Client Projects & Real Portfolio',
       'portfolio.desc': 'Portfolio of custom apparel and merchandise orders from various universities, institutions, and communities.',
       'portfolio.filter_all': 'All Categories (17 Projects)',
       'portfolio.filter_tshirt': 'T-Shirt & Tees (9)',
@@ -264,13 +264,13 @@
       'portfolio.cat_tshirt': 'T-Shirt & Community Tees',
       'portfolio.cat_shirt': 'PDH Shirt & Institution Uniforms',
       'portfolio.cat_outer': 'Jackets, Outerwear & Polo Shirts',
-      'portfolio.card_track': 'Track Status &rarr;',
+      'portfolio.card_track': 'Track Status →',
       'portfolio.card_reorder': 'Order This Model',
       'portfolio.projects_count': '{count} Projects',
 
       // order.html - Main
       'order.badge': 'Unified Form // Order Portal',
-      'order.title': 'Order &amp; Consultation Form',
+      'order.title': 'Order & Consultation Form',
       'order.desc': 'Select a service category below. An automatic tracking code <span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span> will be issued immediately upon form submission.',
       'order.tab_apparel': '👕 Custom Apparel',
       'order.tab_merch': '🎁 Merchandise',
@@ -279,7 +279,7 @@
       'order.portfolio_drawer_desc': 'Click any past client project to automatically populate the order form with identical specifications.',
 
       // order.html - Form Sections
-      'order.sec_contact': '1. Client &amp; Contact Information',
+      'order.sec_contact': '1. Client & Contact Information',
       'order.lbl_name': 'Full Name / PIC *',
       'order.ph_name': 'e.g., John Doe',
       'order.lbl_wa': 'WhatsApp Number (Active) *',
@@ -289,19 +289,19 @@
       'order.lbl_addr': 'Complete Shipping Address *',
       'order.ph_addr': '123 Main Street, Solo, Central Java (Postal Code: 571xx)',
 
-      'order.sec_spec': '2. Product &amp; Service Specifications',
+      'order.sec_spec': '2. Product & Service Specifications',
       'order.lbl_service': 'Select Product / Service *',
       'order.lbl_qty': 'Order Quantity (Pcs) *',
       'order.lbl_size_matrix': 'Size Matrix (S - XXL)',
-      'order.lbl_notes': 'Design Notes &amp; Brief *',
+      'order.lbl_notes': 'Design Notes & Brief *',
       'order.ph_notes': 'Detail fabric colors, print/embroidery placement, event deadline, or Google Drive artwork link...',
-      'order.lbl_courier': 'Courier &amp; Delivery Option *',
+      'order.lbl_courier': 'Courier & Delivery Option *',
 
-      'order.sec_pricing': '3. Cost Summary &amp; 50% Down Payment',
+      'order.sec_pricing': '3. Cost Summary & 50% Down Payment',
       'order.lbl_est_total': 'Total Estimated Cost:',
       'order.lbl_est_dp': 'Down Payment (50% DP):',
       'order.lbl_dp_info': '50% down payment required to initiate design and pre-production.',
-      'order.btn_submit': 'Submit Order &amp; Generate Tracking &rarr;',
+      'order.btn_submit': 'Submit Order & Generate Tracking →',
       'order.submitting': 'Processing Order...',
 
       // tracking.html
@@ -313,10 +313,10 @@
       'tracking.sample_label': 'Sample Code / WhatsApp:',
       'tracking.not_found_title': 'Order Not Found',
       'tracking.not_found_desc': 'Please double check the entered order code or WhatsApp number.',
-      'tracking.btn_create_order': 'Create New Order &rarr;',
+      'tracking.btn_create_order': 'Create New Order →',
       'tracking.order_info': 'Order Information',
       'tracking.customer_info': 'Client Details',
-      'tracking.spec_info': 'Specifications &amp; Sizes',
+      'tracking.spec_info': 'Specifications & Sizes',
       'tracking.payment_status': 'Payment Status',
       'tracking.history_log': 'Tracking History Log',
       'tracking.resi_title': 'Shipping Tracking / AWB Number',
@@ -326,8 +326,8 @@
       // admin.html - Header & KPIs
       'admin.badge': 'Unified Management Console',
       'admin.collections_badge': '6 Relational Collections',
-      'admin.title': 'Unified Dashboard CRM &bull; ERP &bull; SCM',
-      'admin.desc': 'Monitor operational workflows for 12 apparel lines &amp; 7 creative services of Drizzle Project, Kanban integration, MRP, and Finance Ledger.',
+      'admin.title': 'Unified Dashboard CRM • ERP • SCM',
+      'admin.desc': 'Monitor operational workflows for 12 apparel lines & 7 creative services of Drizzle Project, Kanban integration, MRP, and Finance Ledger.',
       'admin.btn_backup': '⬇ Backup (.JSON)',
       'admin.btn_reset': '🗑 Reset Transactions (Clean Slate)',
       'admin.btn_refresh': '↻ Refresh',
@@ -339,22 +339,22 @@
 
       // admin.html - Tabs
       'admin.tab_kanban': '📌 Production Kanban (6 Stages)',
-      'admin.tab_crm': '👥 CRM Module (Clients &amp; Segments)',
-      'admin.tab_scm': '📦 SCM Module (Warehouse, MRP &amp; PO)',
-      'admin.tab_finance': '💰 ERP Ledger (Finance &amp; Profit)',
+      'admin.tab_crm': '👥 CRM Module (Clients & Segments)',
+      'admin.tab_scm': '📦 SCM Module (Warehouse, MRP & PO)',
+      'admin.tab_finance': '💰 ERP Ledger (Finance & Profit)',
       'admin.tab_tenant': '⚙️ Tenant Settings',
 
       // Kanban Stages (EN)
       'stage.MENUNGGU_DP.name': '1. Awaiting Confirmation',
-      'stage.MENUNGGU_DP.desc': 'Order verification &amp; DP payment via WA.',
-      'stage.DESIGN.name': '2. Design &amp; Brief',
-      'stage.DESIGN.desc': 'Mockup approved &amp; design sign-off.',
-      'stage.PRINTING.name': '3. Printing &amp; Embroidery',
-      'stage.PRINTING.desc': 'Fabric cutting &amp; precision print/embroidery.',
-      'stage.SEWING.name': '4. Sewing &amp; Assembly',
-      'stage.SEWING.desc': 'Garment assembly &amp; woven Drizzle labels.',
+      'stage.MENUNGGU_DP.desc': 'Order verification & DP payment via WA.',
+      'stage.DESIGN.name': '2. Design & Brief',
+      'stage.DESIGN.desc': 'Mockup approved & design sign-off.',
+      'stage.PRINTING.name': '3. Printing & Embroidery',
+      'stage.PRINTING.desc': 'Fabric cutting & precision print/embroidery.',
+      'stage.SEWING.name': '4. Sewing & Assembly',
+      'stage.SEWING.desc': 'Garment assembly & woven Drizzle labels.',
       'stage.QC.name': '5. Quality Control',
-      'stage.QC.desc': 'Steam press &amp; mandatory 1:1 packaging.',
+      'stage.QC.desc': 'Steam press & mandatory 1:1 packaging.',
       'stage.SHIPPED.name': '6. Ready to Ship / Completed',
       'stage.SHIPPED.desc': 'Handover / expedition cargo courier.',
 
