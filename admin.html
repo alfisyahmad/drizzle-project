@@ -37,6 +37,9 @@
     }
   </script>
 
+  <!-- Internationalization (i18n) Engine -->
+  <script src="js/i18n.js"></script>
+
   <style>
     @media print {
       body * { visibility: hidden; }
@@ -46,31 +49,6 @@
   </style>
 </head>
 <body class="bg-canvas text-dark font-sans antialiased selection:bg-brand selection:text-white min-h-screen flex flex-col justify-between">
-
-  <!-- ==================== ADMIN PIN GATE (SESSION AUTH) ==================== -->
-  <div id="admin-pin-gate" class="fixed inset-0 z-[100] bg-dark/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-card border border-borderCard rounded-2xl max-w-sm w-full p-6 sm:p-7 shadow-2xl space-y-5 text-center">
-      <div class="w-14 h-14 rounded-2xl bg-brandLight text-brand mx-auto flex items-center justify-center text-2xl shadow-inner">
-        🔐
-      </div>
-      <div>
-        <h2 class="text-xl font-extrabold text-dark tracking-tight">Autentikasi Admin</h2>
-        <p class="text-xs text-muted mt-1 leading-relaxed">Masukkan PIN Otorisasi untuk mengakses DrizzleOS Enterprise Management Console.</p>
-      </div>
-      <form id="admin-pin-form" onsubmit="submitAdminPIN(event)" class="space-y-4">
-        <div>
-          <input type="password" id="admin-pin-input" autofocus maxlength="20" placeholder="••••••••" class="w-full text-center text-lg font-mono tracking-widest bg-canvas border border-borderCard rounded-xl px-4 py-3 text-dark focus:outline-none focus:border-brand">
-          <p id="admin-pin-error" class="hidden text-rose-600 text-xs font-semibold mt-2">PIN salah. Silakan coba lagi.</p>
-        </div>
-        <button type="submit" class="w-full bg-brand hover:bg-brandDark text-white font-bold py-3 px-4 rounded-xl transition shadow-md text-sm">
-          Buka Akses Admin &rarr;
-        </button>
-      </form>
-      <div class="pt-3 border-t border-borderCard text-center">
-        <span class="text-[11px] text-muted">PIN Demo Presentasi: <span class="font-mono font-bold text-dark bg-canvas px-1.5 py-0.5 rounded border border-borderCard">DRZ2026</span></span>
-      </div>
-    </div>
-  </div>
 
   <!-- ==================== NAVBAR ==================== -->
   <header class="sticky top-0 z-50 bg-card/90 backdrop-blur-md border-b border-borderCard">
@@ -88,20 +66,29 @@
 
       <!-- Navigation -->
       <nav class="hidden md:flex items-center gap-7 text-sm font-medium">
-        <a href="index.html" class="text-muted hover:text-dark transition">Beranda &amp; Katalog</a>
-        <a href="order.html" class="text-muted hover:text-dark transition">Pesan Sekarang</a>
-        <a href="tracking.html" class="text-muted hover:text-dark transition">Lacak Pesanan</a>
-        <a href="admin.html" class="text-brand font-semibold flex items-center gap-1.5 px-3 py-1 rounded-md border border-brand/20 bg-brandLight">
+        <a href="index.html" class="text-muted hover:text-dark transition" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+        <a href="order.html" class="text-muted hover:text-dark transition" data-i18n="nav.order">Pesan Sekarang</a>
+        <a href="tracking.html" class="text-muted hover:text-dark transition" data-i18n="nav.tracking">Lacak Pesanan</a>
+        <a href="admin.html" class="text-brand font-semibold flex items-center gap-1.5 px-3 py-1 rounded-md border border-brand/20 bg-brandLight" data-i18n-html="nav.admin">
           <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
           Dashboard Admin
         </a>
       </nav>
 
-      <!-- WhatsApp Official Badge -->
-      <a href="https://wa.me/6289522951860" target="_blank" class="flex items-center gap-1.5 text-xs font-mono text-dark bg-card px-3 py-1.5 rounded-full border border-borderCard hover:border-brand transition shadow-sm">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="font-bold">WA: +62 895-2295-1860</span>
-      </a>
+      <!-- Right Nav: Language Switcher & WhatsApp -->
+      <div class="flex items-center gap-3">
+        <!-- Language Switcher ID | EN -->
+        <div class="lang-switcher inline-flex items-center rounded-lg border border-borderCard bg-card p-0.5 text-xs font-mono shadow-sm" title="Pilih Bahasa / Select Language">
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-1 rounded-md transition font-bold bg-brand text-white shadow-xs">ID</button>
+          <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-1 rounded-md transition text-muted hover:text-dark font-medium">EN</button>
+        </div>
+
+        <!-- WhatsApp Official Badge -->
+        <a href="https://wa.me/6289522951860" target="_blank" class="flex items-center gap-1.5 text-xs font-mono text-dark bg-card px-3 py-1.5 rounded-full border border-borderCard hover:border-brand transition shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="font-bold">WA: +62 895-2295-1860</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -112,28 +99,25 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-borderCard pb-5">
       <div>
         <div class="flex items-center gap-2.5">
-          <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block">Unified Management Console</span>
-          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-card border border-borderCard text-muted">6 Relational Collections</span>
+          <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block" data-i18n="admin.badge">Unified Management Console</span>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-card border border-borderCard text-muted" data-i18n="admin.collections_badge">6 Koleksi Relasional</span>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-dark mt-1">Dashboard Terpadu CRM &bull; ERP &bull; SCM</h1>
-        <p class="text-xs sm:text-sm text-muted mt-0.5">Memantau alur operasional 12 lini apparel & 7 layanan kreatif Drizzle Project, integrasi Kanban, MRP, dan Buku Kas.</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-dark mt-1" data-i18n-html="admin.title">Dashboard Terpadu CRM &bull; ERP &bull; SCM</h1>
+        <p class="text-xs sm:text-sm text-muted mt-0.5" data-i18n-html="admin.desc">Memantau alur operasional 12 lini apparel &amp; 7 layanan kreatif Drizzle Project, integrasi Kanban, MRP, dan Buku Kas.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap justify-end">
         <div id="live-sync-badge" class="hidden sm:flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span class="font-bold">Live Sync Aktif</span>
+          <span class="font-bold" data-i18n="nav.live_sync">Live Sync Aktif</span>
         </div>
         <button onclick="window.DrizzleApp.backupDatabaseJSON()" class="text-xs font-semibold px-3 py-2 bg-sky-50 text-sky-700 border border-sky-200 rounded-lg hover:bg-sky-100 transition shadow-sm flex items-center gap-1.5" title="Unduh cadangan data lengkap dalam format JSON">
-          <span>⬇ Backup (.JSON)</span>
+          <span data-i18n="admin.btn_backup">⬇ Backup (.JSON)</span>
         </button>
         <button onclick="resetTransactionData()" class="text-xs font-semibold px-3 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition shadow-sm" title="Mulai bersih: kosongkan seluruh transaksi tanpa menghapus katalog &amp; stok">
-          <span>🗑 Reset Transaksi (Mulai Bersih)</span>
+          <span data-i18n="admin.btn_reset">🗑 Reset Transaksi (Mulai Bersih)</span>
         </button>
         <button onclick="renderAll()" class="text-xs font-semibold px-3.5 py-2 bg-card border border-borderCard rounded-lg hover:border-dark transition shadow-sm flex items-center gap-1.5">
-          <span>↻ Segarkan</span>
-        </button>
-        <button onclick="lockAdminSession()" class="text-xs font-semibold px-3 py-2 bg-slate-100 text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-200 transition shadow-sm flex items-center gap-1.5" title="Kunci sesi admin dan kembali ke layar otorisasi PIN">
-          <span>🔒 Kunci Admin</span>
+          <span data-i18n="admin.btn_refresh">↻ Segarkan</span>
         </button>
         <button onclick="resetDatabaseToDefault()" class="text-xs font-semibold px-3.5 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg hover:bg-rose-100 transition shadow-sm">
           Reset DB Default
@@ -147,7 +131,7 @@
       <!-- KPI 1: Total Order Aktif -->
       <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
         <div class="flex justify-between items-start">
-          <span class="text-xs font-mono font-bold text-muted uppercase">1. Total Order Aktif</span>
+          <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_active_title">1. Total Order Aktif</span>
           <span class="p-1 rounded bg-brandLight text-brand text-xs">⚡</span>
         </div>
         <div>
@@ -159,7 +143,7 @@
       <!-- KPI 2: Total Omzet Masuk (Rp) -->
       <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
         <div class="flex justify-between items-start">
-          <span class="text-xs font-mono font-bold text-muted uppercase">2. Total Omzet Masuk (Rp)</span>
+          <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_revenue_title">2. Total Omzet Masuk (Rp)</span>
           <span class="p-1 rounded bg-emerald-50 text-emerald-600 text-xs">💰</span>
         </div>
         <div>
@@ -171,7 +155,7 @@
       <!-- KPI 3: Jumlah Material Stok Kritis -->
       <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
         <div class="flex justify-between items-start">
-          <span class="text-xs font-mono font-bold text-muted uppercase">3. Material Stok Kritis</span>
+          <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_mrp_title">3. Material Stok Kritis</span>
           <span class="p-1 rounded bg-rose-50 text-rose-600 text-xs">📦</span>
         </div>
         <div>
@@ -183,7 +167,7 @@
       <!-- KPI 4: Persentase Margin Keuntungan Bersih -->
       <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
         <div class="flex justify-between items-start">
-          <span class="text-xs font-mono font-bold text-muted uppercase">4. Margin Keuntungan Bersih</span>
+          <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_margin_title">4. Margin Keuntungan Bersih</span>
           <span class="p-1 rounded bg-sky-50 text-sky-600 text-xs">📊</span>
         </div>
         <div>
@@ -197,16 +181,16 @@
     <!-- 4 TABS NAVIGATION -->
     <div class="flex flex-wrap gap-2 border-b border-borderCard pb-0">
       <button id="tab-btn-kanban" onclick="switchTab('kanban')" class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-brand text-brand flex items-center gap-2">
-        <span>📋 Papan Kanban Produksi (6 Tahap)</span>
+        <span data-i18n="admin.tab_kanban">📋 Papan Kanban Produksi (6 Tahap)</span>
       </button>
       <button id="tab-btn-crm" onclick="switchTab('crm')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-muted hover:text-dark flex items-center gap-2">
-        <span>👥 Direktori Pelanggan (CRM)</span>
+        <span data-i18n="admin.tab_crm">👥 Direktori Pelanggan (CRM)</span>
       </button>
       <button id="tab-btn-scm" onclick="switchTab('scm')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-muted hover:text-dark flex items-center gap-2">
-        <span>📦 Gudang & MRP Material (SCM)</span>
+        <span data-i18n="admin.tab_scm">📦 Gudang &amp; MRP Material (SCM)</span>
       </button>
       <button id="tab-btn-finance" onclick="switchTab('finance')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-muted hover:text-dark flex items-center gap-2">
-        <span>💰 Buku Kas Finance & HPP</span>
+        <span data-i18n="admin.tab_finance">💰 Buku Kas Finance &amp; HPP</span>
       </button>
     </div>
 
@@ -794,45 +778,18 @@
     // Anti-XSS Sanitizer helper
     const esc = (s) => (window.DrizzleApp && window.DrizzleApp.escapeHTML) ? window.DrizzleApp.escapeHTML(s) : String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-    // Admin Session Authentication Gate
+    // Admin Session Authentication Gate (Bypassed per specification - PIN Gate disabled)
     function checkAdminAuth() {
       const gate = document.getElementById('admin-pin-gate');
-      const authed = sessionStorage.getItem('drizzle_admin_auth') === 'true';
-      if (gate) {
-        if (authed) {
-          gate.classList.add('hidden');
-        } else {
-          gate.classList.remove('hidden');
-          const pinInput = document.getElementById('admin-pin-input');
-          if (pinInput) {
-            pinInput.value = '';
-            setTimeout(() => pinInput.focus(), 50);
-          }
-        }
-      }
+      if (gate) gate.classList.add('hidden');
     }
 
     function submitAdminPIN(e) {
       if (e) e.preventDefault();
-      const pinInput = document.getElementById('admin-pin-input');
-      const errorMsg = document.getElementById('admin-pin-error');
-      const val = (pinInput ? pinInput.value : '').trim();
-      if (val === 'DRZ2026') {
-        sessionStorage.setItem('drizzle_admin_auth', 'true');
-        if (errorMsg) errorMsg.classList.add('hidden');
-        checkAdminAuth();
-      } else {
-        if (errorMsg) errorMsg.classList.remove('hidden');
-        if (pinInput) {
-          pinInput.value = '';
-          pinInput.focus();
-        }
-      }
     }
 
     function lockAdminSession() {
-      sessionStorage.removeItem('drizzle_admin_auth');
-      checkAdminAuth();
+      // Disabled
     }
 
     let activeTab = 'kanban';
@@ -878,12 +835,13 @@
       const orders = db.orders || [];
       const materials = db.materials || [];
       const ledger = db.financeLedger || [];
+      const isEn = window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en';
 
       // 1. Total Order Aktif & Volume Pcs
       const activeOrders = orders.filter(o => o.kanbanStage !== 'SHIPPED' && o.kanbanStage !== 'CANCELLED' && o.kanbanStage !== 'RETURNED' && !o.cancelled && !o.returned);
       const activePcs = activeOrders.reduce((sum, o) => sum + (o.qty || 0), 0);
-      document.getElementById('kpi-active-pipeline').textContent = `${activeOrders.length} Proyek Aktif`;
-      document.getElementById('kpi-orders-count').textContent = `${orders.length} Pesanan Total • ${activePcs} Pcs Aktif`;
+      document.getElementById('kpi-active-pipeline').textContent = isEn ? `${activeOrders.length} Active Projects` : `${activeOrders.length} Proyek Aktif`;
+      document.getElementById('kpi-orders-count').textContent = isEn ? `${orders.length} Total Orders • ${activePcs} Active Pcs` : `${orders.length} Pesanan Total • ${activePcs} Pcs Aktif`;
 
       // 2. Total Omzet Masuk (Rp) from Finance Ledger INCOME
       const totalIncome = ledger.filter(l => l.txType === 'INCOME').reduce((sum, l) => sum + l.amount, 0);
@@ -893,27 +851,27 @@
         return sum + Math.max(0, o.totalPrice - paid);
       }, 0);
       document.getElementById('kpi-total-revenue').textContent = window.DrizzleApp.formatRupiah(totalIncome);
-      document.getElementById('kpi-receivable').textContent = `Piutang Klien: ${window.DrizzleApp.formatRupiah(totalReceivable)}`;
+      document.getElementById('kpi-receivable').textContent = (isEn ? 'Client Receivables: ' : 'Piutang Klien: ') + window.DrizzleApp.formatRupiah(totalReceivable);
 
       // 3. Jumlah Material Stok Kritis & Kemasan 1:1
       const lowMaterials = materials.filter(m => m.currentStock <= m.minThreshold);
       const poly = materials.find(m => m.materialId === 'MAT-05');
       const card = materials.find(m => m.materialId === 'MAT-06');
       if (lowMaterials.length > 0) {
-        document.getElementById('kpi-mrp-status').textContent = `${lowMaterials.length} Material Kritis!`;
+        document.getElementById('kpi-mrp-status').textContent = isEn ? `${lowMaterials.length} Critical Materials!` : `${lowMaterials.length} Material Kritis!`;
         document.getElementById('kpi-mrp-status').className = 'text-xl sm:text-2xl font-extrabold font-mono text-rose-600';
       } else {
-        document.getElementById('kpi-mrp-status').textContent = '0 Material Kritis (Aman)';
+        document.getElementById('kpi-mrp-status').textContent = isEn ? '0 Critical Materials (Safe)' : '0 Material Kritis (Aman)';
         document.getElementById('kpi-mrp-status').className = 'text-xl sm:text-2xl font-extrabold font-mono text-emerald-600';
       }
-      document.getElementById('kpi-pack-status').textContent = `Kemasan 1:1: Poly: ${poly ? poly.currentStock : 0} | Card: ${card ? card.currentStock : 0}`;
+      document.getElementById('kpi-pack-status').textContent = (isEn ? '1:1 Packaging: ' : 'Kemasan 1:1: ') + `Poly: ${poly ? poly.currentStock : 0} | Card: ${card ? card.currentStock : 0}`;
 
       // 4. Persentase Margin Keuntungan Bersih
       const totalExpense = ledger.filter(l => l.txType === 'EXPENSE' || l.txType === 'REFUND').reduce((sum, l) => sum + l.amount, 0);
       const netProfit = totalIncome - totalExpense;
       const netMarginPct = totalIncome > 0 ? Math.round((netProfit / totalIncome) * 100) : 0;
       document.getElementById('kpi-net-margin').textContent = `${netMarginPct >= 0 ? '+' : ''}${netMarginPct}%`;
-      document.getElementById('kpi-net-profit').textContent = `Kas Bersih: ${window.DrizzleApp.formatRupiah(netProfit)}`;
+      document.getElementById('kpi-net-profit').textContent = (isEn ? 'Net Cash: ' : 'Kas Bersih: ') + window.DrizzleApp.formatRupiah(netProfit);
     }
 
     // 2. KANBAN BOARD RENDERER (6 Tahap dengan Bypass DESIGN_ONLY)
@@ -1779,6 +1737,11 @@
             liveBadge.title = `Cross-tab sync: ${new Date().toLocaleTimeString('id-ID')}`;
           }
         }
+      });
+      // ── drizzle:langChanged listener (bilingual switcher) ────────────────
+      window.addEventListener('drizzle:langChanged', () => {
+        if (window.DrizzleI18n) window.DrizzleI18n.applyTranslations();
+        renderAll();
       });
     });
   </script>

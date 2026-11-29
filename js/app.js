@@ -42,10 +42,10 @@ function purgeLegacyCaches() {
       }
     });
 
-    // 2. Pindai dan bersihkan key ber-prefix 'drizzle_' lainnya yang bukan versi aktif
+    // 2. Pindai dan bersihkan key ber-prefix 'drizzle_' lainnya yang bukan versi aktif (pertahankan drizzle_lang)
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('drizzle_') && key !== DRIZZLE_SIM_DB_KEY) {
+      if (key && key.startsWith('drizzle_') && key !== DRIZZLE_SIM_DB_KEY && key !== 'drizzle_lang') {
         localStorage.removeItem(key);
         console.info(`[DrizzleOS] Cache usang '${key}' dihapus otomatis.`);
       }
@@ -480,7 +480,8 @@ if (typeof window !== 'undefined') {
           }
         });
         window.dispatchEvent(syncEvent);
-        showToast('Data disinkronkan secara real-time dari tab lain', 'info');
+        const syncMsg = (window.DrizzleI18n ? window.DrizzleI18n.t('toast.sync') : 'Data disinkronkan secara real-time dari tab lain');
+        showToast(syncMsg, 'info');
       } catch (err) {
         console.error('Error parsing synced storage:', err);
       }
@@ -500,7 +501,10 @@ function resetTransactionData() {
   db.customers = [];
   db.purchaseOrders = [];
   db.financeLedger = [];
-  saveAndSyncDB(db, 'Data transaksi berhasil direset. Mulai dari 0 pesanan.');
+  const resetMsg = (window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en')
+    ? 'Transaction data reset successfully. Starting from 0 orders.'
+    : 'Data transaksi berhasil direset. Mulai dari 0 pesanan.';
+  saveAndSyncDB(db, resetMsg);
   return db;
 }
 
@@ -520,7 +524,8 @@ function backupDatabaseJSON() {
   a.download = `drizzle-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  if (window.DrizzleApp) showToast('Backup berhasil diunduh ✓', 'success');
+  const backupMsg = (window.DrizzleI18n ? window.DrizzleI18n.t('toast.backup') : 'Backup berhasil diunduh ✓');
+  if (window.DrizzleApp) showToast(backupMsg, 'success');
 }
 
 // ERP Module: Kanban Multi-Tahap Stages Configuration
@@ -535,6 +540,15 @@ const KANBAN_STAGES_CONFIG = [
   { key: 'CANCELLED',   label: '✕ Dibatalkan',             badge: 'bg-red-100 text-red-800 border-red-300' },
   { key: 'RETURNED',    label: '↩ Dikembalikan',           badge: 'bg-rose-100 text-rose-800 border-rose-300' }
 ];
+
+function getStageLabel(stageKey) {
+  if (window.DrizzleI18n) {
+    const tLabel = window.DrizzleI18n.t(`stage.${stageKey}.name`);
+    if (tLabel && tLabel !== `stage.${stageKey}.name`) return tLabel;
+  }
+  const found = KANBAN_STAGES_CONFIG.find(s => s.key === stageKey);
+  return found ? found.label : stageKey;
+}
 
 // Determine Next Stage with DESIGN_ONLY Bypass Logic
 function getNextStage(currentStage, serviceMode = 'PRODUCTION') {
@@ -1323,6 +1337,7 @@ window.DrizzleApp = {
   moveKanbanStage,
   getNextStage,
   getPrevStage,
+  getStageLabel,
   KANBAN_STAGES_CONFIG,
 
   // SCM MRP & PO

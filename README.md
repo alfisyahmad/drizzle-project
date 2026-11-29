@@ -30,6 +30,7 @@ Sistem manajemen operasional terintegrasi berbasis web untuk Drizzle Project (ve
 * **admin.html** — Dasbor terpadu (Kanban, CRM, SCM, Finance)
 * **assets/** — Aset visual & portofolio
 * **js/app.js** — Core engine (Database, MRP, Finance, Sync)
+* **js/i18n.js** — Modul dwibahasa (ID/EN) dan state bahasa localStorage
 * **js/tracking.js** — Logika stepper & riwayat tracking
 * **schema.sql** — Referensi skema database
 * **wrangler.json** — Konfigurasi Cloudflare Pages
@@ -42,8 +43,15 @@ Sistem manajemen operasional terintegrasi berbasis web untuk Drizzle Project (ve
 
 * **Frontend:** HTML5 Semantic, Tailwind CSS CDN, Vanilla JavaScript (ES6)
 * **Tipografi:** Inter & JetBrains Mono
+* **Internasionalisasi (i18n):** Dukungan dwibahasa Indonesia (ID) & Inggris (EN) dengan preferensi tersimpan di localStorage
 * **Database & Sync:** Browser localStorage, CustomEvent, dan window.storage
 * **Hosting & CI/CD:** GitHub + Cloudflare Pages (auto-deploy)
+
+---
+
+## Fitur Dwibahasa (Bilingual ID/EN)
+
+Aplikasi DrizzleOS dilengkapi fitur pengalih bahasa instan antara Bahasa Indonesia (ID) dan Bahasa Inggris (EN) yang terpasang konsisten pada bilah navigasi seluruh halaman. Pilihan bahasa pengguna tersimpan secara persisten di localStorage (drizzle_lang) sehingga tetap bertahan saat berpindah halaman maupun me-refresh peramban. Seluruh terminologi navigasi, katalog layanan, form pemesanan, papan Kanban, ringkasan tagihan, dan pelacakan pesanan telah diterjemahkan secara natural dan konsisten.
 
 ---
 

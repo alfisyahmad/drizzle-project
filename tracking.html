@@ -36,6 +36,9 @@
       }
     }
   </script>
+
+  <!-- Internationalization (i18n) Engine -->
+  <script src="js/i18n.js"></script>
 </head>
 <body class="bg-canvas text-dark font-sans antialiased selection:bg-brand selection:text-white min-h-screen flex flex-col justify-between">
 
@@ -49,25 +52,32 @@
         </div>
         <div>
           <span class="font-bold text-lg tracking-tight text-dark block leading-tight">Drizzle Project</span>
-          <span class="text-[11px] font-mono text-muted tracking-wider uppercase block">Merch &amp; Creative Studio</span>
+          <span class="text-[11px] font-mono text-muted tracking-wider uppercase block" data-i18n-html="nav.tagline">Merch &amp; Creative Studio</span>
         </div>
       </a>
 
       <!-- Navigation -->
       <nav class="hidden md:flex items-center gap-7 text-sm font-medium">
-        <a href="index.html" class="text-muted hover:text-dark transition">Beranda &amp; Katalog</a>
-        <a href="order.html" class="text-muted hover:text-dark transition">Pesan Sekarang</a>
-        <a href="tracking.html" class="text-brand font-semibold flex items-center gap-1.5">
+        <a href="index.html" class="text-muted hover:text-dark transition" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+        <a href="order.html" class="text-muted hover:text-dark transition" data-i18n="nav.order">Pesan Sekarang</a>
+        <a href="tracking.html" class="text-brand font-semibold flex items-center gap-1.5" data-i18n-html="nav.tracking">
           <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
           Lacak Pesanan
         </a>
-        <a href="admin.html" class="text-muted hover:text-dark transition px-3 py-1 rounded-md border border-borderCard bg-card hover:border-dark">Dashboard Admin</a>
+        <a href="admin.html" class="text-muted hover:text-dark transition px-3 py-1 rounded-md border border-borderCard bg-card hover:border-dark" data-i18n="nav.admin">Dashboard Admin</a>
       </nav>
 
-      <!-- Badge -->
-      <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="font-bold">Live Sync Aktif</span>
+      <!-- Badge & Language Switcher -->
+      <div class="flex items-center gap-3">
+        <!-- Language Switcher ID | EN -->
+        <div class="lang-switcher inline-flex items-center rounded-lg border border-borderCard bg-card p-0.5 text-xs font-mono shadow-sm" title="Pilih Bahasa / Select Language">
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-1 rounded-md transition font-bold bg-brand text-white shadow-xs">ID</button>
+          <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-1 rounded-md transition text-muted hover:text-dark font-medium">EN</button>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="font-bold" data-i18n="nav.live_sync">Live Sync Aktif</span>
+        </div>
       </div>
     </div>
   </header>
@@ -77,26 +87,26 @@
     
     <!-- Hero / Search Section -->
     <div class="text-center max-w-xl mx-auto">
-      <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block">Customer Tracking Portal</span>
-      <h1 class="text-3xl sm:text-4xl font-extrabold text-dark mt-1">Lacak Status Pesanan</h1>
-      <p class="text-sm text-muted mt-2">Masukkan Kode Pesanan unik Anda (<span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span>) atau Nomor WhatsApp untuk memantau status verifikasi pembayaran DP, progres 6 tahap produksi, hingga nomor resi kargo.</p>
+      <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block" data-i18n="tracking.badge">Customer Tracking Portal</span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-dark mt-1" data-i18n="tracking.title">Lacak Status Pesanan</h1>
+      <p class="text-sm text-muted mt-2" data-i18n-html="tracking.desc">Masukkan Kode Pesanan unik Anda (<span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span>) atau Nomor WhatsApp untuk memantau status verifikasi pembayaran DP, progres 6 tahap produksi, hingga nomor resi kargo.</p>
     </div>
 
     <!-- Search Box -->
     <div class="bg-card border border-borderCard rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
       <form id="tracking-search-form" class="flex flex-col sm:flex-row gap-2.5">
         <div class="relative flex-1">
-          <input type="text" id="tracking-input" placeholder="Masukkan Kode Order (DRZ-2026-XXX) atau Nomor WhatsApp (08xxx)..." class="w-full bg-canvas border border-borderCard rounded-xl px-4 py-3 text-sm text-dark font-mono font-bold placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-brand">
+          <input type="text" id="tracking-input" placeholder="Masukkan Kode Order (DRZ-2026-XXX) atau Nomor WhatsApp (08xxx)..." data-i18n-placeholder="tracking.ph_search" class="w-full bg-canvas border border-borderCard rounded-xl px-4 py-3 text-sm text-dark font-mono font-bold placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-brand">
         </div>
         <button type="submit" class="bg-brand hover:bg-brandDark text-white font-bold px-6 py-3 rounded-xl transition text-sm flex items-center justify-center gap-2 shadow-sm">
-          <span>Lacak Sekarang</span>
+          <span data-i18n="tracking.btn_search">Lacak Sekarang</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </button>
       </form>
 
       <!-- Sample Chips for Testing (Order IDs & WhatsApp) -->
       <div class="pt-3 border-t border-borderCard flex flex-wrap items-center gap-2 text-xs">
-        <span class="text-muted font-medium">Contoh Kode / WhatsApp:</span>
+        <span class="text-muted font-medium" data-i18n="tracking.sample_label">Contoh Kode / WhatsApp:</span>
         <div id="sample-chips" class="flex flex-wrap gap-1.5">
           <!-- Populated via js/tracking.js -->
         </div>
@@ -111,8 +121,8 @@
       <div class="w-12 h-12 mx-auto rounded-full bg-amber-50 text-amber-600 flex items-center justify-center text-xl font-bold">
         ?
       </div>
-      <h3 class="font-bold text-dark text-lg">Pesanan Tidak Ditemukan</h3>
-      <p class="text-xs text-muted max-w-md mx-auto">
+      <h3 class="font-bold text-dark text-lg" data-i18n="tracking.not_found_title">Pesanan Tidak Ditemukan</h3>
+      <p class="text-xs text-muted max-w-md mx-auto" data-i18n="tracking.not_found_desc">
         Kode pesanan atau nomor WhatsApp yang Anda masukkan tidak terdaftar di sistem. Mohon periksa kembali ejaan kode atau nomor WhatsApp Anda.
       </p>
     </div>

@@ -36,6 +36,9 @@
       }
     }
   </script>
+
+  <!-- Internationalization (i18n) Engine -->
+  <script src="js/i18n.js"></script>
 </head>
 <body class="bg-canvas text-dark font-sans antialiased selection:bg-brand selection:text-white min-h-screen flex flex-col justify-between">
 
@@ -49,25 +52,32 @@
         </div>
         <div>
           <span class="font-bold text-lg tracking-tight text-dark block leading-tight">Drizzle Project</span>
-          <span class="text-[11px] font-mono text-muted tracking-wider uppercase block">Merch & Creative Studio</span>
+          <span class="text-[11px] font-mono text-muted tracking-wider uppercase block" data-i18n-html="nav.tagline">Merch &amp; Creative Studio</span>
         </div>
       </a>
 
       <!-- Navigation -->
       <nav class="hidden md:flex items-center gap-7 text-sm font-medium">
-        <a href="index.html" class="text-muted hover:text-dark transition">Beranda &amp; Katalog</a>
-        <a href="order.html" class="text-brand font-semibold flex items-center gap-1.5">
+        <a href="index.html" class="text-muted hover:text-dark transition" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+        <a href="order.html" class="text-brand font-semibold flex items-center gap-1.5" data-i18n-html="nav.order">
           <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
           Pesan Sekarang
         </a>
-        <a href="tracking.html" class="text-muted hover:text-dark transition">Lacak Pesanan</a>
-        <a href="admin.html" class="text-muted hover:text-dark transition px-3 py-1 rounded-md border border-borderCard bg-card hover:border-dark">Dashboard Admin</a>
+        <a href="tracking.html" class="text-muted hover:text-dark transition" data-i18n="nav.tracking">Lacak Pesanan</a>
+        <a href="admin.html" class="text-muted hover:text-dark transition px-3 py-1 rounded-md border border-borderCard bg-card hover:border-dark" data-i18n="nav.admin">Dashboard Admin</a>
       </nav>
 
-      <!-- Badge -->
-      <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="font-bold">Live Sync Aktif</span>
+      <!-- Badge & Language Switcher -->
+      <div class="flex items-center gap-3">
+        <!-- Language Switcher ID | EN -->
+        <div class="lang-switcher inline-flex items-center rounded-lg border border-borderCard bg-card p-0.5 text-xs font-mono shadow-sm" title="Pilih Bahasa / Select Language">
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-1 rounded-md transition font-bold bg-brand text-white shadow-xs">ID</button>
+          <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-1 rounded-md transition text-muted hover:text-dark font-medium">EN</button>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="font-bold" data-i18n="nav.live_sync">Live Sync Aktif</span>
+        </div>
       </div>
     </div>
   </header>
@@ -76,21 +86,21 @@
   <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-1 w-full">
     <!-- Header Page -->
     <div class="mb-8">
-      <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block">Formulir Terpadu // Portal Pemesanan</span>
-      <h1 class="text-3xl sm:text-4xl font-extrabold text-dark mt-1">Form Pemesanan & Konsultasi</h1>
-      <p class="text-sm text-muted mt-1">Pilih kategori layanan di bawah ini. Kode tracking otomatis <span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span> akan diterbitkan langsung setelah pengiriman formulir.</p>
+      <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block" data-i18n="order.badge">Formulir Terpadu // Portal Pemesanan</span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-dark mt-1" data-i18n="order.title">Form Pemesanan &amp; Konsultasi</h1>
+      <p class="text-sm text-muted mt-1" data-i18n-html="order.desc">Pilih kategori layanan di bawah ini. Kode tracking otomatis <span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span> akan diterbitkan langsung setelah pengiriman formulir.</p>
     </div>
 
     <!-- Service Type Toggle Switcher (3 Categories) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-6 bg-card p-1.5 rounded-xl border border-borderCard shadow-sm">
       <button type="button" id="tab-btn-apparel" class="py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 bg-brand text-white shadow-sm">
-        <span>👕 Apparel Custom</span>
+        <span data-i18n="order.tab_apparel">👕 Apparel Custom</span>
       </button>
       <button type="button" id="tab-btn-merch" class="py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 text-muted hover:text-dark">
-        <span>🎁 Merchandise</span>
+        <span data-i18n="order.tab_merch">🎁 Merchandise</span>
       </button>
       <button type="button" id="tab-btn-creative" class="py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 text-muted hover:text-dark">
-        <span>🎨 Creative</span>
+        <span data-i18n="order.tab_creative">🎨 Creative</span>
       </button>
     </div>
 
@@ -138,24 +148,24 @@
         <div class="bg-card border border-borderCard rounded-xl p-6 shadow-sm space-y-4">
           <div class="flex items-center gap-2 pb-3 border-b border-borderCard">
             <span class="w-6 h-6 rounded-full bg-brandLight text-brand font-mono font-bold text-xs flex items-center justify-center">1</span>
-            <h2 class="font-bold text-base text-dark">Identitas Pemesan & Alamat</h2>
+            <h2 class="font-bold text-base text-dark" data-i18n="order.sec_contact">Identitas Pemesan &amp; Alamat</h2>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-dark mb-1">Nama Lengkap / PIC *</label>
-              <input type="text" id="cust-name" required maxlength="100" placeholder="Contoh: xxxxx" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+              <label class="block text-xs font-semibold text-dark mb-1" data-i18n="order.lbl_name">Nama Lengkap / PIC *</label>
+              <input type="text" id="cust-name" required maxlength="100" placeholder="Contoh: xxxxx" data-i18n-placeholder="order.ph_name" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-dark mb-1">Nama Organisasi / Komunitas / Kampus <span class="text-muted font-normal">(Opsional jika perorangan)</span></label>
-              <input type="text" id="cust-org" maxlength="100" placeholder="Contoh: BEM FT UNS, SMANKRAPFANS, dll. (Kosongkan jika perorangan)" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+              <label class="block text-xs font-semibold text-dark mb-1" data-i18n="order.lbl_org">Nama Organisasi / Komunitas / Kampus <span class="text-muted font-normal">(Opsional jika perorangan)</span></label>
+              <input type="text" id="cust-org" maxlength="100" placeholder="Contoh: BEM FT UNS, SMANKRAPFANS, dll. (Kosongkan jika perorangan)" data-i18n-placeholder="order.ph_org" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-dark mb-1">Nomor WhatsApp Aktif *</label>
-              <input type="tel" id="cust-phone" required maxlength="20" placeholder="Contoh: xxxxx" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand font-mono">
+              <label class="block text-xs font-semibold text-dark mb-1" data-i18n="order.lbl_wa">Nomor WhatsApp Aktif *</label>
+              <input type="tel" id="cust-phone" required maxlength="20" placeholder="Contoh: xxxxx" data-i18n-placeholder="order.ph_wa" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand font-mono">
               <span class="text-[10px] text-muted mt-0.5 block">Sistem otomatis mendeteksi riwayat belanja & segmen pelanggan dari WhatsApp.</span>
             </div>
             <div>
@@ -165,8 +175,8 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-dark mb-1">Alamat Lengkap Pengiriman *</label>
-            <textarea id="cust-address" required maxlength="500" rows="2" placeholder="Contoh: Jl. xxxxx, Kota xxxxx" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand"></textarea>
+            <label class="block text-xs font-semibold text-dark mb-1" data-i18n="order.lbl_addr">Alamat Lengkap Pengiriman *</label>
+            <textarea id="cust-address" required maxlength="500" rows="2" placeholder="Contoh: Jl. xxxxx, Kota xxxxx" data-i18n-placeholder="order.ph_addr" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand"></textarea>
           </div>
         </div>
 
@@ -174,12 +184,12 @@
         <div id="section-apparel" class="bg-card border border-borderCard rounded-xl p-6 shadow-sm space-y-5">
           <div class="flex items-center gap-2 pb-3 border-b border-borderCard">
             <span class="w-6 h-6 rounded-full bg-brandLight text-brand font-mono font-bold text-xs flex items-center justify-center">2</span>
-            <h2 class="font-bold text-base text-dark" id="section-apparel-title">Spesifikasi Apparel & Matrix Ukuran</h2>
+            <h2 class="font-bold text-base text-dark" id="section-apparel-title" data-i18n="order.sec_spec">Spesifikasi Apparel &amp; Matrix Ukuran</h2>
           </div>
 
           <!-- Pilihan Produk -->
           <div>
-            <label class="block text-xs font-semibold text-dark mb-1" id="product-select-label">Pilih Item Produk *</label>
+            <label class="block text-xs font-semibold text-dark mb-1" id="product-select-label" data-i18n="order.lbl_service">Pilih Item Produk *</label>
             <select id="apparel-product-select" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark font-medium focus:outline-none focus:border-brand">
               <!-- Populated via js/app.js -->
             </select>
@@ -188,7 +198,7 @@
 
           <!-- Matrix Ukuran -->
           <div id="matrix-size-container">
-            <label class="block text-xs font-semibold text-dark mb-1.5">Matrix Rincian Ukuran (Pcs) *</label>
+            <label class="block text-xs font-semibold text-dark mb-1.5" data-i18n="order.lbl_size_matrix">Matrix Rincian Ukuran (Pcs) *</label>
             <div class="grid grid-cols-5 gap-2">
               <div class="text-center">
                 <span class="text-[11px] font-mono font-bold text-muted block mb-1">S</span>
@@ -298,7 +308,7 @@
 
         <!-- Submit Button -->
         <button type="submit" id="btn-submit-order" class="w-full bg-brand hover:bg-brandDark text-white font-bold py-3.5 px-6 rounded-xl transition shadow-md flex items-center justify-center gap-2 text-sm">
-          <span>Kirim Pesanan &amp; Terbitkan Kode Tracking &rarr;</span>
+          <span data-i18n-html="order.btn_submit">Kirim Pesanan &amp; Terbitkan Kode Tracking &rarr;</span>
         </button>
       </form>
 
@@ -932,6 +942,10 @@
           fb.textContent = 'Kode pesanan berhasil disalin ke clipboard!';
           setTimeout(() => fb.textContent = '', 2500);
         });
+      });
+      // Listen for language changes
+      window.addEventListener('drizzle:langChanged', () => {
+        if (window.DrizzleI18n) window.DrizzleI18n.applyTranslations();
       });
     });
   </script>

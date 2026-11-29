@@ -13,14 +13,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const chipsContainer = document.getElementById('sample-chips');
   const multiOrdersNav = document.getElementById('multi-orders-nav');
 
-  const KANBAN_STAGES = [
-    { key: 'MENUNGGU_DP', label: '1. Menunggu Konfirmasi', desc: 'Verifikasi pesanan & pembayaran DP via WA.' },
-    { key: 'DESIGN', label: '2. Desain & Brief', desc: 'Mockup disetujui & approval desain.' },
-    { key: 'PRINTING', label: '3. Sablon & Bordir', desc: 'Potong bahan & sablon/bordir presisi.' },
-    { key: 'SEWING', label: '4. Jahit & Assembly', desc: 'Perakitan garmen & label woven Drizzle.' },
-    { key: 'QC', label: '5. Quality Control', desc: 'Steam press & kemasan wajib 1:1.' },
-    { key: 'SHIPPED', label: '6. Siap Kirim / Selesai', desc: 'Serah terima / kurir kargo ekspedisi.' }
-  ];
+  function getKanbanStages() {
+    return [
+      { key: 'MENUNGGU_DP', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.MENUNGGU_DP.name') : '1. Menunggu Konfirmasi', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.MENUNGGU_DP.desc') : 'Verifikasi pesanan & pembayaran DP via WA.' },
+      { key: 'DESIGN', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.DESIGN.name') : '2. Desain & Brief', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.DESIGN.desc') : 'Mockup disetujui & approval desain.' },
+      { key: 'PRINTING', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.PRINTING.name') : '3. Sablon & Bordir', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.PRINTING.desc') : 'Potong bahan & sablon/bordir presisi.' },
+      { key: 'SEWING', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SEWING.name') : '4. Jahit & Assembly', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SEWING.desc') : 'Perakitan garmen & label woven Drizzle.' },
+      { key: 'QC', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.QC.name') : '5. Quality Control', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.QC.desc') : 'Steam press & kemasan wajib 1:1.' },
+      { key: 'SHIPPED', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SHIPPED.name') : '6. Siap Kirim / Selesai', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SHIPPED.desc') : 'Serah terima / kurir kargo ekspedisi.' }
+    ];
+  }
 
   // 1. Populate Sample Chips (Orders + WhatsApp Numbers)
   function renderSampleChips() {
@@ -334,7 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const activeIdx = currentIdx >= 0 ? currentIdx : 0;
     const isDesignOnly = serviceMode === 'DESIGN_ONLY';
 
-    KANBAN_STAGES.forEach((st, idx) => {
+    getKanbanStages().forEach((st, idx) => {
       const isBypassed = isDesignOnly && (st.key === 'PRINTING' || st.key === 'SEWING');
       let isDone = !isCancelledOrReturned && idx < activeIdx;
       let isActive = !isCancelledOrReturned && idx === activeIdx;
@@ -415,4 +417,12 @@ document.addEventListener('DOMContentLoaded', () => {
       container.appendChild(item);
     });
   }
+
+  // Listen for language changes to re-render dynamically
+  window.addEventListener('drizzle:langChanged', () => {
+    renderSampleChips();
+    if (currentTrackQuery) {
+      window.lookupTracking(currentTrackQuery);
+    }
+  });
 });
