@@ -94,7 +94,7 @@
         </nav>
 
         <!-- Language Switcher ID | EN -->
-        <div class="lang-switcher inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
+        <div class="lang-switcher shrink-0 inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
           <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-white shadow-xs">ID</button>
           <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
         </div>
@@ -107,14 +107,14 @@
     </div>
 
     <!-- Mobile Quick Nav -->
-    <div class="md:hidden border-t border-brand/15 bg-cream/85 px-4 py-2 flex items-center justify-center gap-4 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
-      <a href="index.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+    <div class="md:hidden border-t border-brand/15 bg-cream/85 px-4 py-2 flex items-center justify-start sm:justify-center gap-3.5 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
+      <a href="index.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
       <span class="text-muted/40">/</span>
-      <a href="order.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.order">Pesan Sekarang</a>
+      <a href="order.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.order">Pesan Sekarang</a>
       <span class="text-muted/40">/</span>
-      <a href="tracking.html" class="text-brand font-bold whitespace-nowrap" data-i18n="nav.tracking">Lacak Pesanan</a>
+      <a href="tracking.html" class="text-brand font-bold whitespace-nowrap border-b-2 border-brand pb-0.5" data-i18n="nav.tracking">Lacak Pesanan</a>
       <span class="text-muted/40">/</span>
-      <a href="admin.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.admin">Dashboard Admin</a>
+      <a href="admin.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.admin">Dashboard Admin</a>
     </div>
   </header>
 

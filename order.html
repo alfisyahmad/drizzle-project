@@ -94,7 +94,7 @@
         </nav>
 
         <!-- Language Switcher ID | EN -->
-        <div class="lang-switcher inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
+        <div class="lang-switcher shrink-0 inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
           <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-white shadow-xs">ID</button>
           <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
         </div>
@@ -107,14 +107,14 @@
     </div>
 
     <!-- Mobile Quick Nav -->
-    <div class="md:hidden border-t border-brand/15 bg-cream/85 px-4 py-2 flex items-center justify-center gap-4 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
-      <a href="index.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+    <div class="md:hidden border-t border-brand/15 bg-cream/85 px-4 py-2 flex items-center justify-start sm:justify-center gap-3.5 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
+      <a href="index.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
       <span class="text-muted/40">/</span>
-      <a href="order.html" class="text-brand font-bold whitespace-nowrap" data-i18n="nav.order">Pesan Sekarang</a>
+      <a href="order.html" class="text-brand font-bold whitespace-nowrap border-b-2 border-brand pb-0.5" data-i18n="nav.order">Pesan Sekarang</a>
       <span class="text-muted/40">/</span>
-      <a href="tracking.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.tracking">Lacak Pesanan</a>
+      <a href="tracking.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.tracking">Lacak Pesanan</a>
       <span class="text-muted/40">/</span>
-      <a href="admin.html" class="text-muted hover:text-dark whitespace-nowrap" data-i18n="nav.admin">Dashboard Admin</a>
+      <a href="admin.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.admin">Dashboard Admin</a>
     </div>
   </header>
 
@@ -433,9 +433,11 @@
   <!-- ==================== MODAL SUKSES ORDER ==================== -->
   <div id="order-success-modal" onclick="if (event.target === this) closeOrderSuccessModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="relative bg-card border border-borderCard rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4 animate-scale-up overflow-y-auto max-h-[90vh]">
-      <button type="button" id="btn-close-order-modal" onclick="closeOrderSuccessModal()" aria-label="Tutup modal" title="Tutup modal" data-i18n-title="modal.btn_close" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-canvas border border-borderCard text-muted hover:text-dark hover:border-brand flex items-center justify-center text-xl font-bold leading-none transition">
-        &times;
-      </button>
+      <div class="sticky top-0 z-20 flex justify-end -mt-2 -mr-2 pointer-events-none">
+        <button type="button" id="btn-close-order-modal" onclick="closeOrderSuccessModal()" aria-label="Tutup modal" title="Tutup modal" data-i18n-title="modal.btn_close" class="pointer-events-auto w-8 h-8 rounded-lg bg-canvas/95 backdrop-blur-xs border border-borderCard text-muted hover:text-dark hover:border-brand flex items-center justify-center text-xl font-bold leading-none transition shadow-sm">
+          &times;
+        </button>
+      </div>
 
       <!-- Success Header -->
       <div class="text-center">
@@ -485,7 +487,7 @@
         <!-- Payment Method Tabs -->
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="modal-pay-tab-bank" onclick="switchModalPayTab('bank')"
-            class="py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-[#2B311F] transition flex items-center justify-center gap-1.5">
+            class="py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-white transition flex items-center justify-center gap-1.5">
             <span>🏦</span> <span data-i18n="modal.pay_tab_bank">Transfer Bank (Contoh)</span>
           </button>
           <button type="button" id="modal-pay-tab-wa" onclick="switchModalPayTab('wa')"
@@ -1084,11 +1086,22 @@
 
       // Copy Tracking Code
       document.getElementById('btn-copy-code').addEventListener('click', () => {
+        const copyBtn = document.getElementById('btn-copy-code');
         const code = document.getElementById('modal-tracking-code').textContent.trim();
+        const isEN = window.DrizzleI18n && window.DrizzleI18n.getLang && window.DrizzleI18n.getLang() === 'en';
         navigator.clipboard.writeText(code).then(() => {
           const fb = document.getElementById('copy-feedback');
-          fb.textContent = 'Kode pesanan berhasil disalin ke clipboard!';
+          fb.textContent = isEN ? 'Order code copied to clipboard!' : 'Kode pesanan berhasil disalin ke clipboard!';
           setTimeout(() => fb.textContent = '', 2500);
+          if (copyBtn) {
+            const orig = copyBtn.textContent;
+            copyBtn.textContent = isEN ? '✓ Copied' : '✓ Tersalin';
+            copyBtn.classList.add('border-emerald-500', 'text-emerald-700', 'bg-emerald-50');
+            setTimeout(() => {
+              copyBtn.textContent = orig;
+              copyBtn.classList.remove('border-emerald-500', 'text-emerald-700', 'bg-emerald-50');
+            }, 2000);
+          }
         });
       });
       // Listen for language changes
@@ -1130,7 +1143,7 @@
       if (tab === 'bank') {
         bankPanel.classList.remove('hidden');
         waPanel.classList.add('hidden');
-        bankBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-[#2B311F] transition flex items-center justify-center gap-1.5';
+        bankBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-white transition flex items-center justify-center gap-1.5';
         waBtn.className   = 'py-2 px-3 rounded-lg text-xs font-semibold border-2 border-borderCard bg-card text-muted hover:border-brand hover:text-dark transition flex items-center justify-center gap-1.5';
       } else {
         waPanel.classList.remove('hidden');
@@ -1151,8 +1164,12 @@
         }
         if (btnEl) {
           const orig = btnEl.textContent;
-          btnEl.textContent = '✓';
-          setTimeout(() => { btnEl.textContent = orig; }, 1800);
+          btnEl.textContent = isEN ? '✓ Copied' : '✓ Tersalin';
+          btnEl.classList.add('border-emerald-500', 'text-emerald-700', 'bg-emerald-50');
+          setTimeout(() => {
+            btnEl.textContent = orig;
+            btnEl.classList.remove('border-emerald-500', 'text-emerald-700', 'bg-emerald-50');
+          }, 2000);
         }
       });
     }
@@ -1170,8 +1187,12 @@
         const btn = document.getElementById('btn-copy-dp-amount');
         if (btn) {
           const orig = btn.textContent;
-          btn.textContent = '✓';
-          setTimeout(() => { btn.textContent = orig; }, 1800);
+          btn.textContent = isEN ? '✓ Copied' : '✓ Tersalin';
+          btn.classList.add('border-emerald-500', 'text-emerald-700', 'bg-emerald-50');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('border-emerald-500', 'text-emerald-700', 'bg-emerald-50');
+          }, 2000);
         }
       });
     }
