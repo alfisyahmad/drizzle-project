@@ -128,7 +128,7 @@
     </div>
 
     <!-- Service Type Toggle Switcher (3 Categories) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-6 bg-card p-1.5 rounded-xl border border-borderCard shadow-sm">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-6 bg-card p-1.5 rounded-xl border border-espresso/35 shadow-[3px_3px_0_0_rgba(102,84,72,0.12)]">
       <button type="button" id="tab-btn-apparel" class="py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 bg-brand text-white shadow-sm">
         <span data-i18n="order.tab_apparel">👕 Apparel Custom</span>
       </button>
@@ -181,9 +181,9 @@
       <form id="unified-order-form" class="lg:col-span-7 space-y-6">
         
         <!-- SECTION 1: IDENTITAS PEMESAN -->
-        <div class="bg-card border border-borderCard rounded-xl p-6 shadow-sm space-y-4">
-          <div class="flex items-center gap-2 pb-3 border-b border-borderCard">
-            <span class="w-6 h-6 rounded-full bg-brandLight text-brand font-mono font-bold text-xs flex items-center justify-center">1</span>
+        <div class="bg-card border border-espresso/35 rounded-xl p-6 shadow-[4px_4px_0_0_rgba(102,84,72,0.12)] space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-espresso/20">
+            <span class="w-6 h-6 rounded-full bg-brandLight text-brand border border-brand/30 font-mono font-bold text-xs flex items-center justify-center">1</span>
             <h2 class="font-bold text-base text-dark" data-i18n="order.sec_contact">Identitas Pemesan &amp; Alamat</h2>
           </div>
 
@@ -343,7 +343,7 @@
         </div>
 
         <!-- Submit Button -->
-        <button type="submit" id="btn-submit-order" class="w-full bg-brand hover:bg-brandDark text-white font-bold py-3.5 px-6 rounded-xl transition shadow-md flex items-center justify-center gap-2 text-sm">
+        <button type="submit" id="btn-submit-order" class="w-full bg-brand hover:bg-brandDark text-white font-bold py-3.5 px-6 rounded-xl border-2 border-dark transition shadow-[4px_4px_0_0_#33302D] flex items-center justify-center gap-2 text-sm">
           <span data-i18n-html="order.btn_submit">Kirim Pesanan &amp; Terbitkan Kode Tracking &rarr;</span>
         </button>
       </form>
@@ -352,10 +352,10 @@
       <div class="lg:col-span-5 sticky top-24 space-y-4">
         
         <!-- Live Bill Card -->
-        <div class="bg-card border border-borderCard rounded-xl p-6 shadow-sm">
-          <div class="flex items-center justify-between pb-3 border-b border-borderCard">
+        <div class="bg-card border border-espresso/35 rounded-xl p-6 shadow-[4px_4px_0_0_rgba(102,84,72,0.14)]">
+          <div class="flex items-center justify-between pb-3 border-b border-espresso/20">
             <h3 class="font-bold text-sm text-dark uppercase tracking-wider font-mono">Ringkasan Tagihan Live</h3>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brandLight text-brand font-bold">Kalkulasi Otomatis</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brandLight text-brand border border-brand/25 font-bold">Kalkulasi Otomatis</span>
           </div>
 
           <div class="py-4 space-y-3 border-b border-borderCard text-xs">

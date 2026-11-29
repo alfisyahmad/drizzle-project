@@ -19,14 +19,16 @@
           colors: {
             brand: '#FF791D',
             brandDark: '#E06512',
-            brandLight: '#FFF5ED',
+            brandLight: '#FFF3E8',
             secondary: '#CC783F',
             secondaryLight: '#996C4E',
+            espresso: '#665448',
             dark: '#33302D',
-            muted: '#7A7269',
+            muted: '#665448',
             card: '#FFFFFF',
             canvas: '#FAF7F4',
-            borderCard: '#E6DDD6'
+            cream: '#F3ECE4',
+            borderCard: '#DFD5CA'
           },
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
@@ -51,7 +53,7 @@
 <body class="bg-canvas text-dark font-sans antialiased selection:bg-brand selection:text-white min-h-screen flex flex-col justify-between">
 
   <!-- ==================== NAVBAR ==================== -->
-  <header class="sticky top-0 z-50 bg-card/90 backdrop-blur-md border-b border-borderCard">
+  <header class="sticky top-0 z-50 bg-canvas/95 backdrop-blur-md border-b border-espresso/25">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between">
       <!-- Logo -->
       <a href="index.html" class="flex items-center gap-3 group">
@@ -129,7 +131,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       
       <!-- KPI 1: Total Order Aktif -->
-      <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
+      <div class="bg-card border border-espresso/35 rounded-xl p-5 shadow-[3px_3px_0_0_rgba(102,84,72,0.12)] space-y-2">
         <div class="flex justify-between items-start">
           <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_active_title">1. Total Order Aktif</span>
           <span class="p-1 rounded bg-brandLight text-brand text-xs">⚡</span>
@@ -141,19 +143,19 @@
       </div>
 
       <!-- KPI 2: Total Omzet Masuk (Rp) -->
-      <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
+      <div class="bg-card border border-espresso/35 rounded-xl p-5 shadow-[3px_3px_0_0_rgba(102,84,72,0.12)] space-y-2">
         <div class="flex justify-between items-start">
           <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_revenue_title">2. Total Omzet Masuk (Rp)</span>
           <span class="p-1 rounded bg-emerald-50 text-emerald-600 text-xs">💰</span>
         </div>
         <div>
           <div class="text-xl sm:text-2xl font-extrabold font-mono text-dark tabular-nums" id="kpi-total-revenue">Rp 0</div>
-          <span class="text-xs text-amber-600 font-semibold block mt-1" id="kpi-receivable">Piutang Klien: Rp 0</span>
+          <span class="text-xs text-secondary font-semibold block mt-1" id="kpi-receivable">Piutang Klien: Rp 0</span>
         </div>
       </div>
 
       <!-- KPI 3: Jumlah Material Stok Kritis -->
-      <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
+      <div class="bg-card border border-espresso/35 rounded-xl p-5 shadow-[3px_3px_0_0_rgba(102,84,72,0.12)] space-y-2">
         <div class="flex justify-between items-start">
           <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_mrp_title">3. Material Stok Kritis</span>
           <span class="p-1 rounded bg-rose-50 text-rose-600 text-xs">📦</span>
@@ -165,7 +167,7 @@
       </div>
 
       <!-- KPI 4: Persentase Margin Keuntungan Bersih -->
-      <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-2">
+      <div class="bg-card border border-espresso/35 rounded-xl p-5 shadow-[3px_3px_0_0_rgba(102,84,72,0.12)] space-y-2">
         <div class="flex justify-between items-start">
           <span class="text-xs font-mono font-bold text-muted uppercase" data-i18n="admin.kpi_margin_title">4. Margin Keuntungan Bersih</span>
           <span class="p-1 rounded bg-sky-50 text-sky-600 text-xs">📊</span>
