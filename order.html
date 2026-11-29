@@ -19,16 +19,16 @@
           colors: {
             brand: '#D6C7B2',
             brandDark: '#E6DAC8',
-            brandLight: '#5E6846',
+            brandLight: '#FFF3E8',
             secondary: '#C4B299',
-            secondaryLight: '#D6C7B2',
-            espresso: '#5E6846',
-            dark: '#F4EFE6',
-            muted: '#C4B299',
-            card: '#4B5338',
-            canvas: '#3F472E',
-            cream: '#2B311F',
-            borderCard: '#5E6846'
+            secondaryLight: '#B8A898',
+            espresso: '#8C8070',
+            dark: '#2C2A28',
+            muted: '#7A7269',
+            card: '#FFFFFF',
+            canvas: '#F4F3F0',
+            cream: '#ECEAE5',
+            borderCard: '#E0DDD8'
           },
           fontFamily: {
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
@@ -43,8 +43,8 @@
   <style>
     .editorial-grid-bg {
       background-image:
-        linear-gradient(to right, rgba(214, 199, 178, 0.07) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(214, 199, 178, 0.07) 1px, transparent 1px);
+        linear-gradient(to right, rgba(44, 42, 40, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(44, 42, 40, 0.06) 1px, transparent 1px);
       background-size: 32px 32px;
     }
   </style>
@@ -52,7 +52,7 @@
   <!-- Internationalization (i18n) Engine -->
   <script src="js/i18n.js"></script>
 </head>
-<body class="bg-canvas editorial-grid-bg text-dark font-sans antialiased selection:bg-brand selection:text-[#2B311F] min-h-screen flex flex-col justify-between">
+<body class="bg-canvas editorial-grid-bg text-dark font-sans antialiased selection:bg-brand selection:text-dark min-h-screen flex flex-col justify-between">
 
   <!-- ==================== EDITORIAL NAVBAR ==================== -->
   <header class="sticky top-0 z-50 bg-canvas/95 backdrop-blur-md border-b border-brand/25">
@@ -77,7 +77,7 @@
 
       <!-- Center Logo -->
       <a href="index.html" class="flex items-center md:justify-center gap-2.5 group">
-        <div class="w-8 h-8 border-2 border-[#2B311F] bg-brand flex items-center justify-center font-serif italic font-bold text-[#2B311F] text-lg group-hover:bg-[#2B311F] group-hover:text-brand transition-colors shadow-[2px_2px_0_0_#2B311F]">
+        <div class="w-8 h-8 border-2 border-dark/80 bg-brand flex items-center justify-center font-serif italic font-bold text-dark text-lg group-hover:bg-dark group-hover:text-brand transition-colors shadow-[2px_2px_0_0_#C4B299]">
           D
         </div>
         <div class="md:text-center">
@@ -95,11 +95,11 @@
 
         <!-- Language Switcher ID | EN -->
         <div class="lang-switcher inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
-          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-[#2B311F] shadow-xs">ID</button>
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-dark shadow-xs">ID</button>
           <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
         </div>
 
-        <div class="hidden xl:flex items-center gap-1.5 text-[10px] font-mono text-emerald-300 bg-[#2B311F] px-2.5 py-1 border border-emerald-500/40">
+        <div class="hidden xl:flex items-center gap-1.5 text-[10px] font-mono text-emerald-300 bg-dark px-2.5 py-1 border border-emerald-500/40">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span class="font-bold" data-i18n="nav.live_sync">Live Sync Aktif</span>
         </div>
@@ -128,8 +128,8 @@
     </div>
 
     <!-- Service Type Toggle Switcher (3 Categories) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-6 bg-card p-1.5 rounded-xl border border-brand/35 shadow-[3px_3px_0_0_#2B311F]">
-      <button type="button" id="tab-btn-apparel" class="py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 bg-brand text-[#2B311F] shadow-sm">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-6 bg-card p-1.5 rounded-xl border border-brand/35 shadow-[3px_3px_0_0_#C4B299]">
+      <button type="button" id="tab-btn-apparel" class="py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 bg-brand text-dark shadow-sm">
         <span data-i18n="order.tab_apparel">👕 Apparel Custom</span>
       </button>
       <button type="button" id="tab-btn-merch" class="py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 text-muted hover:text-dark">
@@ -343,7 +343,7 @@
         </div>
 
         <!-- Submit Button -->
-        <button type="submit" id="btn-submit-order" class="w-full bg-brand hover:bg-brandDark text-[#2B311F] font-bold py-3.5 px-6 rounded-xl border-2 border-[#2B311F] transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#2B311F] flex items-center justify-center gap-2 text-sm">
+        <button type="submit" id="btn-submit-order" class="w-full bg-brand hover:bg-brandDark text-dark font-bold py-3.5 px-6 rounded-xl border-2 border-dark/80 transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#C4B299] flex items-center justify-center gap-2 text-sm">
           <span data-i18n-html="order.btn_submit">Kirim Pesanan &amp; Terbitkan Kode Tracking &rarr;</span>
         </button>
       </form>
@@ -482,7 +482,7 @@
         <!-- Payment Method Tabs -->
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="modal-pay-tab-bank" onclick="switchModalPayTab('bank')"
-            class="py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-[#2B311F] transition flex items-center justify-center gap-1.5">
+            class="py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-dark transition flex items-center justify-center gap-1.5">
             <span>🏦</span> <span data-i18n="modal.pay_tab_bank">Transfer Bank</span>
           </button>
           <button type="button" id="modal-pay-tab-wa" onclick="switchModalPayTab('wa')"
@@ -576,7 +576,7 @@
         <a id="modal-wa-send-btn" href="https://wa.me/6289522951860" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-sm">
           <span data-i18n="modal.btn_wa_send">📱 Kirim Rincian Pesanan ke WhatsApp Admin</span>
         </a>
-        <a id="modal-goto-tracking-btn" href="tracking.html" class="w-full bg-brand hover:bg-brandDark text-[#2B311F] font-bold py-2.5 px-4 rounded-xl transition block text-xs shadow-sm text-center" data-i18n="modal.btn_tracking">
+        <a id="modal-goto-tracking-btn" href="tracking.html" class="w-full bg-brand hover:bg-brandDark text-dark font-bold py-2.5 px-4 rounded-xl transition block text-xs shadow-sm text-center" data-i18n="modal.btn_tracking">
           Buka Halaman Pelacakan Real-Time &rarr;
         </a>
         <a href="order.html" class="w-full bg-canvas hover:bg-borderCard text-dark font-medium py-2 px-4 rounded-xl transition block text-xs border border-borderCard text-center" data-i18n="modal.btn_new_order">
@@ -587,7 +587,7 @@
   </div>
 
   <!-- ==================== FOOTER ==================== -->
-  <footer class="bg-[#2B311F] text-muted border-t-2 border-brand py-8 text-xs mt-12">
+  <footer class="bg-dark text-muted border-t-2 border-brand py-8 text-xs mt-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div>
         <span class="font-serif font-bold text-dark text-base">Drizzle Project</span>
@@ -674,7 +674,7 @@
             </div>
             <p class="text-[10px] text-muted mt-1 leading-normal">${p.notes}</p>
           </div>
-          <button type="button" class="mt-2.5 w-full py-1.5 bg-card hover:bg-brand hover:text-[#2B311F] border border-borderCard text-dark font-semibold rounded-lg text-[10px] transition text-center btn-apply-ref">
+          <button type="button" class="mt-2.5 w-full py-1.5 bg-card hover:bg-brand hover:text-dark border border-borderCard text-dark font-semibold rounded-lg text-[10px] transition text-center btn-apply-ref">
             Gunakan Format Ini &rarr;
           </button>
         `;
@@ -758,7 +758,7 @@
       function setCategory(cat) {
         currentCategory = cat;
         // Tab buttons styling
-        const activeClass = 'py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 bg-brand text-[#2B311F] shadow-sm';
+        const activeClass = 'py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 bg-brand text-dark shadow-sm';
         const inactiveClass = 'py-2.5 px-3 rounded-lg font-semibold text-xs sm:text-sm transition text-center flex items-center justify-center gap-1.5 text-muted hover:text-dark';
 
         tabBtnApparel.className = cat === 'APPAREL' ? activeClass : inactiveClass;
@@ -1114,7 +1114,7 @@
       if (tab === 'bank') {
         bankPanel.classList.remove('hidden');
         waPanel.classList.add('hidden');
-        bankBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-[#2B311F] transition flex items-center justify-center gap-1.5';
+        bankBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-dark transition flex items-center justify-center gap-1.5';
         waBtn.className   = 'py-2 px-3 rounded-lg text-xs font-semibold border-2 border-borderCard bg-card text-muted hover:border-brand hover:text-dark transition flex items-center justify-center gap-1.5';
       } else {
         waPanel.classList.remove('hidden');
