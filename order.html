@@ -431,8 +431,11 @@
   </main>
 
   <!-- ==================== MODAL SUKSES ORDER ==================== -->
-  <div id="order-success-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-card border border-borderCard rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4 animate-scale-up overflow-y-auto max-h-[90vh]">
+  <div id="order-success-modal" onclick="if (event.target === this) closeOrderSuccessModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative bg-card border border-borderCard rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4 animate-scale-up overflow-y-auto max-h-[90vh]">
+      <button type="button" id="btn-close-order-modal" onclick="closeOrderSuccessModal()" aria-label="Tutup modal" title="Tutup modal" data-i18n-title="modal.btn_close" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-canvas border border-borderCard text-muted hover:text-dark hover:border-brand flex items-center justify-center text-xl font-bold leading-none transition">
+        &times;
+      </button>
 
       <!-- Success Header -->
       <div class="text-center">
@@ -1172,6 +1175,34 @@
         }
       });
     }
+
+    function closeOrderSuccessModal() {
+      const modal = document.getElementById('order-success-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function syncCloseModalBtnA11y() {
+      const closeBtn = document.getElementById('btn-close-order-modal');
+      if (!closeBtn || !window.DrizzleI18n) return;
+      const label = window.DrizzleI18n.t('modal.btn_close', {}, 'Tutup modal');
+      closeBtn.setAttribute('aria-label', label);
+      closeBtn.setAttribute('title', label);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('order-success-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+          closeOrderSuccessModal();
+        }
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', syncCloseModalBtnA11y);
+    window.addEventListener('drizzle:langChanged', () => {
+      syncCloseModalBtnA11y();
+      updateModalWaLink();
+    });
   </script>
 </body>
 </html>

@@ -141,6 +141,7 @@
       'modal.btn_wa_send': '📱 Kirim Rincian Pesanan ke WhatsApp Admin',
       'modal.btn_tracking': 'Buka Halaman Pelacakan Real-Time →',
       'modal.btn_new_order': 'Buat Pesanan Baru Lainnya',
+      'modal.btn_close': 'Tutup modal',
 
       // tracking.html
       'tracking.badge': 'Customer Tracking Portal',
@@ -353,6 +354,7 @@
       'modal.btn_wa_send': '📱 Send Order Details to WhatsApp Admin',
       'modal.btn_tracking': 'Open Real-Time Tracking Page →',
       'modal.btn_new_order': 'Place Another New Order',
+      'modal.btn_close': 'Close modal',
 
       // tracking.html
       'tracking.badge': 'Customer Tracking Portal',
