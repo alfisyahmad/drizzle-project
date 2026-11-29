@@ -432,57 +432,154 @@
 
   <!-- ==================== MODAL SUKSES ORDER ==================== -->
   <div id="order-success-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-card border border-borderCard rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl text-center space-y-4 animate-scale-up">
-      <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-bold">
-        ✓
-      </div>
-      <div>
-        <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block">Pesanan Berhasil Terdaftar</span>
-        <h3 class="text-2xl font-extrabold text-dark mt-1">Kode Tracking Diterbitkan!</h3>
-        <p class="text-xs text-muted mt-1">Simpan kode tracking unik di bawah ini untuk memantau status verifikasi DP dan tahapan produksi secara real-time.</p>
+    <div class="bg-card border border-borderCard rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4 animate-scale-up overflow-y-auto max-h-[90vh]">
+
+      <!-- Success Header -->
+      <div class="text-center">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-bold mb-3">✓</div>
+        <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block" data-i18n="modal.success_badge">Pesanan Berhasil Terdaftar</span>
+        <h3 class="text-2xl font-extrabold text-dark mt-1" data-i18n="modal.success_title">Kode Tracking Diterbitkan!</h3>
+        <p class="text-xs text-muted mt-1" data-i18n="modal.success_desc">Simpan kode tracking unik di bawah ini untuk memantau status verifikasi DP dan tahapan produksi secara real-time.</p>
       </div>
 
       <!-- Tracking Code Box -->
       <div class="bg-canvas border border-borderCard rounded-xl p-4 flex items-center justify-between">
         <div class="text-left">
-          <span class="text-[10px] font-mono text-muted block uppercase">Kode Pesanan (Order ID)</span>
+          <span class="text-[10px] font-mono text-muted block uppercase" data-i18n="modal.order_id_label">Kode Pesanan (Order ID)</span>
           <span class="font-mono font-extrabold text-xl sm:text-2xl text-brand" id="modal-tracking-code">DRZ-2026-000</span>
         </div>
-        <button type="button" id="btn-copy-code" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-card border border-borderCard hover:border-dark transition">
-          Salin
-        </button>
+        <button type="button" id="btn-copy-code" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-card border border-borderCard hover:border-dark transition" data-i18n="modal.btn_copy">Salin</button>
       </div>
       <div id="copy-feedback" class="text-[11px] font-mono text-emerald-600 h-4"></div>
 
       <!-- Detection & Bill Breakdown Card -->
       <div class="bg-card border border-borderCard rounded-xl p-3.5 text-left text-xs space-y-2">
         <div class="flex justify-between items-center pb-2 border-b border-borderCard">
-          <span class="text-muted">Status Pelanggan:</span>
+          <span class="text-muted" data-i18n="modal.cust_status_label">Status Pelanggan:</span>
           <span id="modal-cust-segment" class="font-mono font-bold px-2 py-0.5 rounded bg-brandLight text-brand border border-brand/20 text-[10px]">Baru</span>
         </div>
         <div class="text-dark">
-          <span class="text-muted block text-[11px]">Nama Klien:</span>
+          <span class="text-muted block text-[11px]" data-i18n="modal.cust_name_label">Nama Klien:</span>
           <strong id="modal-cust-name">-</strong>
         </div>
         <div class="flex justify-between items-center pt-2 border-t border-borderCard">
-          <span class="text-muted">Total Tagihan:</span>
+          <span class="text-muted" data-i18n="modal.total_bill_label">Total Tagihan:</span>
           <strong class="font-mono text-dark" id="modal-total-bill">Rp 0</strong>
         </div>
         <div class="flex justify-between items-center bg-brandLight/50 p-2 rounded border border-brand/20">
-          <span class="font-semibold text-brandDark">Tagihan Uang Muka (DP 50%):</span>
+          <span class="font-semibold text-brandDark" data-i18n="modal.dp_bill_label">Tagihan Uang Muka (DP 50%):</span>
           <strong class="font-mono font-bold text-brand" id="modal-dp-bill">Rp 0</strong>
         </div>
       </div>
 
+      <!-- DP 50% Payment Section -->
+      <div class="bg-canvas border border-espresso/30 rounded-xl p-4 text-left space-y-3">
+        <div class="flex items-center gap-2 pb-2 border-b border-espresso/20">
+          <span class="text-sm">💳</span>
+          <span class="text-xs font-mono font-bold text-dark uppercase tracking-wider" data-i18n="modal.payment_title">Instruksi Pembayaran DP 50%</span>
+        </div>
+
+        <!-- Payment Method Tabs -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="modal-pay-tab-bank" onclick="switchModalPayTab('bank')"
+            class="py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-white transition flex items-center justify-center gap-1.5">
+            <span>🏦</span> <span data-i18n="modal.pay_tab_bank">Transfer Bank</span>
+          </button>
+          <button type="button" id="modal-pay-tab-wa" onclick="switchModalPayTab('wa')"
+            class="py-2 px-3 rounded-lg text-xs font-semibold border-2 border-borderCard bg-card text-muted hover:border-espresso hover:text-dark transition flex items-center justify-center gap-1.5">
+            <span>📱</span> <span data-i18n="modal.pay_tab_wa">Dialihkan ke WhatsApp</span>
+          </button>
+        </div>
+
+        <!-- BANK TRANSFER PANEL -->
+        <div id="modal-pay-panel-bank" class="space-y-2.5">
+          <p class="text-[11px] text-muted leading-relaxed" data-i18n="modal.bank_note">
+            Pilih salah satu rekening bank di bawah ini untuk pembayaran simulasi/UAS. Ini adalah rekening contoh dan bukan rekening asli Drizzle Project.
+          </p>
+          <!-- Bank List (Simulasi / Contoh UAS) -->
+          <div class="space-y-2 text-xs" id="modal-bank-list">
+            <!-- Bank BCA -->
+            <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-dark block">BCA — Contoh/Simulasi UAS</span>
+                <span class="font-mono text-dark text-sm font-extrabold">1234 5678 90</span>
+                <span class="text-muted block text-[11px]">a/n Drizzle Project (Demo)</span>
+              </div>
+              <button type="button" onclick="copyBankNumber(this, '1234567890')"
+                class="text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap" data-i18n="modal.btn_copy_acc">Salin No.</button>
+            </div>
+            <!-- Bank Mandiri -->
+            <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-dark block">Mandiri — Contoh/Simulasi UAS</span>
+                <span class="font-mono text-dark text-sm font-extrabold">1400 0098 7654 32</span>
+                <span class="text-muted block text-[11px]">a/n Drizzle Project (Demo)</span>
+              </div>
+              <button type="button" onclick="copyBankNumber(this, '1400009876543')"
+                class="text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap" data-i18n="modal.btn_copy_acc">Salin No.</button>
+            </div>
+            <!-- Bank BRI -->
+            <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-dark block">BRI — Contoh/Simulasi UAS</span>
+                <span class="font-mono text-dark text-sm font-extrabold">0096 0100 1234 5670</span>
+                <span class="text-muted block text-[11px]">a/n Drizzle Project (Demo)</span>
+              </div>
+              <button type="button" onclick="copyBankNumber(this, '0096010012345670')"
+                class="text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap" data-i18n="modal.btn_copy_acc">Salin No.</button>
+            </div>
+            <!-- Bank BNI -->
+            <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-dark block">BNI — Contoh/Simulasi UAS</span>
+                <span class="font-mono text-dark text-sm font-extrabold">0987 6543 21</span>
+                <span class="text-muted block text-[11px]">a/n Drizzle Project (Demo)</span>
+              </div>
+              <button type="button" onclick="copyBankNumber(this, '0987654321')"
+                class="text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap" data-i18n="modal.btn_copy_acc">Salin No.</button>
+            </div>
+          </div>
+          <!-- Copy DP Amount -->
+          <div class="flex items-center justify-between bg-brandLight/60 border border-brand/25 rounded-lg px-3 py-2.5 text-xs">
+            <div>
+              <span class="text-muted block text-[11px]" data-i18n="modal.dp_nominal_label">Nominal DP yang harus ditransfer:</span>
+              <span class="font-mono font-extrabold text-brand text-sm" id="modal-dp-copy-amount">Rp 0</span>
+            </div>
+            <button type="button" id="btn-copy-dp-amount" onclick="copyDPAmount()"
+              class="text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-card border border-brand/30 hover:border-brand hover:text-brand transition whitespace-nowrap" data-i18n="modal.btn_copy_nominal">Salin Nominal</button>
+          </div>
+          <div id="bank-copy-feedback" class="text-[11px] font-mono text-emerald-600 h-4"></div>
+          <p class="text-[10px] text-muted italic leading-relaxed" data-i18n="modal.bank_disclaimer">
+            * Rekening di atas adalah rekening contoh/fiktif untuk keperluan simulasi UAS. Pembayaran sesungguhnya akan dikonfirmasi langsung via WhatsApp Admin.
+          </p>
+        </div>
+
+        <!-- WHATSAPP REDIRECT PANEL (hidden by default) -->
+        <div id="modal-pay-panel-wa" class="hidden space-y-2.5">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3.5 text-xs text-emerald-800 space-y-1.5">
+            <strong class="font-bold block" data-i18n="modal.wa_redirect_title">Pembayaran Dialihkan ke WhatsApp Admin</strong>
+            <p class="leading-relaxed text-emerald-700" data-i18n="modal.wa_redirect_desc">
+              Proses instruksi pembayaran DP 50% dan konfirmasi rekening tujuan akan diarahkan langsung ke WhatsApp Admin Drizzle. Admin akan membalas dengan detail nomor rekening, nominal tepat, dan panduan transfer.
+            </p>
+            <a href="https://wa.me/6289522951860" target="_blank" class="inline-flex items-center gap-1 font-bold text-emerald-800 hover:underline mt-1">
+              📱 Admin WA: +62 895-2295-1860 &rarr;
+            </a>
+          </div>
+          <p class="text-[10px] text-muted" data-i18n="modal.wa_redirect_note">
+            Klik tombol "Kirim ke WhatsApp" di bawah — metode pembayaran ini akan disertakan otomatis dalam pesan ringkasan pesanan.
+          </p>
+        </div>
+      </div>
+
       <!-- Action Buttons -->
-      <div class="space-y-2.5 pt-2">
+      <div class="space-y-2.5">
         <a id="modal-wa-send-btn" href="https://wa.me/6289522951860" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-sm">
-          <span>📱 Kirim Rincian Pesanan ke WhatsApp Admin</span>
+          <span data-i18n="modal.btn_wa_send">📱 Kirim Rincian Pesanan ke WhatsApp Admin</span>
         </a>
-        <a id="modal-goto-tracking-btn" href="tracking.html" class="w-full bg-brand hover:bg-brandDark text-white font-bold py-2.5 px-4 rounded-xl transition block text-xs shadow-sm">
+        <a id="modal-goto-tracking-btn" href="tracking.html" class="w-full bg-brand hover:bg-brandDark text-white font-bold py-2.5 px-4 rounded-xl transition block text-xs shadow-sm text-center" data-i18n="modal.btn_tracking">
           Buka Halaman Pelacakan Real-Time &rarr;
         </a>
-        <a href="order.html" class="w-full bg-canvas hover:bg-borderCard text-dark font-medium py-2 px-4 rounded-xl transition block text-xs border border-borderCard">
+        <a href="order.html" class="w-full bg-canvas hover:bg-borderCard text-dark font-medium py-2 px-4 rounded-xl transition block text-xs border border-borderCard text-center" data-i18n="modal.btn_new_order">
           Buat Pesanan Baru Lainnya
         </a>
       </div>
@@ -944,7 +1041,19 @@
         }
 
         // Update WhatsApp Send Button with pre-filled order details
-        const waText = encodeURIComponent(`Halo Admin Drizzle (+62 895-2295-1860),\nSaya ingin konfirmasi pesanan baru:\n\n*Kode Order:* ${orderId}\n*Nama:* ${name}\n*Organisasi:* ${org || '-'}\n*Layanan:* ${srvName}\n*Jumlah:* ${qty} pcs\n*Total Estimasi:* ${window.DrizzleApp.formatRupiah(totalPrice)}\n*Rincian/Spesifikasi:* ${specsDesc}\n\nMohon konfirmasi instruksi pembayaran & alur produksi. Terima kasih!`);
+        const selectedPayMethod = window._modalPayTab === 'wa'
+          ? (window.DrizzleI18n && window.DrizzleI18n.getLang && window.DrizzleI18n.getLang() === 'en'
+              ? 'Via WhatsApp Admin (to be confirmed by Admin)'
+              : 'Dialihkan ke WhatsApp Admin (dikonfirmasi oleh Admin)')
+          : (window.DrizzleI18n && window.DrizzleI18n.getLang && window.DrizzleI18n.getLang() === 'en'
+              ? 'Bank Transfer (Simulation/UAS Sample)'
+              : 'Transfer Bank (Simulasi/Contoh UAS)');
+        const isEN = window.DrizzleI18n && window.DrizzleI18n.getLang && window.DrizzleI18n.getLang() === 'en';
+        const waText = encodeURIComponent(
+          isEN
+            ? `Hello Drizzle Admin (+62 895-2295-1860),\nI would like to confirm my new order:\n\n*Order Code:* ${orderId}\n*Name:* ${name}\n*Organization:* ${org || '-'}\n*Service:* ${srvName}\n*Quantity:* ${qty} pcs\n*Estimated Total:* ${window.DrizzleApp.formatRupiah(totalPrice)}\n*Down Payment (50%):* ${window.DrizzleApp.formatRupiah(dpAmount)}\n*Preferred Payment Method:* ${selectedPayMethod}\n*Specs/Details:* ${specsDesc}\n\nPlease confirm payment instructions & production workflow. Thank you!`
+            : `Halo Admin Drizzle (+62 895-2295-1860),\nSaya ingin konfirmasi pesanan baru:\n\n*Kode Order:* ${orderId}\n*Nama:* ${name}\n*Organisasi:* ${org || '-'}\n*Layanan:* ${srvName}\n*Jumlah:* ${qty} pcs\n*Total Estimasi:* ${window.DrizzleApp.formatRupiah(totalPrice)}\n*Uang Muka (DP 50%):* ${window.DrizzleApp.formatRupiah(dpAmount)}\n*Metode Pembayaran:* ${selectedPayMethod}\n*Rincian/Spesifikasi:* ${specsDesc}\n\nMohon konfirmasi instruksi pembayaran & alur produksi. Terima kasih!`
+        );
         const waSendBtn = document.getElementById('modal-wa-send-btn');
         if (waSendBtn) {
           waSendBtn.href = `https://wa.me/6289522951860?text=${waText}`;
@@ -966,6 +1075,11 @@
 
         document.getElementById('modal-total-bill').textContent = window.DrizzleApp.formatRupiah(totalPrice);
         document.getElementById('modal-dp-bill').textContent = window.DrizzleApp.formatRupiah(dpAmount);
+        // Also sync DP amount in bank copy area
+        const dpCopyEl = document.getElementById('modal-dp-copy-amount');
+        if (dpCopyEl) dpCopyEl.textContent = window.DrizzleApp.formatRupiah(dpAmount);
+        // Store dpAmount for copy button
+        window._modalDpAmount = dpAmount;
         document.getElementById('modal-goto-tracking-btn').href = `tracking.html?code=${orderId}`;
         document.getElementById('order-success-modal').classList.remove('hidden');
       });
@@ -984,6 +1098,66 @@
         if (window.DrizzleI18n) window.DrizzleI18n.applyTranslations();
       });
     });
+  </script>
+
+  <script>
+    // ==================== MODAL PAYMENT TAB SWITCHER ====================
+    window._modalPayTab = 'bank'; // default: bank
+
+    function switchModalPayTab(tab) {
+      window._modalPayTab = tab;
+      const bankPanel = document.getElementById('modal-pay-panel-bank');
+      const waPanel   = document.getElementById('modal-pay-panel-wa');
+      const bankBtn   = document.getElementById('modal-pay-tab-bank');
+      const waBtn     = document.getElementById('modal-pay-tab-wa');
+
+      if (tab === 'bank') {
+        bankPanel.classList.remove('hidden');
+        waPanel.classList.add('hidden');
+        bankBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-white transition flex items-center justify-center gap-1.5';
+        waBtn.className   = 'py-2 px-3 rounded-lg text-xs font-semibold border-2 border-borderCard bg-card text-muted hover:border-espresso hover:text-dark transition flex items-center justify-center gap-1.5';
+      } else {
+        waPanel.classList.remove('hidden');
+        bankPanel.classList.add('hidden');
+        waBtn.className   = 'py-2 px-3 rounded-lg text-xs font-bold border-2 border-emerald-600 bg-emerald-600 text-white transition flex items-center justify-center gap-1.5';
+        bankBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold border-2 border-borderCard bg-card text-muted hover:border-espresso hover:text-dark transition flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function copyBankNumber(btnEl, number) {
+      navigator.clipboard.writeText(number).then(() => {
+        const fb = document.getElementById('bank-copy-feedback');
+        const isEN = window.DrizzleI18n && window.DrizzleI18n.getLang && window.DrizzleI18n.getLang() === 'en';
+        if (fb) {
+          fb.textContent = isEN ? 'Account number copied!' : 'Nomor rekening disalin!';
+          setTimeout(() => { fb.textContent = ''; }, 2200);
+        }
+        if (btnEl) {
+          const orig = btnEl.textContent;
+          btnEl.textContent = '✓';
+          setTimeout(() => { btnEl.textContent = orig; }, 1800);
+        }
+      });
+    }
+
+    function copyDPAmount() {
+      const amount = window._modalDpAmount || 0;
+      const text = String(amount);
+      navigator.clipboard.writeText(text).then(() => {
+        const fb = document.getElementById('bank-copy-feedback');
+        const isEN = window.DrizzleI18n && window.DrizzleI18n.getLang && window.DrizzleI18n.getLang() === 'en';
+        if (fb) {
+          fb.textContent = isEN ? 'DP amount copied!' : 'Nominal DP disalin!';
+          setTimeout(() => { fb.textContent = ''; }, 2200);
+        }
+        const btn = document.getElementById('btn-copy-dp-amount');
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = '✓';
+          setTimeout(() => { btn.textContent = orig; }, 1800);
+        }
+      });
+    }
   </script>
 </body>
 </html>
