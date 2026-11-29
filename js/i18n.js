@@ -83,7 +83,7 @@
 
       // order.html - Main
       'order.badge': 'Formulir Terpadu // Portal Pemesanan',
-      'order.title': 'Form Pemesanan & Konsultasi',
+      'order.title': 'Form Pemesanan dan Konsultasi',
       'order.desc': 'Pilih kategori layanan di bawah ini. Kode tracking otomatis <span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span> akan diterbitkan langsung setelah pengiriman formulir.',
       'order.tab_apparel': '👕 Apparel Custom',
       'order.tab_merch': '🎁 Merchandise',
@@ -270,7 +270,7 @@
 
       // order.html - Main
       'order.badge': 'Unified Form // Order Portal',
-      'order.title': 'Order & Consultation Form',
+      'order.title': 'Order and Consultation Form',
       'order.desc': 'Select a service category below. An automatic tracking code <span class="font-mono text-dark font-semibold">DRZ-2026-XXX</span> will be issued immediately upon form submission.',
       'order.tab_apparel': '👕 Custom Apparel',
       'order.tab_merch': '🎁 Merchandise',
