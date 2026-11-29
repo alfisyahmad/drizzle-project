@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Admin Terpadu DrizzleOS (CRM &bull; ERP &bull; SCM) — Drizzle Project</title>
 
-  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <!-- Google Fonts: Playfair Display, Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Tailwind CSS CDN with Warm Studio Palette -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -31,6 +31,7 @@
             borderCard: '#DFD5CA'
           },
           fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'monospace']
           }
@@ -43,6 +44,12 @@
   <script src="js/i18n.js"></script>
 
   <style>
+    .editorial-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(102, 84, 72, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(102, 84, 72, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
     @media print {
       body * { visibility: hidden; }
       #spk-modal-content, #spk-modal-content * { visibility: visible; }
@@ -50,47 +57,70 @@
     }
   </style>
 </head>
-<body class="bg-canvas text-dark font-sans antialiased selection:bg-brand selection:text-white min-h-screen flex flex-col justify-between">
+<body class="bg-canvas editorial-grid-bg text-dark font-sans antialiased selection:bg-brand selection:text-white min-h-screen flex flex-col justify-between">
 
-  <!-- ==================== NAVBAR ==================== -->
-  <header class="sticky top-0 z-50 bg-canvas/95 backdrop-blur-md border-b border-espresso/25">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between">
-      <!-- Logo -->
-      <a href="index.html" class="flex items-center gap-3 group">
-        <div class="w-9 h-9 rounded-lg bg-brand flex items-center justify-center font-bold text-white text-lg group-hover:scale-105 transition-transform">
+  <!-- ==================== EDITORIAL NAVBAR ==================== -->
+  <header class="sticky top-0 z-50 bg-canvas/95 backdrop-blur-md border-b border-espresso/20">
+    <!-- Top Editorial Micro-Bar -->
+    <div class="border-b border-espresso/10 bg-cream/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] text-espresso">
+        <span>SOLO, INDONESIA &bull; EST. 2023</span>
+        <span class="hidden sm:inline">DRIZZLEOS ENTERPRISE SUITE</span>
+        <span>CRM &bull; ERP &bull; SCM</span>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 grid grid-cols-2 md:grid-cols-3 items-center gap-4">
+      <!-- Left Navigation -->
+      <nav class="hidden md:flex items-center gap-6 text-xs font-mono uppercase tracking-wider">
+        <a href="index.html" class="text-espresso hover:text-dark transition" data-i18n="nav.catalog">Beranda & Katalog</a>
+        <a href="order.html" class="text-espresso hover:text-dark transition" data-i18n="nav.order">Pesan Sekarang</a>
+      </nav>
+
+      <!-- Center Logo -->
+      <a href="index.html" class="flex items-center md:justify-center gap-2.5 group">
+        <div class="w-8 h-8 border-2 border-dark bg-brand flex items-center justify-center font-serif italic font-bold text-white text-lg group-hover:bg-dark transition-colors shadow-[2px_2px_0_0_#33302D]">
           D
         </div>
-        <div>
-          <span class="font-bold text-lg tracking-tight text-dark block leading-tight">Drizzle Project</span>
-          <span class="text-[11px] font-mono text-muted tracking-wider uppercase block">DrizzleOS Enterprise Suite</span>
+        <div class="md:text-center">
+          <span class="font-serif font-bold text-xl tracking-tight text-dark block leading-none">Drizzle Project</span>
+          <span class="text-[9px] font-mono text-secondaryLight tracking-[0.22em] uppercase block mt-0.5">Atelier &amp; Apparel</span>
         </div>
       </a>
 
-      <!-- Navigation -->
-      <nav class="hidden md:flex items-center gap-7 text-sm font-medium">
-        <a href="index.html" class="text-muted hover:text-dark transition" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
-        <a href="order.html" class="text-muted hover:text-dark transition" data-i18n="nav.order">Pesan Sekarang</a>
-        <a href="tracking.html" class="text-muted hover:text-dark transition" data-i18n="nav.tracking">Lacak Pesanan</a>
-        <a href="admin.html" class="text-brand font-semibold flex items-center gap-1.5 px-3 py-1 rounded-md border border-brand/20 bg-brandLight" data-i18n-html="nav.admin">
-          <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
-          Dashboard Admin
-        </a>
-      </nav>
+      <!-- Right Navigation & Language Switcher -->
+      <div class="flex items-center justify-end gap-3 sm:gap-4">
+        <nav class="hidden md:flex items-center gap-5 text-xs font-mono uppercase tracking-wider">
+          <a href="tracking.html" class="text-espresso hover:text-dark transition" data-i18n="nav.tracking">Lacak Pesanan</a>
+          <a href="admin.html" class="text-brand font-bold flex items-center gap-1.5 px-2.5 py-1 border border-brand/40 bg-brandLight" data-i18n-html="nav.admin">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
+            Dashboard Admin
+          </a>
+        </nav>
 
-      <!-- Right Nav: Language Switcher & WhatsApp -->
-      <div class="flex items-center gap-3">
         <!-- Language Switcher ID | EN -->
-        <div class="lang-switcher inline-flex items-center rounded-lg border border-borderCard bg-card p-0.5 text-xs font-mono shadow-sm" title="Pilih Bahasa / Select Language">
-          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-1 rounded-md transition font-bold bg-brand text-white shadow-xs">ID</button>
-          <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-1 rounded-md transition text-muted hover:text-dark font-medium">EN</button>
+        <div class="lang-switcher inline-flex items-center rounded border border-espresso/30 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-white shadow-xs">ID</button>
+          <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
         </div>
 
         <!-- WhatsApp Official Badge -->
-        <a href="https://wa.me/6289522951860" target="_blank" class="flex items-center gap-1.5 text-xs font-mono text-dark bg-card px-3 py-1.5 rounded-full border border-borderCard hover:border-brand transition shadow-sm">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <a href="https://wa.me/6289522951860" target="_blank" class="hidden xl:flex items-center gap-1.5 text-[10px] font-mono text-dark bg-card px-2.5 py-1 border border-espresso/30 hover:border-brand transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
           <span class="font-bold">WA: +62 895-2295-1860</span>
         </a>
       </div>
+    </div>
+
+    <!-- Mobile Quick Nav -->
+    <div class="md:hidden border-t border-espresso/15 bg-cream/60 px-4 py-2 flex items-center justify-center gap-4 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
+      <a href="index.html" class="text-espresso whitespace-nowrap" data-i18n="nav.catalog">Beranda & Katalog</a>
+      <span class="text-espresso/30">/</span>
+      <a href="order.html" class="text-espresso whitespace-nowrap" data-i18n="nav.order">Pesan Sekarang</a>
+      <span class="text-espresso/30">/</span>
+      <a href="tracking.html" class="text-espresso whitespace-nowrap" data-i18n="nav.tracking">Lacak Pesanan</a>
+      <span class="text-espresso/30">/</span>
+      <a href="admin.html" class="text-brand font-bold whitespace-nowrap" data-i18n="nav.admin">Dashboard Admin</a>
     </div>
   </header>
 
@@ -98,14 +128,14 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-7">
     
     <!-- Top Header & Reset DB Button -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-borderCard pb-5">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-espresso/20 pb-5">
       <div>
         <div class="flex items-center gap-2.5">
-          <span class="text-xs font-mono font-bold text-brand uppercase tracking-wider block" data-i18n="admin.badge">Unified Management Console</span>
-          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-card border border-borderCard text-muted" data-i18n="admin.collections_badge">6 Koleksi Relasional</span>
+          <span class="text-xs font-mono font-bold text-brand uppercase tracking-[0.16em] block" data-i18n="admin.badge">Unified Management Console</span>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-card border border-espresso/25 text-muted" data-i18n="admin.collections_badge">6 Koleksi Relasional</span>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-dark mt-1" data-i18n-html="admin.title">Dashboard Terpadu CRM &bull; ERP &bull; SCM</h1>
-        <p class="text-xs sm:text-sm text-muted mt-0.5" data-i18n-html="admin.desc">Memantau alur operasional 12 lini apparel &amp; 7 layanan kreatif Drizzle Project, integrasi Kanban, MRP, dan Buku Kas.</p>
+        <h1 class="font-serif text-2xl sm:text-4xl font-bold text-dark mt-1" data-i18n-html="admin.title">Dashboard Terpadu CRM &bull; ERP &bull; SCM</h1>
+        <p class="text-xs sm:text-sm text-muted mt-1" data-i18n-html="admin.desc">Memantau alur operasional 12 lini apparel &amp; 7 layanan kreatif Drizzle Project, integrasi Kanban, MRP, dan Buku Kas.</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap justify-end">
         <div id="live-sync-badge" class="hidden sm:flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 shadow-sm">
@@ -756,18 +786,18 @@
   </div>
 
   <!-- ==================== FOOTER ==================== -->
-  <footer class="bg-card border-t border-borderCard py-8 text-xs text-muted mt-12">
+  <footer class="bg-dark text-cream/80 border-t-2 border-brand py-8 text-xs mt-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div>
-        <span class="font-bold text-dark text-sm">Drizzle Project</span>
-        <p class="mt-0.5">&copy; 2026 Drizzle Project. All Product Include Packaging. Est. Late 2023.</p>
-        <p class="mt-0.5">📱 WhatsApp Resmi: <a href="https://wa.me/6289522951860" target="_blank" class="text-brand font-semibold hover:underline">+62 895-2295-1860</a></p>
+        <span class="font-serif font-bold text-white text-base">Drizzle Project</span>
+        <p class="mt-0.5 font-mono text-[11px] text-cream/60">&copy; 2026 Drizzle Project. All Product Include Packaging. Est. Late 2023.</p>
+        <p class="mt-0.5 font-mono text-[11px]">WhatsApp Resmi: <a href="https://wa.me/6289522951860" target="_blank" class="text-brand font-semibold hover:underline">+62 895-2295-1860</a></p>
       </div>
-      <div class="flex items-center gap-6 font-medium">
-        <a href="index.html" class="hover:text-dark transition">Beranda &amp; Katalog</a>
-        <a href="order.html" class="hover:text-dark transition">Pesan Sekarang</a>
-        <a href="tracking.html" class="hover:text-dark transition">Lacak Pesanan</a>
-        <a href="admin.html" class="text-brand font-semibold">Dashboard Admin</a>
+      <div class="flex items-center gap-6 font-mono text-[11px] uppercase tracking-wider">
+        <a href="index.html" class="hover:text-white transition">Beranda &amp; Katalog</a>
+        <a href="order.html" class="hover:text-white transition">Pesan Sekarang</a>
+        <a href="tracking.html" class="hover:text-white transition">Lacak Pesanan</a>
+        <a href="admin.html" class="text-brand font-bold">Dashboard Admin</a>
       </div>
     </div>
   </footer>
