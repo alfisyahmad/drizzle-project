@@ -469,7 +469,7 @@
   }
 
   function updateSwitcherButtons(lang) {
-    const activeClass = ['bg-brand', 'text-[#2B311F]', 'font-bold', 'shadow-xs'];
+    const activeClass = ['bg-brand', 'text-white', 'font-bold', 'shadow-xs'];
     const inactiveClass = ['text-muted', 'hover:text-dark', 'font-medium'];
 
     document.querySelectorAll('.lang-btn-id').forEach(btn => {

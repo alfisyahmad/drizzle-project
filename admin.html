@@ -10,25 +10,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS CDN with Army Green & Warm Beige Palette -->
+  <!-- Tailwind CSS CDN with Warm Cream, Espresso & Brand Orange Palette -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: '#D6C7B2',
-            brandDark: '#E6DAC8',
-            brandLight: '#FFF3E8',
-            secondary: '#C4B299',
-            secondaryLight: '#B8A898',
-            espresso: '#8C8070',
-            dark: '#2C2A28',
-            muted: '#7A7269',
-            card: '#FFFFFF',
-            canvas: '#F4F3F0',
-            cream: '#ECEAE5',
-            borderCard: '#E0DDD8'
+            brand: '#FF791D',
+            brandDark: '#E0630B',
+            brandLight: '#FFF0E5',
+            secondary: '#D6C7B2',
+            secondaryLight: '#996C4E',
+            espresso: '#665448',
+            dark: '#2B2724',
+            muted: '#6E655E',
+            card: '#FAF8F4',
+            canvas: '#F4F1EA',
+            cream: '#EAE3D2',
+            borderCard: '#DDD4C4'
           },
           fontFamily: {
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
@@ -79,7 +79,7 @@
 
       <!-- Center Logo -->
       <a href="index.html" class="flex items-center md:justify-center gap-2.5 group">
-        <div class="w-8 h-8 border-2 border-dark/80 bg-brand flex items-center justify-center font-serif italic font-bold text-dark text-lg group-hover:bg-dark group-hover:text-brand transition-colors shadow-[2px_2px_0_0_#C4B299]">
+        <div class="w-8 h-8 border-2 border-dark/80 bg-brand flex items-center justify-center font-serif italic font-bold text-white text-lg group-hover:bg-dark group-hover:text-brand transition-colors shadow-[2px_2px_0_0_#C4B299]">
           D
         </div>
         <div class="md:text-center">
@@ -100,7 +100,7 @@
 
         <!-- Language Switcher ID | EN -->
         <div class="lang-switcher inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
-          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-dark shadow-xs">ID</button>
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-white shadow-xs">ID</button>
           <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
         </div>
 
@@ -343,7 +343,7 @@
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-card border border-borderCard p-3.5 rounded-xl shadow-sm">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-xs font-mono font-bold text-muted uppercase mr-1">Filter Segmen:</span>
-          <button onclick="setCRMSegmentFilter('ALL')" id="crm-filter-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-dark transition shadow-sm">Semua</button>
+          <button onclick="setCRMSegmentFilter('ALL')" id="crm-filter-all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-white transition shadow-sm">Semua</button>
           <button onclick="setCRMSegmentFilter('Baru')" id="crm-filter-baru" class="px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition">Baru</button>
           <button onclick="setCRMSegmentFilter('Repeat')" id="crm-filter-repeat" class="px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition">Repeat</button>
           <button onclick="setCRMSegmentFilter('Instansi')" id="crm-filter-instansi" class="px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition">Instansi</button>
@@ -392,7 +392,7 @@
             <h3 class="font-bold text-sm text-dark font-mono uppercase mt-0.5">Inventaris Bahan Baku & Kemasan Gudang</h3>
             <p class="text-xs text-muted mt-0.5">Stok kain, tinta, dan kemasan berkurang otomatis saat SPK/produksi berjalan. Status otomatis menjadi "Stok Kritis" jika stok berada di bawah batas minimum.</p>
           </div>
-          <button onclick="triggerAutoPOAll()" class="bg-brand hover:bg-brandDark text-dark text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+          <button onclick="triggerAutoPOAll()" class="bg-brand hover:bg-brandDark text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
             <span>+ Auto-Procurement Seluruh Bahan Kurang</span>
           </button>
         </div>
@@ -578,7 +578,7 @@
           <h3 class="text-lg font-extrabold text-dark" id="spk-modal-title">Dokumen SPK Produksi</h3>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="window.print()" class="text-xs font-semibold px-3 py-1.5 bg-brand text-dark rounded-lg hover:bg-brandDark transition">
+          <button onclick="window.print()" class="text-xs font-semibold px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brandDark transition">
             🖨️ Cetak SPK
           </button>
           <button onclick="closeSPKModal()" class="text-muted hover:text-dark text-xl font-bold px-2">&times;</button>
@@ -617,7 +617,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeResiModal()" class="px-3.5 py-2 bg-canvas border border-borderCard rounded-lg text-xs">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-brand text-dark font-bold rounded-lg text-xs hover:bg-brandDark transition">Simpan Resi</button>
+          <button type="submit" class="px-4 py-2 bg-brand text-white font-bold rounded-lg text-xs hover:bg-brandDark transition">Simpan Resi</button>
         </div>
       </form>
     </div>
@@ -729,7 +729,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closePOModal()" class="px-3.5 py-2 bg-canvas border border-borderCard rounded-lg text-xs hover:border-dark">Batal</button>
-          <button type="submit" class="px-4 py-2 bg-brand text-dark font-bold rounded-lg text-xs hover:bg-brandDark transition shadow-sm">
+          <button type="submit" class="px-4 py-2 bg-brand text-white font-bold rounded-lg text-xs hover:bg-brandDark transition shadow-sm">
             Kirim PO (Status: ORDERED)
           </button>
         </div>
@@ -775,7 +775,7 @@
       </div>
 
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="confirmPayment()" class="flex-1 bg-brand hover:bg-brandDark text-dark font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
+        <button type="button" onclick="confirmPayment()" class="flex-1 bg-brand hover:bg-brandDark text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
           ✓ Simpan Pembayaran ke Kas ERP
         </button>
         <button type="button" onclick="closePaymentModal()" class="px-4 bg-canvas border border-borderCard rounded-xl text-xs text-dark hover:border-brand transition">
@@ -1044,7 +1044,7 @@
           <div class="pt-1.5 border-t border-borderCard flex items-center justify-between gap-1 flex-wrap">
             <div class="flex items-center gap-1">
               ${prevStage ? `<button onclick="advanceStage('${order.orderId}', '${prevStage}')" title="Kembalikan ke ${prevStage}" class="px-2 py-0.5 rounded bg-canvas border border-borderCard hover:bg-borderCard text-muted hover:text-dark font-mono font-bold text-[10px]">&larr;</button>` : ''}
-              ${nextStage ? `<button onclick="advanceStage('${order.orderId}', '${nextStage}')" title="Majukan ke ${nextStage}" class="px-2 py-0.5 rounded bg-brand text-dark hover:bg-brandDark font-mono font-bold text-[10px] flex items-center gap-0.5">${nextLabel}</button>` : ''}
+              ${nextStage ? `<button onclick="advanceStage('${order.orderId}', '${nextStage}')" title="Majukan ke ${nextStage}" class="px-2 py-0.5 rounded bg-brand text-white hover:bg-brandDark font-mono font-bold text-[10px] flex items-center gap-0.5">${nextLabel}</button>` : ''}
             </div>
             
             <div class="flex items-center gap-1">
@@ -1229,7 +1229,7 @@
         const btn = document.getElementById(`crm-filter-${f.toLowerCase()}`);
         if (!btn) return;
         if (f === segment) {
-          btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-dark transition shadow-sm';
+          btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-white transition shadow-sm';
         } else {
           btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition';
         }
@@ -1283,7 +1283,7 @@
           <td class="px-4 py-3 font-mono font-bold text-dark tabular-nums">${window.DrizzleApp.formatRupiah(c.totalSpent || 0)}</td>
           <td class="px-4 py-3 text-muted max-w-xs truncate">${esc(c.address || '-')}</td>
           <td class="px-4 py-3 text-right whitespace-nowrap">
-            <button onclick="openCustomerOrdersModal('${esc(c.customerId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-dark transition font-mono font-bold text-[10px] mr-1 shadow-sm">
+            <button onclick="openCustomerOrdersModal('${esc(c.customerId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-white transition font-mono font-bold text-[10px] mr-1 shadow-sm">
               Riwayat (${cOrders.length})
             </button>
             <a href="order.html${cOrders.length > 0 ? '?reorder=' + encodeURIComponent(cOrders[0].orderId) : ''}" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-dark text-[10px] text-muted">
@@ -1400,7 +1400,7 @@
           <td class="px-4 py-3">${packBadge}</td>
           <td class="px-4 py-3">${statusBadge}</td>
           <td class="px-4 py-3 text-right">
-            <button onclick="openPOModal('${esc(m.materialId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-dark transition font-mono font-bold text-[10px] shadow-sm">
+            <button onclick="openPOModal('${esc(m.materialId)}')" class="px-2.5 py-1 rounded bg-brandLight text-brand hover:bg-brand hover:text-white transition font-mono font-bold text-[10px] shadow-sm">
               Terbitkan PO ke Vendor
             </button>
           </td>
@@ -1465,7 +1465,7 @@
                            <button onclick="openResiModal('${esc(o.orderId)}')" class="text-[10px] font-mono underline text-muted hover:text-dark">Edit Resi</button>
                          </div>`;
           } else if (isQC && isLunas) {
-            actionBtn = `<button onclick="openResiModal('${esc(o.orderId)}')" class="px-3 py-1.5 rounded-lg bg-brand text-dark font-bold text-[11px] hover:bg-brandDark transition shadow-sm flex items-center gap-1 ml-auto">
+            actionBtn = `<button onclick="openResiModal('${esc(o.orderId)}')" class="px-3 py-1.5 rounded-lg bg-brand text-white font-bold text-[11px] hover:bg-brandDark transition shadow-sm flex items-center gap-1 ml-auto">
                            <span>🚚 Input Resi Kurir (Kirim)</span>
                          </button>`;
           } else if (isQC && !isLunas) {

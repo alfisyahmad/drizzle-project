@@ -10,25 +10,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS CDN with Army Green & Warm Beige Palette -->
+  <!-- Tailwind CSS CDN with Warm Cream, Espresso & Brand Orange Palette -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: '#D6C7B2',
-            brandDark: '#E6DAC8',
-            brandLight: '#FFF3E8',
-            secondary: '#C4B299',
-            secondaryLight: '#B8A898',
-            espresso: '#8C8070',
-            dark: '#2C2A28',
-            muted: '#7A7269',
-            card: '#FFFFFF',
-            canvas: '#F4F3F0',
-            cream: '#ECEAE5',
-            borderCard: '#E0DDD8'
+            brand: '#FF791D',
+            brandDark: '#E0630B',
+            brandLight: '#FFF0E5',
+            secondary: '#D6C7B2',
+            secondaryLight: '#996C4E',
+            espresso: '#665448',
+            dark: '#2B2724',
+            muted: '#6E655E',
+            card: '#FAF8F4',
+            canvas: '#F4F1EA',
+            cream: '#EAE3D2',
+            borderCard: '#DDD4C4'
           },
           fontFamily: {
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
@@ -103,7 +103,7 @@
 
       <!-- Center Logo -->
       <a href="index.html" class="flex items-center md:justify-center gap-2.5 group">
-        <div class="w-8 h-8 border-2 border-dark/80 bg-brand flex items-center justify-center font-serif italic font-bold text-dark text-lg group-hover:bg-dark group-hover:text-brand transition-colors shadow-[2px_2px_0_0_#C4B299]">
+        <div class="w-8 h-8 border-2 border-dark/80 bg-brand flex items-center justify-center font-serif italic font-bold text-white text-lg group-hover:bg-dark group-hover:text-brand transition-colors shadow-[2px_2px_0_0_#C4B299]">
           D
         </div>
         <div class="md:text-center">
@@ -121,11 +121,11 @@
 
         <!-- Language Switcher ID | EN -->
         <div class="lang-switcher inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
-          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-dark shadow-xs">ID</button>
+          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-2 py-0.5 rounded-xs transition font-bold bg-brand text-white shadow-xs">ID</button>
           <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
         </div>
 
-        <a href="order.html" class="md:hidden bg-brand hover:bg-brandDark text-dark text-[11px] font-mono uppercase tracking-wider font-semibold px-3 py-2 transition" data-i18n-html="nav.cta_order">
+        <a href="order.html" class="md:hidden bg-brand hover:bg-brandDark text-white text-[11px] font-mono uppercase tracking-wider font-semibold px-3 py-2 transition" data-i18n-html="nav.cta_order">
           Pesan Custom &rarr;
         </a>
       </div>
@@ -151,33 +151,33 @@
         class="relative w-full min-h-[540px] sm:min-h-[620px] lg:min-h-[680px] flex items-end"
         style="background-image: url('assets/hero-lookbook.jpg'); background-size: cover; background-position: center 20%; background-repeat: no-repeat;"
       >
-        <!-- Army Green & Warm Beige Gradient Overlay -->
-        <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(43, 49, 31, 0.96) 0%, rgba(63, 71, 46, 0.72) 48%, rgba(75, 83, 56, 0.34) 82%, rgba(214, 199, 178, 0.14) 100%);"></div>
-        <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(43, 49, 31, 0.88) 0%, rgba(63, 71, 46, 0.50) 50%, rgba(75, 83, 56, 0.15) 100%);"></div>
+        <!-- Warm Dark Espresso Gradient Overlay -->
+        <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(38, 35, 32, 0.94) 0%, rgba(51, 48, 45, 0.72) 48%, rgba(51, 48, 45, 0.34) 82%, rgba(38, 35, 32, 0.16) 100%);"></div>
+        <div class="absolute inset-0" style="background: linear-gradient(to right, rgba(38, 35, 32, 0.88) 0%, rgba(51, 48, 45, 0.50) 52%, rgba(38, 35, 32, 0.16) 100%);"></div>
 
         <!-- Hero Content -->
         <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pb-16 lg:pb-20">
           <div class="max-w-3xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 bg-dark/90 border border-brand/50 text-brand text-[11px] font-mono font-bold uppercase tracking-[0.16em] mb-5 backdrop-blur-xs">
+            <div class="inline-flex items-center gap-2 px-3 py-1 bg-[#262320]/90 border border-[#D6C7B2]/45 text-[#E6DAC8] text-[11px] font-mono font-bold uppercase tracking-[0.16em] mb-5 backdrop-blur-xs">
               <span class="w-1.5 h-1.5 bg-brand inline-block"></span>
               <span data-i18n="hero.badge">Customize Your Merchandise — We Handle What You Need</span>
             </div>
 
-            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#FAF8F5] leading-[1.08] drop-shadow-sm">
-              <span data-i18n-html="hero.title_pre">Custom Merchandise, Apparel &amp; </span><span class="italic text-brand" data-i18n="hero.title_hl">Creative Studio</span>
+            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#FAF7F2] leading-[1.08] drop-shadow-sm">
+              <span data-i18n-html="hero.title_pre">Custom Merchandise, Apparel &amp; </span><span class="italic text-[#E6DAC8]" data-i18n="hero.title_hl">Creative Studio</span>
             </h1>
 
-            <p class="mt-4 text-sm sm:text-base text-brand/95 max-w-2xl leading-relaxed" data-i18n="hero.desc">
+            <p class="mt-4 text-sm sm:text-base text-[#E6DAC8] max-w-2xl leading-relaxed" data-i18n="hero.desc">
               Solusi terpadu konveksi apparel berkualitas dan konsultasi identitas brand. Dari ide konsep, produksi presisi dengan kemasan eksklusif, hingga pelacakan real-time.
             </p>
 
             <!-- Lookbook Action Buttons -->
             <div class="mt-8 flex flex-wrap items-center gap-4">
-              <a href="order.html" class="bg-brand hover:bg-brandDark text-dark font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-6 py-3.5 border-2 border-dark/80 hover:border-dark transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#C4B299] flex items-center gap-2">
+              <a href="order.html" class="bg-brand hover:bg-brandDark text-[#FAF7F2] font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-6 py-3.5 border-2 border-[#262320] transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#D6C7B2] flex items-center gap-2">
                 <span data-i18n="hero.btn_order">Pesan Custom / Konsultasi</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
               </a>
-              <a href="tracking.html" class="bg-[#2C2A28] hover:bg-[#3A3734] text-[#F4F3F0] border-2 border-[#D6C7B2] font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-5 py-3.5 transition-all duration-200 hover:-translate-y-0.5 flex items-center gap-2 shadow-[4px_4px_0_0_#C4B299]">
+              <a href="tracking.html" class="bg-[#262320]/95 hover:bg-[#33302D] text-[#FAF7F2] border-2 border-[#D6C7B2] font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-5 py-3.5 transition-all duration-200 hover:-translate-y-0.5 flex items-center gap-2 shadow-[4px_4px_0_0_#D6C7B2]">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span data-i18n="hero.btn_track">Lacak Pesanan</span>
               </a>
@@ -231,7 +231,7 @@
 
           <!-- Service Category Filters -->
           <div class="flex flex-wrap gap-2 mt-4 md:mt-0" id="service-filters">
-            <button onclick="filterServices('ALL', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-dark transition-all duration-200 shadow-sm" data-i18n="catalog.filter_all">Semua Layanan (19)</button>
+            <button onclick="filterServices('ALL', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm" data-i18n="catalog.filter_all">Semua Layanan (19)</button>
             <button onclick="filterServices('APPAREL', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="catalog.filter_apparel">Apparel (9)</button>
             <button onclick="filterServices('MERCH', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="catalog.filter_merch">Merchandise (3)</button>
             <button onclick="filterServices('DESIGN', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="catalog.filter_design">Creative (7)</button>
@@ -264,7 +264,7 @@
 
           <!-- Category Filter Buttons -->
           <div class="flex flex-wrap gap-2 mt-4 md:mt-0" id="portfolio-filters">
-            <button onclick="filterPortfolio('ALL', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-dark transition-all duration-200 shadow-sm" data-i18n="portfolio.filter_all">Semua Kategori (17)</button>
+            <button onclick="filterPortfolio('ALL', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm" data-i18n="portfolio.filter_all">Semua Kategori (17)</button>
             <button onclick="filterPortfolio('TSHIRT', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="portfolio.filter_tshirt">&#128085; T-Shirt (9)</button>
             <button onclick="filterPortfolio('SHIRT', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="portfolio.filter_shirt">&#128084; Kemeja / PDH (4)</button>
             <button onclick="filterPortfolio('OUTER', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="portfolio.filter_outer">&#129509; Jaket &amp; Polo (4)</button>
@@ -323,7 +323,7 @@
               </div>
             </div>
 
-            <a href="order.html" class="block text-center w-full bg-brand hover:bg-brandDark text-dark font-mono uppercase tracking-wider font-bold py-3.5 transition mt-4 text-xs shadow-[3px_3px_0_0_#C4B299]">
+            <a href="order.html" class="block text-center w-full bg-brand hover:bg-brandDark text-white font-mono uppercase tracking-wider font-bold py-3.5 transition mt-4 text-xs shadow-[3px_3px_0_0_#C4B299]">
               Mulai Konsultasi &amp; Pesan Custom &rarr;
             </a>
           </div>
@@ -384,7 +384,7 @@
       });
       const targetBtn = btnEl || (window.event && (window.event.currentTarget || window.event.target));
       if (targetBtn) {
-        targetBtn.className = 'srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-dark transition-all duration-200 shadow-sm';
+        targetBtn.className = 'srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm';
       }
       renderServicesCatalog();
     }
@@ -410,7 +410,7 @@
           ? (p.basePrice === 0 
               ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cream text-brand border border-brand/30 font-bold">${t('catalog.card_free_badge', {}, 'Gratis Min. 2 Lusin')}</span>`
               : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brandLight text-brand border border-brand/35 font-bold">${t('catalog.card_creative_badge', {}, 'Studio Creative')}</span>`)
-          : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand text-dark border border-brand font-bold">${t('catalog.card_pkg_badge', {}, 'Include Packaging 1:1')}</span>`;
+          : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand text-white border border-brand font-bold">${t('catalog.card_pkg_badge', {}, 'Include Packaging 1:1')}</span>`;
 
         const minText = p.minQty > 1 ? t('catalog.card_min_pcs', { qty: p.minQty }, 'Min ' + p.minQty + ' pcs') : (p.basePrice === 0 ? t('catalog.card_min_2dz', {}, 'Min 2 Lusin') : t('catalog.card_design_pkg', {}, 'Paket Desain'));
         const startFromText = t('catalog.card_start_from', {}, 'Mulai Dari');
@@ -441,7 +441,7 @@
     }
 
     const PORTFOLIO_CATEGORIES = [
-      { key: 'TSHIRT', label: 'T-Shirt & Kaos Komunitas', icon: '👕', badgeClass: 'bg-brand text-dark border-brand' },
+      { key: 'TSHIRT', label: 'T-Shirt & Kaos Komunitas', icon: '👕', badgeClass: 'bg-brand text-white border-brand' },
       { key: 'SHIRT', label: 'Kemeja PDH & Seragam Instansi', icon: '👔', badgeClass: 'bg-cream text-brand border-brand/35' },
       { key: 'OUTER', label: 'Jaket, Outerwear & Polo Shirt', icon: '🧥', badgeClass: 'bg-brandLight text-brand border-brand/40' }
     ];
@@ -453,7 +453,7 @@
       });
       const targetBtn = btnEl || (window.event && (window.event.currentTarget || window.event.target));
       if (targetBtn) {
-        targetBtn.className = 'port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-dark transition-all duration-200 shadow-sm';
+        targetBtn.className = 'port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm';
       }
       renderPortfolio();
     }
