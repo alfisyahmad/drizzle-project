@@ -98,30 +98,3 @@ INSERT OR IGNORE INTO materials_scm (material_id, material_name, unit, stock_qty
 (5, 'Kancing Kemeja Standar', 'Gross', 50, 15, 'Mitra Aksesoris Garmen', 'Aman'),
 (6, 'Zipper Metal & Coil', 'Pcs', 120, 30, 'YKK Supplier Mitra', 'Aman'),
 (7, 'Plastik Kemasan / Packaging Premium', 'Pcs', 500, 100, 'CV Kemasan Packindo', 'Aman');
-
--- ==============================================================================
--- Cloudflare D1 Multi-Device Sync Tables (/api/orders & /api/state)
--- ==============================================================================
-
-CREATE TABLE IF NOT EXISTS drizzle_orders (
-    order_code TEXT PRIMARY KEY,
-    client_name TEXT NOT NULL,
-    wa_number TEXT NOT NULL,
-    service_name TEXT NOT NULL,
-    total_amount INTEGER NOT NULL DEFAULT 0,
-    dp_amount INTEGER NOT NULL DEFAULT 0,
-    payment_method TEXT NOT NULL DEFAULT 'BANK_SAMPLE',
-    status TEXT NOT NULL DEFAULT 'MENUNGGU_DP',
-    payload_json TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_drizzle_orders_wa ON drizzle_orders(wa_number);
-CREATE INDEX IF NOT EXISTS idx_drizzle_orders_status ON drizzle_orders(status);
-
-CREATE TABLE IF NOT EXISTS drizzle_state (
-    state_key TEXT PRIMARY KEY,
-    state_json TEXT NOT NULL,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);

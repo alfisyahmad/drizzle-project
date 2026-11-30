@@ -1746,16 +1746,6 @@
       checkAdminAuth();
       renderAll();
 
-      // Sinkronkan dari Cloudflare D1 saat halaman admin dibuka & polling berkala setiap 15 detik
-      if (window.DrizzleApp && window.DrizzleApp.syncFromCloudD1) {
-        window.DrizzleApp.syncFromCloudD1({ silent: true });
-        setInterval(() => {
-          if (document.visibilityState === 'visible') {
-            window.DrizzleApp.syncFromCloudD1({ silent: true });
-          }
-        }, 15000);
-      }
-
       // Show Live Sync badge
       const liveBadge = document.getElementById('live-sync-badge');
       if (liveBadge) liveBadge.classList.remove('hidden');

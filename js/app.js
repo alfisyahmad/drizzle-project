@@ -441,170 +441,12 @@ function showToast(message, type = 'info') {
   }, 3500);
 }
 
-// Centralized Reactive State Engine: Saves to localStorage, syncs to Cloudflare D1, emits CustomEvent, and shows Live Toast
-let _d1PushTimer = null;
-let _d1SyncInFlight = false;
-
-function isCloudSyncSupported() {
-  return typeof window !== 'undefined' &&
-    typeof fetch === 'function' &&
-    window.location &&
-    (window.location.protocol === 'http:' || window.location.protocol === 'https:');
-}
-
-async function pushStateToCloudD1(data) {
-  if (!isCloudSyncSupported() || !data) return { ok: false, offline: true };
-  try {
-    const res = await fetch('/api/state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    if (!res.ok) return { ok: false, status: res.status };
-    return await res.json();
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-}
-
-async function pushOrderToCloudD1(order, customer = {}) {
-  if (!isCloudSyncSupported() || !order) return { ok: false, offline: true };
-  try {
-    const payload = {
-      order_code: order.orderId,
-      client_name: customer.name || order.client_name || 'Pelanggan',
-      wa_number: customer.whatsapp || order.wa_number || '',
-      service_name: order.serviceName || order.serviceId || 'Custom Order',
-      total_amount: order.totalPrice || 0,
-      dp_amount: order.dpAmount || 0,
-      payment_method: order.paymentMethod || 'BANK_SAMPLE',
-      status: order.kanbanStage || 'MENUNGGU_DP',
-      payload_json: order,
-      created_at: order.createdAt
-    };
-    const res = await fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) return { ok: false, status: res.status };
-    return await res.json();
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-}
-
-async function syncFromCloudD1(options = {}) {
-  if (!isCloudSyncSupported() || _d1SyncInFlight) return null;
-  _d1SyncInFlight = true;
-  try {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 4500) : null;
-    const res = await fetch('/api/state', {
-      method: 'GET',
-      cache: 'no-store',
-      signal: controller ? controller.signal : undefined
-    });
-    if (timeoutId) clearTimeout(timeoutId);
-    if (!res.ok) return null;
-
-    const json = await res.json();
-    if (!json || !json.ok || !json.hasData) return null;
-
-    const current = getDB();
-    const cloudState = json.state || {};
-    const merged = {
-      schemaVersion: cloudState.schemaVersion || current.schemaVersion || CURRENT_SCHEMA_VERSION,
-      tenantConfig: cloudState.tenantConfig || current.tenantConfig || deepClone(DEFAULT_TENANT_CONFIG),
-      services: (Array.isArray(cloudState.services) && cloudState.services.length > 0) ? cloudState.services : current.services,
-      customers: Array.isArray(cloudState.customers) ? cloudState.customers : current.customers,
-      materials: (Array.isArray(cloudState.materials) && cloudState.materials.length > 0) ? cloudState.materials : current.materials,
-      purchaseOrders: Array.isArray(cloudState.purchaseOrders) ? cloudState.purchaseOrders : current.purchaseOrders,
-      financeLedger: Array.isArray(cloudState.financeLedger) ? cloudState.financeLedger : current.financeLedger,
-      orders: Array.isArray(json.orders) ? json.orders : (Array.isArray(cloudState.orders) ? cloudState.orders : current.orders)
-    };
-
-    const nextStr = JSON.stringify(merged);
-    let prevStr = '';
-    try {
-      prevStr = localStorage.getItem(DRIZZLE_SIM_DB_KEY) || '';
-    } catch (e) {}
-
-    if (nextStr !== prevStr) {
-      try {
-        localStorage.setItem(DRIZZLE_SIM_DB_KEY, nextStr);
-      } catch (e) {}
-      window.dispatchEvent(new CustomEvent('drizzle:sync', {
-        detail: {
-          message: 'Data disinkronkan dari Cloudflare D1.',
-          external: true,
-          source: 'd1',
-          timestamp: Date.now(),
-          data: merged
-        }
-      }));
-      if (!options.silent) {
-        showToast('Data disinkronkan dari Cloudflare D1', 'info');
-      }
-    }
-    return merged;
-  } catch (err) {
-    return null;
-  } finally {
-    _d1SyncInFlight = false;
-  }
-}
-
-async function fetchOrdersFromCloudD1(query) {
-  if (!isCloudSyncSupported() || !query) return null;
-  try {
-    const res = await fetch(`/api/orders?q=${encodeURIComponent(query)}`, {
-      method: 'GET',
-      cache: 'no-store'
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (!json || !json.ok || !Array.isArray(json.orders) || json.orders.length === 0) return null;
-
-    // Merge fetched orders into local cache so searchOrdersOrCustomer sees them
-    const db = getDB();
-    let changed = false;
-    json.orders.forEach((cloudOrd) => {
-      const idx = (db.orders || []).findIndex(o => o.orderId === cloudOrd.orderId);
-      if (idx >= 0) {
-        if (JSON.stringify(db.orders[idx]) !== JSON.stringify(cloudOrd)) {
-          db.orders[idx] = cloudOrd;
-          changed = true;
-        }
-      } else {
-        db.orders.unshift(cloudOrd);
-        changed = true;
-      }
-    });
-    if (changed) {
-      try {
-        localStorage.setItem(DRIZZLE_SIM_DB_KEY, JSON.stringify(db));
-      } catch (e) {}
-    }
-    return json.orders;
-  } catch (err) {
-    return null;
-  }
-}
-
+// Centralized Reactive State Engine: Saves to localStorage, emits CustomEvent, and shows Live Toast
 function saveAndSyncDB(data, eventMessage = '') {
   try {
     localStorage.setItem(DRIZZLE_SIM_DB_KEY, JSON.stringify(data));
   } catch (e) {
     console.error('Error saving drizzle_sim_db_clean_v1:', e);
-  }
-
-  // Schedule non-blocking Cloudflare D1 cloud sync (coalesces rapid updates)
-  if (isCloudSyncSupported()) {
-    if (_d1PushTimer) clearTimeout(_d1PushTimer);
-    _d1PushTimer = setTimeout(() => {
-      pushStateToCloudD1(data);
-    }, 120);
   }
 
   // 1. Dispatch custom event for current window/tab
@@ -1422,12 +1264,7 @@ function searchOrdersOrCustomer(rawQuery) {
   );
 
   if (directOrder) {
-    const cust = customers.find(c => c.customerId === directOrder.customerId) || {
-      customerId: directOrder.customerId,
-      name: directOrder.client_name || 'Pelanggan',
-      whatsapp: directOrder.wa_number || '',
-      organization: ''
-    };
+    const cust = customers.find(c => c.customerId === directOrder.customerId) || {};
     // Also find any other orders from the same customer
     const siblingOrders = orders.filter(o => o.customerId === directOrder.customerId);
     return {
@@ -1464,40 +1301,15 @@ function searchOrdersOrCustomer(rawQuery) {
     }
   }
 
-  // 3. Fallback: direct order search by wa_number or client_name (for orders hydrated from /api/orders)
-  const fallbackOrders = orders.filter(o => {
-    const oPhoneClean = cleanPhoneNumber(o.wa_number);
-    return (cleanQ.length >= 4 && oPhoneClean && (oPhoneClean.includes(cleanQ) || cleanQ.includes(oPhoneClean))) ||
-           (o.client_name && o.client_name.toLowerCase().includes(query.toLowerCase()));
-  });
-  if (fallbackOrders.length > 0) {
-    const first = fallbackOrders[0];
-    return {
-      matchType: 'CUSTOMER',
-      customer: {
-        customerId: first.customerId,
-        name: first.client_name || 'Pelanggan',
-        whatsapp: first.wa_number || '',
-        organization: ''
-      },
-      activeOrder: first,
-      allOrders: fallbackOrders
-    };
-  }
-
   return null;
 }
 
 // Global Export to Window
 window.DrizzleApp = {
-  // Core DB & Cloud D1 Sync
+  // Core DB
   getDB,
   saveDB,
   saveAndSyncDB,
-  syncFromCloudD1,
-  pushStateToCloudD1,
-  pushOrderToCloudD1,
-  fetchOrdersFromCloudD1,
   showToast,
   resetDB,
   resetTransactionData,
@@ -1557,12 +1369,3 @@ window.DrizzleApp = {
 
 // Backward-Compatibility Alias for DrizzleStore
 window.DrizzleStore = window.DrizzleApp;
-
-// Auto-hydrate from Cloudflare D1 on page load (non-blocking, localStorage fallback)
-if (typeof document !== 'undefined') {
-  document.addEventListener('DOMContentLoaded', () => {
-    if (isCloudSyncSupported()) {
-      syncFromCloudD1({ silent: true });
-    }
-  });
-}
