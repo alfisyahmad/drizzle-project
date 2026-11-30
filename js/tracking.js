@@ -90,13 +90,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Main Lookup Function (Order ID or WhatsApp Number)
   let currentTrackQuery = '';
   let currentActiveOrderId = '';
-  window.lookupTracking = function(rawQuery) {
-    const query = (rawQuery || '').trim();
-    currentTrackQuery = query;
-    if (!query || !window.DrizzleApp) return;
+  let _cloudLookupInFlight = false;
 
-    const result = window.DrizzleApp.searchOrdersOrCustomer ? window.DrizzleApp.searchOrdersOrCustomer(query) : null;
-
+  function renderLookupResult(result) {
     if (!result || !result.activeOrder) {
       if (resultBox) resultBox.classList.add('hidden');
       if (notFoundBox) notFoundBox.classList.remove('hidden');
@@ -123,6 +119,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Render the active order details
     renderOrderView(displayOrder, customer);
+  }
+
+  window.lookupTracking = function(rawQuery) {
+    const query = (rawQuery || '').trim();
+    currentTrackQuery = query;
+    if (!query || !window.DrizzleApp) return;
+
+    const result = window.DrizzleApp.searchOrdersOrCustomer ? window.DrizzleApp.searchOrdersOrCustomer(query) : null;
+    renderLookupResult(result);
+
+    // Sync terbaru dari Cloudflare D1 agar order dari perangkat lain juga bisa dilacak real-time
+    if (!_cloudLookupInFlight && (window.DrizzleApp.fetchOrdersFromCloudD1 || window.DrizzleApp.syncFromCloudD1)) {
+      _cloudLookupInFlight = true;
+      Promise.resolve()
+        .then(() => window.DrizzleApp.syncFromCloudD1 ? window.DrizzleApp.syncFromCloudD1({ silent: true }) : null)
+        .then(() => window.DrizzleApp.fetchOrdersFromCloudD1 ? window.DrizzleApp.fetchOrdersFromCloudD1(query) : null)
+        .then(() => {
+          const freshResult = window.DrizzleApp.searchOrdersOrCustomer ? window.DrizzleApp.searchOrdersOrCustomer(query) : null;
+          if (freshResult && freshResult.activeOrder) {
+            renderLookupResult(freshResult);
+            renderSampleChips();
+          }
+        })
+        .finally(() => {
+          _cloudLookupInFlight = false;
+        });
+    }
   };
 
   // Real-Time Reactive Sync Listener (Cross-tab and in-tab live updates)

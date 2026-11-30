@@ -3,5 +3,12 @@
   "compatibility_date": "2026-11-10",
   "assets": {
     "directory": "./"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "drizzle-db",
+      "database_id": "drizzle-db"
+    }
+  ]
 }

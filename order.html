@@ -1045,6 +1045,13 @@
           window.DrizzleApp.saveAndSyncDB(dbDesign, `Pesanan baru ${orderId} (${srvName}) berhasil terdaftar di ERP & CRM!`);
         }
 
+        // Kirim langsung ke Cloudflare D1 (/api/orders) secara non-blocking
+        if (window.DrizzleApp.pushOrderToCloudD1) {
+          const latestDb = window.DrizzleApp.getDB();
+          const savedOrder = (latestDb.orders || []).find(o => o.orderId === orderId) || newOrder;
+          window.DrizzleApp.pushOrderToCloudD1(savedOrder, customer);
+        }
+
         // Update WhatsApp Send Button with pre-filled order details
         const isEN = window.DrizzleI18n && window.DrizzleI18n.getLang && window.DrizzleI18n.getLang() === 'en';
         window._modalOrderWaPayload = {
