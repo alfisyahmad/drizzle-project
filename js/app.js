@@ -870,17 +870,20 @@ function recordPayment(orderId, amountPaid, note = '') {
   const prevPaid = order.paidAmount || 0;
   const newTotalPaid = prevPaid + amountPaid;
   const totalPrice = order.totalPrice || 0;
+  const dpTarget = order.dpAmount || Math.round(totalPrice * 0.5);
   const wasUnpaid = order.paymentStatus === 'UNPAID' || prevPaid === 0;
 
-  // Update paidAmount
+  // Preserve 50% DP target & update paidAmount
+  order.dpAmount = dpTarget;
   order.paidAmount = newTotalPaid;
 
   // Determine new paymentStatus
   if (newTotalPaid >= totalPrice) {
     order.paymentStatus = 'LUNAS';
+  } else if (newTotalPaid >= dpTarget) {
+    order.paymentStatus = 'DP_50_PAID';
   } else if (newTotalPaid > 0) {
     order.paymentStatus = 'DP_PAID';
-    order.dpAmount = newTotalPaid; // Store actual DP amount paid
   }
 
   // Record INCOME to financeLedger
@@ -890,7 +893,7 @@ function recordPayment(orderId, amountPaid, note = '') {
       ? `Pembayaran ${formatRupiah(amountPaid)} untuk ${order.orderId} — ${note}`
       : (newTotalPaid >= totalPrice
           ? `Pelunasan 100% Pesanan ${order.orderId} (${order.serviceName || order.serviceId})`
-          : `Penerimaan DP ${formatRupiah(amountPaid)} Pesanan ${order.orderId} (${order.serviceName || order.serviceId})`);
+          : `Penerimaan DP 50% (${formatRupiah(amountPaid)}) Pesanan ${order.orderId} (${order.serviceName || order.serviceId})`);
 
     db.financeLedger.unshift({
       txId,
@@ -905,7 +908,11 @@ function recordPayment(orderId, amountPaid, note = '') {
 
   // Log to historyLogs
   const payNote = note ? ` — ${note}` : '';
-  const statusLabel = order.paymentStatus === 'LUNAS' ? 'LUNAS' : `DP_PAID (${formatRupiah(newTotalPaid)} / ${formatRupiah(totalPrice)})`;
+  const statusLabel = order.paymentStatus === 'LUNAS'
+    ? 'LUNAS'
+    : (order.paymentStatus === 'DP_50_PAID'
+        ? `DP 50% Terverifikasi (${formatRupiah(newTotalPaid)} / ${formatRupiah(totalPrice)})`
+        : `DP Parsial (${formatRupiah(newTotalPaid)} / ${formatRupiah(totalPrice)})`);
   order.historyLogs.unshift({
     timestamp: now,
     stage: order.kanbanStage,
@@ -913,8 +920,8 @@ function recordPayment(orderId, amountPaid, note = '') {
     author: 'Finance ERP'
   });
 
-  // Jika sebelumnya UNPAID dan sekarang dibayar → majukan stage (khusus DESIGN_ONLY langsung loncat ke QC)
-  if (wasUnpaid && amountPaid > 0 && order.kanbanStage === 'MENUNGGU_DP') {
+  // Jika berada di MENUNGGU_DP dan ada pembayaran awal/DP terverifikasi -> majukan ke tahap produksi
+  if (amountPaid > 0 && order.kanbanStage === 'MENUNGGU_DP' && (wasUnpaid || newTotalPaid >= dpTarget)) {
     if (order.serviceMode === 'DESIGN_ONLY') {
       order.kanbanStage = 'QC';
       order.historyLogs.unshift({
@@ -928,15 +935,19 @@ function recordPayment(orderId, amountPaid, note = '') {
       order.historyLogs.unshift({
         timestamp: now,
         stage: 'DESIGN',
-        note: `Pembayaran awal diterima — tiket order otomatis dimajukan ke antrean Desain & Brief.`,
+        note: `DP 50% diverifikasi & masuk Buku Kas — pesanan otomatis dipindahkan ke antrean Desain & Brief.`,
         author: 'Finance ERP'
       });
     }
   }
 
-  // Jalankan MRP (deductOrderMaterials) jika belum pernah dijalankan dan ada pembayaran
+  // Persist payment + stage update first before running MRP so deductOrderMaterials reads latest DB
   if (amountPaid > 0 && !order.materialsDeducted && order.serviceMode !== 'DESIGN_ONLY') {
+    saveDB(db);
     deductOrderMaterials(order);
+    const updatedDb = getDB();
+    saveAndSyncDB(updatedDb, `Pembayaran ${formatRupiah(amountPaid)} untuk ${order.orderId} dicatat. Status: ${order.paymentStatus}`);
+    return { success: true, order: (updatedDb.orders || []).find(o => o.orderId === order.orderId) || order };
   }
 
   saveAndSyncDB(db, `Pembayaran ${formatRupiah(amountPaid)} untuk ${order.orderId} dicatat. Status: ${order.paymentStatus}`);

@@ -495,20 +495,49 @@
       <!-- Finance KPI Overview -->
       <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Kas Masuk (DP & Lunas)</span>
+          <span class="text-[11px] font-mono text-muted uppercase block" data-i18n="admin.fin_income">Kas Masuk (DP &amp; Lunas)</span>
           <div class="text-lg font-bold font-mono text-emerald-600 mt-1" id="fin-total-income">Rp 0</div>
         </div>
         <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Pengeluaran Bahan (PO)</span>
+          <span class="text-[11px] font-mono text-muted uppercase block" data-i18n="admin.fin_expense">Pengeluaran Bahan (PO)</span>
           <div class="text-lg font-bold font-mono text-rose-600 mt-1" id="fin-total-expense">Rp 0</div>
         </div>
         <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Piutang Klien (Unpaid/DP)</span>
+          <span class="text-[11px] font-mono text-muted uppercase block" data-i18n="admin.fin_receivable">Piutang Klien (Unpaid/DP)</span>
           <div class="text-lg font-bold font-mono text-amber-600 mt-1" id="fin-total-receivable">Rp 0</div>
         </div>
         <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Estimasi Kas Bersih</span>
+          <span class="text-[11px] font-mono text-muted uppercase block" data-i18n="admin.fin_net">Estimasi Kas Bersih</span>
           <div class="text-lg font-bold font-mono text-brand mt-1" id="fin-net-cash">Rp 0</div>
+        </div>
+      </div>
+
+      <!-- Order Payment & DP 50% Verification Table -->
+      <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-borderCard flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm text-dark font-mono uppercase" data-i18n="admin.fin_pay_title">Verifikasi DP 50% &amp; Piutang Pesanan</h3>
+            <p class="text-xs text-muted mt-0.5" data-i18n="admin.fin_pay_desc">Verifikasi pembayaran DP 50% akan memindahkan order dari MENUNGGU_DP ke tahap produksi &amp; mencatat Kas Masuk otomatis.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
+              <tr>
+                <th class="px-4 py-3" data-i18n="admin.fin_col_order">Kode Order</th>
+                <th class="px-4 py-3" data-i18n="admin.fin_col_client">Klien &amp; Layanan</th>
+                <th class="px-4 py-3" data-i18n="admin.fin_col_total">Total Tagihan</th>
+                <th class="px-4 py-3" data-i18n="admin.fin_col_dp">Target DP 50%</th>
+                <th class="px-4 py-3" data-i18n="admin.fin_col_paid">Terbayar / Sisa</th>
+                <th class="px-4 py-3" data-i18n="admin.fin_col_status">Status Pembayaran</th>
+                <th class="px-4 py-3 text-right" data-i18n="admin.fin_col_action">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="payment-orders-table-body" class="divide-y divide-borderCard">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -754,8 +783,8 @@
 
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-dark mb-1">Jumlah Pembayaran Diterima (Rp) *</label>
-          <input type="number" id="payment-amount-input" min="0" step="1000" placeholder="Contoh: xxxxx" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-sm text-dark font-mono font-bold focus:outline-none focus:border-brand">
+          <label class="block text-xs font-semibold text-dark mb-1" data-i18n="admin.pay_modal_lbl_amount">Jumlah Pembayaran Diterima (Rp) *</label>
+          <input type="number" id="payment-amount-input" min="0" step="1000" placeholder="Contoh: 500000" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-sm text-dark font-mono font-bold focus:outline-none focus:border-brand">
         </div>
 
         <!-- Quick 1-Click Buttons -->
@@ -764,21 +793,21 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-dark mb-1">Catatan Pembayaran (Opsional)</label>
-          <input type="text" id="payment-note-input" placeholder="Contoh: xxxxx" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+          <label class="block text-xs font-semibold text-dark mb-1" data-i18n="admin.pay_modal_lbl_note">Catatan Pembayaran (Opsional)</label>
+          <input type="text" id="payment-note-input" placeholder="Misal: Transfer BCA DP 50% / Pelunasan" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
         </div>
 
         <div class="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-800">
-          💬 Metode &amp; nominal pembayaran dikonfirmasi bersama klien via WhatsApp: 
+          <span data-i18n="admin.pay_modal_wa_note">💬 Metode &amp; nominal pembayaran dikonfirmasi bersama klien via WhatsApp:</span>
           <a href="https://wa.me/6289522951860" target="_blank" class="font-bold hover:underline">+62 895-2295-1860</a>
         </div>
       </div>
 
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="confirmPayment()" class="flex-1 bg-brand hover:bg-brandDark text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
+        <button type="button" onclick="confirmPayment()" class="flex-1 bg-brand hover:bg-brandDark text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm" data-i18n="admin.pay_modal_btn_save">
           ✓ Simpan Pembayaran ke Kas ERP
         </button>
-        <button type="button" onclick="closePaymentModal()" class="px-4 bg-canvas border border-borderCard rounded-xl text-xs text-dark hover:border-brand transition">
+        <button type="button" onclick="closePaymentModal()" class="px-4 bg-canvas border border-borderCard rounded-xl text-xs text-dark hover:border-brand transition" data-i18n="admin.pay_modal_btn_cancel">
           Batal
         </button>
       </div>
@@ -949,16 +978,27 @@
         
         const paidAmount = order.paidAmount || 0;
         const totalPrice = order.totalPrice || 0;
+        const dpTarget = order.dpAmount || Math.round(totalPrice * 0.5);
+        const sisaTagihan = Math.max(0, totalPrice - paidAmount);
         const isFullyPaid = order.paymentStatus === 'LUNAS' || paidAmount >= totalPrice;
+        const isDpVerified = !isFullyPaid && (order.paymentStatus === 'DP_50_PAID' || paidAmount >= dpTarget);
+        const isEn = window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en';
 
-        let payBadgeColor = 'bg-amber-50 text-amber-700 border-amber-200';
-        let payStatusText = 'Belum Bayar';
+        let payBadgeColor = 'bg-amber-50 text-amber-800 border-amber-300';
+        let payStatusText = isEn ? 'Unverified • Awaiting 50% DP' : 'Belum Verifikasi • Menunggu DP 50%';
         if (isFullyPaid) {
           payBadgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          payStatusText = 'LUNAS';
+          payStatusText = isEn ? '✓ Paid 100%' : '✓ LUNAS';
+        } else if (isDpVerified) {
+          payBadgeColor = 'bg-sky-50 text-sky-700 border-sky-200';
+          payStatusText = isEn
+            ? `✓ 50% DP Verified (${window.DrizzleApp.formatRupiah(paidAmount)})`
+            : `✓ DP 50% Terverifikasi (${window.DrizzleApp.formatRupiah(paidAmount)})`;
         } else if (paidAmount > 0) {
           payBadgeColor = 'bg-sky-50 text-sky-700 border-sky-200';
-          payStatusText = `DP: ${window.DrizzleApp.formatRupiah(paidAmount)}`;
+          payStatusText = isEn
+            ? `Partial DP (${window.DrizzleApp.formatRupiah(paidAmount)})`
+            : `DP Parsial (${window.DrizzleApp.formatRupiah(paidAmount)})`;
         }
 
         const isDesignOnly = order.serviceMode === 'DESIGN_ONLY';
@@ -966,28 +1006,32 @@
           ? `<span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 font-bold border border-sky-200" title="Layanan Desain (Bypass Sablon/Jahit)">DESAIN ONLY</span>`
           : `<span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-canvas text-muted border border-borderCard">${order.serviceMode || 'PROD'}</span>`;
 
-        // Payment Action Button Bar (Flexible Payment Input)
+        // Payment Action Button Bar (DP 50% Quick Verify + Flexible Payment Input)
         let paymentActionHtml = '';
         if (isFullyPaid) {
           paymentActionHtml = `
             <div class="w-full py-1 px-2 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-center font-mono font-bold text-[10px]">
-              ✓ LUNAS (${window.DrizzleApp.formatRupiah(paidAmount || totalPrice)})
+              ✓ ${isEn ? 'FULLY PAID' : 'LUNAS TERVERIFIKASI'} (${window.DrizzleApp.formatRupiah(paidAmount || totalPrice)})
             </div>
           `;
         } else if (paidAmount > 0) {
-          const sisa = Math.max(0, totalPrice - paidAmount);
           paymentActionHtml = `
-            <button onclick="openPaymentModal('${order.orderId}')" class="w-full py-1 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-mono font-bold text-[10px] shadow-sm flex items-center justify-center gap-1 transition">
-              <span>💳 Catat Pembayaran</span>
-              <span class="opacity-90 font-normal">(Sisa ${window.DrizzleApp.formatRupiah(sisa)})</span>
+            <button onclick="openPaymentModal('${order.orderId}')" class="w-full py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-mono font-bold text-[10px] shadow-sm flex items-center justify-center gap-1 transition">
+              <span>💳 ${isEn ? 'Record Balance' : 'Catat Pelunasan'}</span>
+              <span class="opacity-90 font-normal">(${isEn ? 'Bal:' : 'Sisa'} ${window.DrizzleApp.formatRupiah(sisaTagihan)})</span>
             </button>
           `;
         } else {
           paymentActionHtml = `
-            <button onclick="openPaymentModal('${order.orderId}')" class="w-full py-1 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-mono font-bold text-[10px] shadow-sm flex items-center justify-center gap-1 transition">
-              <span>💳 Catat Pembayaran</span>
-              <span class="opacity-90 font-normal">(${window.DrizzleApp.formatRupiah(totalPrice)})</span>
-            </button>
+            <div class="grid grid-cols-1 gap-1.5">
+              <button onclick="verifyDP50Fast('${order.orderId}')" class="w-full py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-mono font-bold text-[10px] shadow-sm flex items-center justify-center gap-1 transition">
+                <span>✓ ${isEn ? 'Verify 50% DP' : 'Verifikasi DP 50%'}</span>
+                <span class="opacity-95 font-normal">(${window.DrizzleApp.formatRupiah(dpTarget)})</span>
+              </button>
+              <button onclick="openPaymentModal('${order.orderId}')" class="w-full py-1 px-2 rounded-lg bg-canvas hover:bg-borderCard text-dark border border-borderCard font-mono font-semibold text-[10px] flex items-center justify-center gap-1 transition">
+                <span>💳 ${isEn ? 'Custom / Full Payment' : 'Input Nominal / Lunas'}</span>
+              </button>
+            </div>
           `;
         }
 
@@ -1105,40 +1149,74 @@
       renderAll();
     }
 
-    // Modal Catat Pembayaran Fleksibel (Skenario 4)
+    // Modal Catat Pembayaran Fleksibel & Verifikasi DP 50% (Skenario 4)
+    function verifyDP50Fast(orderId) {
+      const db = window.DrizzleApp.getDB();
+      const order = (db.orders || []).find(o => o.orderId === orderId);
+      if (!order) return;
+
+      const total = order.totalPrice || 0;
+      const paid = order.paidAmount || 0;
+      const dpTarget = order.dpAmount || Math.round(total * 0.5);
+      const toPay = Math.max(0, dpTarget - paid);
+      if (toPay <= 0) return;
+
+      const isEn = window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en';
+      const msg = isEn
+        ? `Verify 50% DP of ${window.DrizzleApp.formatRupiah(toPay)} for ${order.orderId}?\n\n• Income will be recorded in the Finance Ledger\n• Client receivables will be updated\n• Order moves from MENUNGGU_DP into production queue`
+        : `Verifikasi pembayaran DP 50% sebesar ${window.DrizzleApp.formatRupiah(toPay)} untuk ${order.orderId}?\n\n• Kas Masuk dicatat otomatis di Buku Kas ERP\n• Sisa piutang klien diperbarui\n• Tahap pesanan dipindahkan dari MENUNGGU_DP ke antrean produksi`;
+      if (!confirm(msg)) return;
+
+      window.DrizzleApp.recordPayment(orderId, toPay, isEn ? '50% DP Verified by Admin' : 'Verifikasi DP 50% oleh Admin');
+      renderAll();
+    }
+
     let currentPaymentOrderId = null;
     function openPaymentModal(orderId) {
       currentPaymentOrderId = orderId;
       const db = window.DrizzleApp.getDB();
       const order = (db.orders || []).find(o => o.orderId === orderId);
       if (!order) return;
+      const cust = (db.customers || []).find(c => c.customerId === order.customerId) || {};
 
       const paid = order.paidAmount || 0;
       const total = order.totalPrice || 0;
       const remaining = Math.max(0, total - paid);
-      const dp50 = Math.round(total * 0.5);
+      const dp50 = order.dpAmount || Math.round(total * 0.5);
+      const dpRemaining = Math.max(0, dp50 - paid);
+      const isEn = window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en';
 
-      document.getElementById('payment-modal-title').textContent = `Catat Pembayaran — ${order.orderId}`;
+      const statusText = order.paymentStatus === 'LUNAS' || paid >= total
+        ? (isEn ? '✓ Paid 100%' : '✓ Lunas')
+        : (paid >= dp50 || order.paymentStatus === 'DP_50_PAID'
+            ? (isEn ? '✓ 50% DP Verified' : '✓ DP 50% Terverifikasi')
+            : (isEn ? '⏳ Unverified (Awaiting 50% DP)' : '⏳ Belum Terverifikasi (Menunggu DP 50%)'));
+
+      document.getElementById('payment-modal-title').textContent = isEn
+        ? `Record Payment — ${order.orderId}`
+        : `Catat Pembayaran — ${order.orderId}`;
       document.getElementById('payment-modal-order-info').innerHTML = `
-        <div class="flex justify-between"><span class="text-muted">Klien:</span><span class="font-bold text-dark">${esc(order.serviceName || order.serviceId)} (${order.qty} pcs)</span></div>
-        <div class="flex justify-between"><span class="text-muted">Total Nilai Pesanan:</span><span class="font-bold text-dark">${window.DrizzleApp.formatRupiah(total)}</span></div>
-        <div class="flex justify-between"><span class="text-muted">Sudah Dibayar:</span><span class="font-bold text-emerald-600">${window.DrizzleApp.formatRupiah(paid)}</span></div>
-        <div class="flex justify-between font-bold border-t border-borderCard pt-1"><span class="text-dark">Sisa Tagihan:</span><span class="text-brand">${window.DrizzleApp.formatRupiah(remaining)}</span></div>
+        <div class="flex justify-between"><span class="text-muted">${isEn ? 'Client / Item:' : 'Klien / Item:'}</span><span class="font-bold text-dark text-right">${esc(cust.name || 'Klien')} — ${esc(order.serviceName || order.serviceId)} (${order.qty} pcs)</span></div>
+        <div class="flex justify-between"><span class="text-muted">${isEn ? 'Payment Status:' : 'Status Pembayaran:'}</span><span class="font-bold text-dark">${esc(statusText)}</span></div>
+        <div class="flex justify-between"><span class="text-muted">${isEn ? 'Total Order Value:' : 'Total Nilai Pesanan:'}</span><span class="font-bold text-dark">${window.DrizzleApp.formatRupiah(total)}</span></div>
+        <div class="flex justify-between"><span class="text-muted">${isEn ? '50% DP Target:' : 'Target DP 50%:'}</span><span class="font-bold text-brand">${window.DrizzleApp.formatRupiah(dp50)}</span></div>
+        <div class="flex justify-between"><span class="text-muted">${isEn ? 'Already Paid:' : 'Sudah Dibayar:'}</span><span class="font-bold text-emerald-600">${window.DrizzleApp.formatRupiah(paid)}</span></div>
+        <div class="flex justify-between font-bold border-t border-borderCard pt-1"><span class="text-dark">${isEn ? 'Remaining Balance:' : 'Sisa Tagihan / Piutang:'}</span><span class="text-brand">${window.DrizzleApp.formatRupiah(remaining)}</span></div>
       `;
 
       // Quick 1-click buttons
       const quickContainer = document.getElementById('payment-quick-btns');
       quickContainer.innerHTML = `
-        <button type="button" onclick="document.getElementById('payment-amount-input').value=${dp50}" class="py-1.5 px-2 bg-canvas border border-borderCard rounded-lg hover:border-brand text-xs font-mono font-bold text-dark transition text-center">
-          DP 50%<br><span class="text-brand text-[11px]">${window.DrizzleApp.formatRupiah(dp50)}</span>
+        <button type="button" onclick="document.getElementById('payment-amount-input').value=${dpRemaining > 0 ? dpRemaining : dp50}; document.getElementById('payment-note-input').value='${isEn ? '50% DP Verification' : 'Verifikasi DP 50%'}';" class="py-1.5 px-2 bg-canvas border border-borderCard rounded-lg hover:border-brand text-xs font-mono font-bold text-dark transition text-center">
+          DP 50%<br><span class="text-brand text-[11px]">${window.DrizzleApp.formatRupiah(dpRemaining > 0 ? dpRemaining : dp50)}</span>
         </button>
-        <button type="button" onclick="document.getElementById('payment-amount-input').value=${remaining}" class="py-1.5 px-2 bg-canvas border border-borderCard rounded-lg hover:border-brand text-xs font-mono font-bold text-dark transition text-center">
-          Pelunasan<br><span class="text-emerald-600 text-[11px]">${window.DrizzleApp.formatRupiah(remaining)}</span>
+        <button type="button" onclick="document.getElementById('payment-amount-input').value=${remaining}; document.getElementById('payment-note-input').value='${isEn ? 'Full / Final Settlement' : 'Pelunasan Tagihan'}';" class="py-1.5 px-2 bg-canvas border border-borderCard rounded-lg hover:border-brand text-xs font-mono font-bold text-dark transition text-center">
+          ${isEn ? 'Full Balance' : 'Pelunasan'}<br><span class="text-emerald-600 text-[11px]">${window.DrizzleApp.formatRupiah(remaining)}</span>
         </button>
       `;
 
       document.getElementById('payment-amount-input').value = remaining > 0 ? (paid === 0 ? dp50 : remaining) : 0;
-      document.getElementById('payment-note-input').value = '';
+      document.getElementById('payment-note-input').value = paid === 0 ? (isEn ? '50% DP Verification' : 'Verifikasi DP 50%') : (isEn ? 'Remaining balance settlement' : 'Pelunasan sisa tagihan');
       document.getElementById('payment-modal').classList.remove('hidden');
     }
 
@@ -1597,6 +1675,84 @@
       document.getElementById('fin-total-expense').textContent = window.DrizzleApp.formatRupiah(totalExpense);
       document.getElementById('fin-total-receivable').textContent = window.DrizzleApp.formatRupiah(totalReceivable);
       document.getElementById('fin-net-cash').textContent = window.DrizzleApp.formatRupiah(netCash);
+
+      // Order Payment & DP 50% Verification Table
+      const payOrdersBody = document.getElementById('payment-orders-table-body');
+      if (payOrdersBody) {
+        const isEn = window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en';
+        payOrdersBody.innerHTML = '';
+        if (orders.length === 0) {
+          payOrdersBody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-muted text-xs">${isEn ? 'No orders yet.' : 'Belum ada pesanan terdaftar.'}</td></tr>`;
+        } else {
+          orders.forEach(o => {
+            const cust = customers.find(c => c.customerId === o.customerId) || {};
+            const total = o.totalPrice || 0;
+            const dpTarget = o.dpAmount || Math.round(total * 0.5);
+            const paid = o.paidAmount || 0;
+            const remaining = (o.kanbanStage === 'CANCELLED' || o.kanbanStage === 'RETURNED' || o.cancelled || o.returned)
+              ? 0
+              : Math.max(0, total - paid);
+            const isClosed = o.kanbanStage === 'CANCELLED' || o.kanbanStage === 'RETURNED' || o.cancelled || o.returned;
+            const isLunas = o.paymentStatus === 'LUNAS' || paid >= total;
+            const isDpOk = !isLunas && (o.paymentStatus === 'DP_50_PAID' || paid >= dpTarget);
+
+            let badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-mono font-bold text-[10px]">${isEn ? 'Unverified • Awaiting 50% DP' : 'Belum Verifikasi • Menunggu DP 50%'}</span>`;
+            if (isClosed) {
+              badgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold text-[10px]">${esc(o.kanbanStage)}</span>`;
+            } else if (isLunas) {
+              badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono font-bold text-[10px]">✓ ${isEn ? 'Fully Paid' : 'Lunas Terverifikasi'}</span>`;
+            } else if (isDpOk) {
+              badgeHtml = `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono font-bold text-[10px]">✓ ${isEn ? '50% DP Verified' : 'DP 50% Terverifikasi'}</span>`;
+            } else if (paid > 0) {
+              badgeHtml = `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono font-bold text-[10px]">${isEn ? 'Partial DP' : 'DP Parsial'}</span>`;
+            }
+
+            let actionHtml = '<span class="text-muted text-[10px] font-mono">—</span>';
+            if (!isClosed && !isLunas) {
+              if (paid === 0) {
+                actionHtml = `
+                  <div class="inline-flex items-center gap-1">
+                    <button onclick="verifyDP50Fast('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
+                      ✓ ${isEn ? 'Verify 50% DP' : 'Verifikasi DP 50%'}
+                    </button>
+                    <button onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-dark font-mono font-semibold text-[10px] transition whitespace-nowrap">
+                      💳
+                    </button>
+                  </div>`;
+              } else {
+                actionHtml = `
+                  <button onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
+                    💳 ${isEn ? 'Settle Balance' : 'Catat Pelunasan'}
+                  </button>`;
+              }
+            } else if (isLunas) {
+              actionHtml = `<span class="text-emerald-700 font-mono font-bold text-[10px]">✓ ${isEn ? 'Settled' : 'Selesai'}</span>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-canvas/50 transition';
+            tr.innerHTML = `
+              <td class="px-4 py-3">
+                <span class="font-mono font-bold text-dark block">${esc(o.orderId)}</span>
+                <span class="text-[10px] font-mono text-muted">${esc(o.kanbanStage)}</span>
+              </td>
+              <td class="px-4 py-3">
+                <span class="font-bold text-dark block">${esc(cust.name || 'Klien')}</span>
+                <span class="text-[11px] text-muted">${esc(o.serviceName || o.serviceId)} (${o.qty} pcs)</span>
+              </td>
+              <td class="px-4 py-3 font-mono font-bold text-dark">${window.DrizzleApp.formatRupiah(total)}</td>
+              <td class="px-4 py-3 font-mono font-bold text-brand">${window.DrizzleApp.formatRupiah(dpTarget)}</td>
+              <td class="px-4 py-3 font-mono text-[11px]">
+                <span class="text-emerald-600 font-bold block">${window.DrizzleApp.formatRupiah(paid)}</span>
+                <span class="text-amber-700 block">${isEn ? 'Bal:' : 'Sisa:'} ${window.DrizzleApp.formatRupiah(remaining)}</span>
+              </td>
+              <td class="px-4 py-3">${badgeHtml}</td>
+              <td class="px-4 py-3 text-right">${actionHtml}</td>
+            `;
+            payOrdersBody.appendChild(tr);
+          });
+        }
+      }
 
       // Ledger Table
       const ledgerBody = document.getElementById('ledger-table-body');

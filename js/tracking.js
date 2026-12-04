@@ -201,31 +201,91 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalPriceEl = document.getElementById('res-total-price');
     if (totalPriceEl) totalPriceEl.textContent = window.DrizzleApp.formatRupiah(order.totalPrice);
 
+    const isEN = window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en';
     const createdAtEl = document.getElementById('res-created-at');
-    if (createdAtEl) createdAtEl.textContent = `Dipesan: ${order.createdAt || '-'}`;
+    if (createdAtEl) createdAtEl.textContent = (isEN ? 'Ordered: ' : 'Dipesan: ') + (order.createdAt || '-');
 
-    // Payment Badge & Flexible Amount
+    // Payment Badge, Summary Strip & Production Sync
     const payBadge = document.getElementById('res-pay-badge');
+    const payDescEl = document.getElementById('res-pay-status-desc');
+    const stagePillEl = document.getElementById('res-stage-sync-pill');
+    const payTotalEl = document.getElementById('res-pay-total');
+    const payDpEl = document.getElementById('res-pay-dp50');
+    const payPaidEl = document.getElementById('res-pay-paid');
+    const payRemEl = document.getElementById('res-pay-remaining');
+
     const paidAmount = order.paidAmount || 0;
     const totalPrice = order.totalPrice || 0;
+    const dpTarget = order.dpAmount || Math.round(totalPrice * 0.5);
+    const remainingAmount = Math.max(0, totalPrice - paidAmount);
+    const isClosed = order.kanbanStage === 'CANCELLED' || order.kanbanStage === 'RETURNED';
+    const isLunas = order.paymentStatus === 'LUNAS' || paidAmount >= totalPrice;
+    const isDp50Verified = !isLunas && (order.paymentStatus === 'DP_50_PAID' || paidAmount >= dpTarget);
+
+    const stageObj = getKanbanStages().find(s => s.key === order.kanbanStage);
+    const stageDisplayLabel = stageObj ? stageObj.label : (window.DrizzleApp && window.DrizzleApp.getStageLabel ? window.DrizzleApp.getStageLabel(order.kanbanStage) : order.kanbanStage);
+
+    if (payTotalEl) payTotalEl.textContent = window.DrizzleApp.formatRupiah(totalPrice);
+    if (payDpEl) payDpEl.textContent = window.DrizzleApp.formatRupiah(dpTarget);
+    if (payPaidEl) payPaidEl.textContent = window.DrizzleApp.formatRupiah(paidAmount);
+    if (payRemEl) payRemEl.textContent = isClosed ? window.DrizzleApp.formatRupiah(0) : window.DrizzleApp.formatRupiah(remainingAmount);
+
+    if (stagePillEl) {
+      stagePillEl.textContent = (isEN ? 'Stage: ' : 'Tahap: ') + stageDisplayLabel;
+    }
 
     if (payBadge) {
-      if (order.paymentStatus === 'LUNAS' || paidAmount >= totalPrice) {
-        payBadge.textContent = '✓ Lunas';
+      if (order.kanbanStage === 'CANCELLED') {
+        payBadge.textContent = isEN ? '⛔ Order Cancelled' : '⛔ Pesanan Dibatalkan';
+        payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+      } else if (order.kanbanStage === 'RETURNED') {
+        payBadge.textContent = isEN ? '🔄 Order Returned' : '🔄 Pesanan Diretur';
+        payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+      } else if (isLunas) {
+        payBadge.textContent = isEN ? '✓ Fully Paid Verified (100%)' : '✓ Lunas Terverifikasi (100%)';
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (isDp50Verified) {
+        payBadge.textContent = isEN ? '✓ 50% DP Verified' : '✓ DP 50% Terverifikasi';
+        payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200';
       } else if (paidAmount > 0) {
-        payBadge.textContent = `DP Terbayar (${window.DrizzleApp.formatRupiah(paidAmount)})`;
+        payBadge.textContent = isEN
+          ? `Partial DP Paid (${window.DrizzleApp.formatRupiah(paidAmount)})`
+          : `DP Parsial Diterima (${window.DrizzleApp.formatRupiah(paidAmount)})`;
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200';
       } else {
-        payBadge.textContent = 'Menunggu Pembayaran';
-        payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+        payBadge.textContent = isEN ? '⏳ Awaiting 50% DP Confirmation' : '⏳ Menunggu Konfirmasi DP 50%';
+        payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300';
       }
     }
 
-    // Payment Info Banner (show if not fully paid)
+    if (payDescEl) {
+      if (isClosed) {
+        payDescEl.textContent = isEN
+          ? 'This order is closed (cancelled/returned). Please contact Admin WhatsApp for refund or replacement details.'
+          : 'Pesanan ini telah ditutup (dibatalkan/diretur). Hubungi Admin WhatsApp jika ada pertanyaan pengembalian dana atau penggantian.';
+      } else if (isLunas) {
+        payDescEl.textContent = isEN
+          ? `Full payment of ${window.DrizzleApp.formatRupiah(paidAmount || totalPrice)} has been verified. Current production stage: ${stageDisplayLabel}.`
+          : `Pembayaran lunas sebesar ${window.DrizzleApp.formatRupiah(paidAmount || totalPrice)} telah terverifikasi. Pesanan saat ini berada di tahap: ${stageDisplayLabel}.`;
+      } else if (isDp50Verified) {
+        payDescEl.textContent = isEN
+          ? `Your 50% DP (${window.DrizzleApp.formatRupiah(paidAmount)}) is verified and production is active at stage "${stageDisplayLabel}". Remaining balance of ${window.DrizzleApp.formatRupiah(remainingAmount)} is due prior to shipping.`
+          : `DP 50% sebesar ${window.DrizzleApp.formatRupiah(paidAmount)} telah terverifikasi oleh Admin. Pesanan aktif diproses di tahap "${stageDisplayLabel}". Sisa pelunasan ${window.DrizzleApp.formatRupiah(remainingAmount)} diselesaikan sebelum pengiriman.`;
+      } else if (paidAmount > 0) {
+        payDescEl.textContent = isEN
+          ? `Partial payment of ${window.DrizzleApp.formatRupiah(paidAmount)} received. Current stage: ${stageDisplayLabel}. Remaining balance: ${window.DrizzleApp.formatRupiah(remainingAmount)}.`
+          : `Pembayaran awal sebesar ${window.DrizzleApp.formatRupiah(paidAmount)} telah tercatat. Tahap saat ini: ${stageDisplayLabel}. Sisa tagihan: ${window.DrizzleApp.formatRupiah(remainingAmount)}.`;
+      } else {
+        payDescEl.textContent = isEN
+          ? `Order is awaiting 50% DP confirmation (${window.DrizzleApp.formatRupiah(dpTarget)}). Design & production will begin right after Admin verifies your DP via WhatsApp.`
+          : `Pesanan berada pada tahap Menunggu Konfirmasi DP 50% (${window.DrizzleApp.formatRupiah(dpTarget)}). Pengerjaan desain & produksi dimulai setelah DP terverifikasi oleh Admin via WhatsApp.`;
+      }
+    }
+
+    // Payment Info Banner (show if not fully paid and not cancelled/returned)
     const payInfo = document.getElementById('res-payment-info');
     if (payInfo) {
-      if (order.paymentStatus !== 'LUNAS' && paidAmount < totalPrice) {
+      if (!isClosed && !isLunas) {
         payInfo.classList.remove('hidden');
       } else {
         payInfo.classList.add('hidden');

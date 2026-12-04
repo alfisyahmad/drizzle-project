@@ -170,8 +170,8 @@
       <div class="bg-card border border-espresso/40 rounded-2xl p-6 sm:p-7 shadow-[4px_4px_0_0_rgba(102,84,72,0.14)] space-y-5">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-borderCard">
           <div>
-            <span class="text-[11px] font-mono text-muted uppercase block">Kode Pesanan (Order ID)</span>
-            <div class="flex items-center gap-3 mt-0.5">
+            <span class="text-[11px] font-mono text-muted uppercase block" data-i18n="tracking.order_code_lbl">Kode Pesanan (Order ID)</span>
+            <div class="flex flex-wrap items-center gap-2.5 mt-0.5">
               <span class="text-2xl font-extrabold font-mono text-dark" id="res-code">DRZ-2026-001</span>
               <span id="res-pay-badge" class="text-xs font-bold font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
                 DP 50% TERVERIFIKASI
@@ -185,11 +185,45 @@
           </div>
         </div>
 
+        <!-- Payment Status Summary Card (DP 50% vs Production Sync) -->
+        <div id="res-pay-summary-card" class="bg-canvas/80 border border-espresso/25 rounded-xl p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-borderCard">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">💳</span>
+              <span class="text-xs font-mono font-bold text-dark uppercase tracking-wider" data-i18n="tracking.pay_summary_title">Ringkasan Status Pembayaran</span>
+            </div>
+            <span id="res-stage-sync-pill" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded bg-card border border-borderCard text-espresso">
+              Tahap: 1. Menunggu Konfirmasi
+            </span>
+          </div>
+          <p id="res-pay-status-desc" class="text-xs text-dark leading-relaxed">
+            Menunggu verifikasi pembayaran DP 50% oleh Admin untuk memulai proses desain &amp; produksi.
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-card border border-borderCard rounded-lg p-2.5">
+              <span class="text-[10px] font-mono text-muted uppercase block" data-i18n="tracking.pay_total_lbl">Total Tagihan</span>
+              <strong class="font-mono text-dark text-xs sm:text-sm" id="res-pay-total">Rp 0</strong>
+            </div>
+            <div class="bg-brandLight/70 border border-brand/25 rounded-lg p-2.5">
+              <span class="text-[10px] font-mono text-espresso uppercase block" data-i18n="tracking.pay_dp_lbl">Tagihan DP 50%</span>
+              <strong class="font-mono text-brand text-xs sm:text-sm font-extrabold" id="res-pay-dp50">Rp 0</strong>
+            </div>
+            <div class="bg-card border border-borderCard rounded-lg p-2.5">
+              <span class="text-[10px] font-mono text-muted uppercase block" data-i18n="tracking.pay_paid_lbl">Sudah Dibayar</span>
+              <strong class="font-mono text-emerald-700 text-xs sm:text-sm" id="res-pay-paid">Rp 0</strong>
+            </div>
+            <div class="bg-card border border-borderCard rounded-lg p-2.5">
+              <span class="text-[10px] font-mono text-muted uppercase block" data-i18n="tracking.pay_rem_lbl">Sisa Pelunasan</span>
+              <strong class="font-mono text-dark text-xs sm:text-sm" id="res-pay-remaining">Rp 0</strong>
+            </div>
+          </div>
+        </div>
+
         <!-- Payment Info (shown when paymentStatus !== LUNAS) -->
         <div id="res-payment-info" class="hidden p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-800">
-          <strong>💬 Konfirmasi Pembayaran via WhatsApp:</strong>
-          <span class="ml-1">Metode pembayaran &amp; nominal dikonfirmasi langsung bersama Admin. Hubungi:</span>
-          <a href="https://wa.me/6289522951860" target="_blank" class="font-bold hover:underline ml-1">+62 895-2295-1860 →</a>
+          <strong data-i18n="tracking.pay_wa_title">💬 Konfirmasi Pembayaran via WhatsApp:</strong>
+          <span class="ml-1" data-i18n="tracking.pay_wa_desc">Metode pembayaran &amp; bukti transfer DP 50% / pelunasan dapat dikirim langsung ke Admin. Hubungi:</span>
+          <a href="https://wa.me/6289522951860" target="_blank" class="font-bold hover:underline ml-1">+62 895-2295-1860 &rarr;</a>
         </div>
 
         <!-- Cancelled / Returned Alert Badge -->
