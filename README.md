@@ -67,3 +67,18 @@ Aplikasi DrizzleOS dilengkapi fitur pengalih bahasa instan antara Bahasa Indones
 ---
 
 Status Verifikasi UAT: Seluruh alur logika bisnis CRM, SCM Gudang, ERP Kanban 6-tahap, kalkulasi MRP bahan & kemasan 1:1, serta pelacakan pesanan real-time telah diuji secara menyeluruh dan diverifikasi lulus UAT oleh Muhammad Rozaki.
+
+---
+
+## System Analysis, Business Process & QA Testing Notes
+**PIC:** Muhammad Rozaki (`078`) — *System Analysis, Business Process & Testing*
+
+### 1. Business Process Flow (`As-Is` → `To-Be` DrizzleOS)
+- **As-Is:** Pencatatan pesanan via chat manual, pengecekan stok bahan & kemasan 1:1 secara terpisah, verifikasi DP 50% manual, dan rekap keuangan/progres belum terpusat.
+- **To-Be:** Pemesanan terstruktur di `order.html` (otomatis hitung total & DP 50% + kode `DRZ-2026-XXX`), pemrosesan di `admin.html` (Kanban 6 tahap `MENUNGGU_DP`, `DESIGN`, `PRINTING`, `SEWING`, `QC`, `SHIPPED`, plus `CANCELLED` dan modul CRM, SCM, ERP), serta pelacakan status klien di `tracking.html`.
+
+### 2. End-to-End QA Checklist
+- [x] **Order & DP 50% (`order.html`):** Form pemesanan menghitung total tagihan dan DP 50% otomatis, menerbitkan kode `DRZ-2026-XXX`, dan menampilkan opsi transfer contoh / WhatsApp Admin.
+- [x] **Kanban & Modul Internal (`admin.html`):** Pesanan baru masuk ke antrean/tahap awal dan dapat dipindahkan lintas tahap produksi hingga `SHIPPED` dengan pembaruan ringkasan CRM, SCM, dan ERP.
+- [x] **Pelacakan Status (`tracking.html`):** Pencarian kode `DRZ-2026-XXX` menampilkan status tahapan pesanan terkini secara konsisten.
+- [x] **Bilingual & Responsivitas (`ID/EN`):** Switch bahasa ID/EN dan tampilan layout pada berbagai ukuran layar berjalan tanpa error konsol.
