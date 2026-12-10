@@ -1075,6 +1075,13 @@
           window.DrizzleApp.saveAndSyncDB(dbDesign, `Pesanan baru ${orderId} (${srvName}) berhasil terdaftar di ERP & CRM!`);
         }
 
+        // Sync order publik secara terisolasi ke Cloudflare D1 (POST /api/orders tanpa expose seluruh DB)
+        if (window.DrizzleApp.submitPublicOrderToRemote) {
+          const dbAfterOrder = window.DrizzleApp.getDB();
+          const savedOrder = (dbAfterOrder.orders || []).find(o => o.orderId === orderId) || newOrder;
+          window.DrizzleApp.submitPublicOrderToRemote(savedOrder, customer, dbAfterOrder);
+        }
+
         // Update WhatsApp Send Button with pre-filled order details
         window._modalOrderWaPayload = {
           orderId,

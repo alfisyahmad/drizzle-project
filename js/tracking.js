@@ -29,20 +29,19 @@ document.addEventListener('DOMContentLoaded', () => {
     return KANBAN_STAGES;
   }
 
-  // 1. Populate Sample Chips (Orders + WhatsApp Numbers)
+  // 1. Populate Sample Chips (Order IDs only — never expose raw customer WhatsApp/names publicly)
   function renderSampleChips() {
     if (!chipsContainer || !window.DrizzleApp) return;
     const db = window.DrizzleApp.getDB();
     const orders = db.orders || [];
-    const customers = db.customers || [];
     chipsContainer.innerHTML = '';
 
     if (orders.length === 0) {
-      chipsContainer.innerHTML = '<span class="text-xs text-muted">Belum ada pesanan aktif. <a href="order.html" class="text-brand font-bold hover:underline">Buat Pesanan Pertama &rarr;</a></span>';
+      chipsContainer.innerHTML = '<span class="text-xs text-muted">Masukkan kode pesanan (mis. DRZ-2026-001) atau nomor WhatsApp Anda. <a href="order.html" class="text-brand font-bold hover:underline">Buat Pesanan &rarr;</a></span>';
       return;
     }
 
-    // Sample Order Chips
+    // Sample Order Chips (non-PII order codes only)
     orders.slice(0, 4).forEach(o => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -52,22 +51,6 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', () => {
         if (inputCode) inputCode.value = o.orderId;
         lookupTracking(o.orderId);
-      });
-      chipsContainer.appendChild(btn);
-    });
-
-    // Sample WhatsApp Chips
-    const esc = (s) => (window.DrizzleApp && window.DrizzleApp.escapeHTML) ? window.DrizzleApp.escapeHTML(s) : String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    const phoneChips = customers.filter(c => c.whatsapp).slice(0, 2);
-    phoneChips.forEach(c => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'px-2.5 py-1 rounded-lg bg-brandLight text-brand hover:bg-brand hover:text-white text-xs font-mono font-bold border border-brand/30 transition shadow-sm flex items-center gap-1';
-      btn.innerHTML = `<span>WA: ${esc(c.whatsapp)}</span>`;
-      btn.title = `Lacak via WhatsApp (${c.name})`;
-      btn.addEventListener('click', () => {
-        if (inputCode) inputCode.value = c.whatsapp;
-        lookupTracking(c.whatsapp);
       });
       chipsContainer.appendChild(btn);
     });
@@ -189,11 +172,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const esc = (s) => (window.DrizzleApp && window.DrizzleApp.escapeHTML) ? window.DrizzleApp.escapeHTML(s) : String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const maskedWa = (window.DrizzleApp && window.DrizzleApp.maskPhone) ? window.DrizzleApp.maskPhone(customer.whatsapp) : (customer.whatsapp || '-');
     multiOrdersNav.classList.remove('hidden');
     multiOrdersNav.innerHTML = `
       <div class="p-3.5 bg-brandLight/70 border border-brand/20 rounded-xl space-y-2">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-bold text-dark">Ditemukan ${orders.length} Pesanan untuk: <strong>${esc(customer.name || 'Pelanggan')}</strong> (${esc(customer.whatsapp || '-')})</span>
+          <span class="font-bold text-dark">Ditemukan ${orders.length} Pesanan untuk: <strong>${esc(customer.name || 'Pelanggan')}</strong> (${esc(maskedWa)})</span>
           <span class="text-[10px] font-mono font-bold text-brand uppercase bg-card px-2 py-0.5 rounded border border-brand/20">CRM WhatsApp Filter</span>
         </div>
         <div class="flex flex-wrap gap-2 pt-1" id="multi-orders-btn-list"></div>
@@ -356,9 +340,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const specsEl = document.getElementById('res-specs');
     if (specsEl) specsEl.textContent = order.briefUrl || '-';
 
-    // Address
+    // Address (masked on public tracking page to protect full street address PII)
     const addrEl = document.getElementById('res-cust-address');
-    if (addrEl) addrEl.textContent = customer.address || 'Studio Drizzle Solo (Pick-up)';
+    if (addrEl) {
+      addrEl.textContent = (window.DrizzleApp && window.DrizzleApp.maskAddress)
+        ? window.DrizzleApp.maskAddress(customer.address)
+        : (customer.address || 'Studio Drizzle Solo (Pick-up)');
+    }
 
     // Shipping Box (Outbound SCM)
     const shipBox = document.getElementById('res-shipping-box');

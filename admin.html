@@ -148,6 +148,18 @@
       </div>
     </div>
 
+    <!-- Optional Worker Secret Auth Banner (Only visible if Cloudflare Worker ADMIN_API_KEY is active and returns 401) -->
+    <div id="admin-d1-auth-banner" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <div>
+        <strong class="font-bold text-amber-900 block">🔐 Sinkronisasi Cloudflare D1 Dilindungi Secret (ADMIN_API_KEY)</strong>
+        <span class="text-amber-800">Masukkan Admin API Key (disimpan hanya pada <code>sessionStorage</code> tab ini) untuk mengaktifkan sync jarak jauh ke D1.</span>
+      </div>
+      <form onsubmit="submitWorkerAdminKey(event)" class="flex items-center gap-2">
+        <input type="password" id="worker-admin-key-input" placeholder="Masukkan ADMIN_API_KEY..." class="bg-card border border-amber-300 rounded-lg px-3 py-1.5 text-xs text-dark font-mono focus:outline-none focus:border-brand">
+        <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand hover:bg-brandDark text-white font-bold transition whitespace-nowrap">Aktifkan Sync</button>
+      </form>
+    </div>
+
     <!-- 4 KPI CARDS (DrizzleOS Executive Dashboard) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       
@@ -1908,7 +1920,32 @@
           }
         }
       });
+
+      // ── Worker ADMIN_API_KEY prompt banner (non-blocking) ────────────────
+      window.addEventListener('drizzle:adminAuthRequired', () => {
+        const banner = document.getElementById('admin-d1-auth-banner');
+        if (banner) banner.classList.remove('hidden');
+      });
     });
+
+    async function submitWorkerAdminKey(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('worker-admin-key-input');
+      const key = input ? input.value.trim() : '';
+      if (!key || !window.DrizzleApp) return;
+      window.DrizzleApp.setAdminSessionKey(key);
+      if (input) input.value = '';
+      const synced = await window.DrizzleApp.syncFromRemote(true);
+      if (synced) {
+        const banner = document.getElementById('admin-d1-auth-banner');
+        if (banner) banner.classList.add('hidden');
+        renderAll();
+        window.DrizzleApp.showToast('Sync D1 terautentikasi ✓', 'success');
+      } else {
+        window.DrizzleApp.setAdminSessionKey('');
+        window.DrizzleApp.showToast('Admin API Key tidak valid untuk Worker D1', 'danger');
+      }
+    }
   </script>
 </body>
 </html>

@@ -260,6 +260,65 @@ function isValidPhoneNumber(phone) {
   return digits.length >= 9 && digits.length <= 15;
 }
 
+// Masking Helpers for Public PII Protection
+function maskPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '-';
+  if (digits.length <= 6) return digits.slice(0, 2) + '••••';
+  return digits.slice(0, 4) + '••••' + digits.slice(-3);
+}
+
+function maskEmail(email) {
+  const raw = String(email || '').trim();
+  if (!raw || !raw.includes('@')) return '-';
+  const [local, domain] = raw.split('@');
+  const prefix = local.length > 2 ? local.slice(0, 2) : local.slice(0, 1);
+  return `${prefix}***@${domain}`;
+}
+
+function maskAddress(address) {
+  const raw = String(address || '').trim();
+  if (!raw) return 'Studio Drizzle Solo (Pick-up)';
+  const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return `Alamat terverifikasi (${parts.slice(-2).join(', ')})`;
+  }
+  return `${raw.slice(0, Math.min(8, raw.length))}•••• (Terverifikasi)`;
+}
+
+function isAdminContext() {
+  if (typeof window === 'undefined' || !window.location) return false;
+  const path = String(window.location.pathname || '').toLowerCase();
+  if (path.endsWith('/admin.html') || path === 'admin.html' || path.endsWith('/admin')) return true;
+  if (typeof document !== 'undefined' && document.getElementById('tab-kanban')) return true;
+  return false;
+}
+
+function getAdminSessionHeaders(extra = {}) {
+  const headers = Object.assign({}, extra);
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const key = sessionStorage.getItem('drizzle_admin_api_key');
+      if (key && key.trim()) {
+        headers['X-Admin-Key'] = key.trim();
+      }
+    }
+  } catch (_) {}
+  return headers;
+}
+
+function setAdminSessionKey(key) {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      if (key && String(key).trim()) {
+        sessionStorage.setItem('drizzle_admin_api_key', String(key).trim());
+      } else {
+        sessionStorage.removeItem('drizzle_admin_api_key');
+      }
+    }
+  } catch (_) {}
+}
+
 // Tiered Price Calculator
 function calculateTieredPrice(serviceId, totalPcs) {
   const db = getDB();
@@ -340,7 +399,7 @@ function getDB() {
       purchaseOrders: [],
       financeLedger: []
     };
-    saveDB(initData);
+    saveDB(initData, '', { skipRemote: true });
     return initData;
   }
   try {
@@ -393,7 +452,7 @@ function getDB() {
       purchaseOrders: [],
       financeLedger: []
     };
-    saveDB(initData);
+    saveDB(initData, '', { skipRemote: true });
     return initData;
   }
 }
@@ -422,7 +481,7 @@ function showToast(message, type = 'info') {
 
   toast.innerHTML = `
     <span class="w-5 h-5 rounded-full bg-[#D6C7B2]/20 text-[#D6C7B2] flex items-center justify-center font-bold text-[11px] shrink-0">${icon}</span>
-    <span class="flex-1 text-[#F4EFE6] text-[11px] leading-tight font-sans font-medium">${message}</span>
+    <span class="flex-1 text-[#F4EFE6] text-[11px] leading-tight font-sans font-medium">${escapeHTML(message)}</span>
   `;
 
   container.appendChild(toast);
@@ -470,6 +529,7 @@ function normalizeDBStructure(data) {
 
 function pushToRemoteD1(data) {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return Promise.resolve(false);
+  if (!isAdminContext()) return Promise.resolve(false);
   _d1LatestQueuedData = data;
   _d1PendingWrites += 1;
 
@@ -490,10 +550,14 @@ function pushToRemoteD1(data) {
     try {
       const res = await fetch('/api/db', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminSessionHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ data: payloadToSend }),
         keepalive: true
       });
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+        return false;
+      }
       if (res.ok) {
         _d1LastSyncedJson = serialized;
         return true;
@@ -509,18 +573,48 @@ function pushToRemoteD1(data) {
   return _d1WriteChain;
 }
 
+async function submitPublicOrderToRemote(order, customer, dbSnapshot = null) {
+  if (typeof window === 'undefined' || typeof fetch !== 'function' || !order || !customer) return false;
+  try {
+    const db = dbSnapshot || getDB();
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        order,
+        customer,
+        materials: db.materials || [],
+        purchaseOrders: db.purchaseOrders || []
+      }),
+      keepalive: true
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('[DrizzleOS] Public order remote sync skipped (offline/local):', err);
+    return false;
+  }
+}
+
 function flushRemoteSync() {
   return _d1WriteChain;
 }
 
 async function syncFromRemote(force = false) {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+  if (!isAdminContext()) return null;
   if (_d1PendingWrites > 0 && !force) return null;
   if (_d1SyncInFlight && !force) return _d1SyncInFlight;
 
   _d1SyncInFlight = (async () => {
     try {
-      const res = await fetch('/api/db', { cache: 'no-store' });
+      const res = await fetch('/api/db', {
+        cache: 'no-store',
+        headers: getAdminSessionHeaders()
+      });
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+        return null;
+      }
       if (!res.ok) return null;
       const json = await res.json();
       if (!json || !json.ok) return null;
@@ -646,14 +740,18 @@ function resetTransactionData() {
   db.financeLedger = [];
   db.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
   saveAndSyncDB(db, 'Data transaksi berhasil direset. Mulai dari 0 pesanan.', { skipRemote: true });
-  if (typeof fetch === 'function') {
+  if (typeof fetch === 'function' && isAdminContext()) {
     fetch('/api/reset', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminSessionHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ data: db }),
       keepalive: true
-    }).then(() => {
-      _d1LastSyncedJson = JSON.stringify(db);
+    }).then((res) => {
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+        return;
+      }
+      if (res.ok) _d1LastSyncedJson = JSON.stringify(db);
     }).catch((err) => {
       console.warn('[DrizzleOS] D1 reset skipped:', err);
     });
@@ -664,8 +762,15 @@ function resetTransactionData() {
 async function resetRemoteAndLocal() {
   purgeLegacyCaches();
   try {
-    if (typeof fetch === 'function') {
-      await fetch('/api/reset', { method: 'POST', keepalive: true });
+    if (typeof fetch === 'function' && isAdminContext()) {
+      const res = await fetch('/api/reset', {
+        method: 'POST',
+        headers: getAdminSessionHeaders(),
+        keepalive: true
+      });
+      if (res.status === 401) {
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+      }
     }
   } catch (err) {
     console.warn('[DrizzleOS] D1 reset skipped:', err);
@@ -1420,8 +1525,8 @@ function registerOrUpdateCustomer(custData, orderTotalPrice = 0) {
   return customer;
 }
 
-// CRM Module: Search Orders by Order ID or WhatsApp Number
-function searchOrdersOrCustomer(rawQuery) {
+// CRM Module: Search Orders by Exact Order ID or Strict WhatsApp Number
+function searchOrdersOrCustomer(rawQuery, options = {}) {
   const db = getDB();
   const query = (rawQuery || '').trim();
   if (!query) return null;
@@ -1449,11 +1554,13 @@ function searchOrdersOrCustomer(rawQuery) {
     };
   }
 
-  // 2. WhatsApp Number match or Customer Name match
+  // 2. Strict WhatsApp Number match (>= 8 digits exact normalized match; name search only for explicit internal use)
+  const allowNameSearch = Boolean(options && options.allowNameSearch);
   const matchedCustomer = customers.find(c => {
     const cPhoneClean = cleanPhoneNumber(c.whatsapp);
-    return (cleanQ.length >= 4 && cPhoneClean && (cPhoneClean.includes(cleanQ) || cleanQ.includes(cPhoneClean))) ||
-           (c.name && c.name.toLowerCase().includes(query.toLowerCase()));
+    if (cleanQ.length >= 8 && cPhoneClean && cPhoneClean === cleanQ) return true;
+    if (allowNameSearch && query.length >= 3 && c.name && c.name.toLowerCase().includes(query.toLowerCase())) return true;
+    return false;
   });
 
   if (matchedCustomer) {
@@ -1485,8 +1592,11 @@ window.DrizzleApp = {
   saveDB,
   saveAndSyncDB,
   syncFromRemote,
+  submitPublicOrderToRemote,
   flushRemoteSync,
   resetRemoteAndLocal,
+  setAdminSessionKey,
+  isAdminContext,
   showToast,
   resetDB,
   resetTransactionData,
@@ -1499,6 +1609,9 @@ window.DrizzleApp = {
   escapeHTML,
   cleanPhoneNumber,
   isValidPhoneNumber,
+  maskPhone,
+  maskEmail,
+  maskAddress,
 
   // CRM
   registerOrUpdateCustomer,

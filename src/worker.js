@@ -19,7 +19,8 @@ function jsonResponse(data, status = 200) {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
     }
   });
 }
@@ -30,6 +31,110 @@ function cleanPhoneNumber(phone) {
   if (digits.startsWith('62')) digits = '0' + digits.slice(2);
   else if (digits.startsWith('8') && digits.length >= 9) digits = '0' + digits;
   return digits;
+}
+
+function maskPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '-';
+  if (digits.length <= 6) return digits.slice(0, 2) + '••••';
+  return digits.slice(0, 4) + '••••' + digits.slice(-3);
+}
+
+function maskEmail(email) {
+  const raw = String(email || '').trim();
+  if (!raw || !raw.includes('@')) return '-';
+  const [local, domain] = raw.split('@');
+  const prefix = local.length > 2 ? local.slice(0, 2) : local.slice(0, 1);
+  return `${prefix}***@${domain}`;
+}
+
+function maskAddress(address) {
+  const raw = String(address || '').trim();
+  if (!raw) return 'Studio Drizzle Solo (Pick-up)';
+  const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return `Alamat terverifikasi (${parts.slice(-2).join(', ')})`;
+  }
+  return `${raw.slice(0, Math.min(8, raw.length))}•••• (Terverifikasi)`;
+}
+
+function sanitizeCustomerForTracking(cust) {
+  if (!cust || typeof cust !== 'object') return {};
+  return {
+    customerId: cust.customerId || '',
+    name: cust.name || 'Klien Drizzle',
+    organization: cust.organization || 'Umum',
+    segment: cust.segment || 'Baru',
+    whatsapp: maskPhone(cust.whatsapp),
+    email: maskEmail(cust.email),
+    address: maskAddress(cust.address)
+  };
+}
+
+function sanitizeOrderForTracking(order) {
+  if (!order || typeof order !== 'object') return null;
+  return {
+    orderId: order.orderId,
+    tracking_code: order.tracking_code || order.orderId,
+    serviceId: order.serviceId,
+    serviceName: order.serviceName,
+    serviceMode: order.serviceMode,
+    qty: order.qty,
+    sizeBreakdown: order.sizeBreakdown || null,
+    briefUrl: order.briefUrl || '-',
+    totalPrice: order.totalPrice || 0,
+    dpAmount: order.dpAmount || Math.round((order.totalPrice || 0) * 0.5),
+    paidAmount: order.paidAmount || 0,
+    paymentStatus: order.paymentStatus || 'UNPAID',
+    kanbanStage: order.kanbanStage || 'MENUNGGU_DP',
+    waitingPO: Boolean(order.waitingPO),
+    poShortage: Array.isArray(order.poShortage) ? order.poShortage : [],
+    trackingResi: order.trackingResi || '',
+    shippingCarrier: order.shippingCarrier || '',
+    cancelReason: order.cancelReason || '',
+    returnReason: order.returnReason || '',
+    returnRefundAmount: order.returnRefundAmount || 0,
+    createdAt: order.createdAt || '-',
+    historyLogs: Array.isArray(order.historyLogs) ? order.historyLogs : []
+  };
+}
+
+function constantTimeEqual(a, b) {
+  const strA = String(a || '');
+  const strB = String(b || '');
+  if (strA.length !== strB.length) return false;
+  let diff = 0;
+  for (let i = 0; i < strA.length; i++) {
+    diff |= strA.charCodeAt(i) ^ strB.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function getProvidedAdminKey(request) {
+  const xKey = request.headers.get('X-Admin-Key');
+  if (xKey) return xKey.trim();
+  const auth = request.headers.get('Authorization') || '';
+  if (auth.toLowerCase().startsWith('bearer ')) {
+    return auth.slice(7).trim();
+  }
+  return '';
+}
+
+function isAdminAuthorized(request, env) {
+  const secret = env && env.ADMIN_API_KEY ? String(env.ADMIN_API_KEY).trim() : '';
+  if (!secret) return { configured: false, authorized: true };
+  const provided = getProvidedAdminKey(request);
+  return { configured: true, authorized: constantTimeEqual(provided, secret) };
+}
+
+function isOriginAllowed(request, url, env) {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true;
+  if (origin === url.origin) return true;
+  const extra = env && env.ALLOWED_ORIGINS ? String(env.ALLOWED_ORIGINS) : '';
+  if (!extra) return false;
+  const allowedList = extra.split(',').map((s) => s.trim()).filter(Boolean);
+  return allowedList.includes(origin);
 }
 
 function mapPaymentStatus(status) {
@@ -179,6 +284,7 @@ function searchOrdersInState(state, rawQuery) {
   const cleanQ = cleanPhoneNumber(query);
   const upperQ = query.toUpperCase();
 
+  // 1. Exact Tracking Code / Order ID match
   const directOrder = orders.find((o) =>
     (o.orderId && o.orderId.toUpperCase() === upperQ) ||
     (o.tracking_code && o.tracking_code.toUpperCase() === upperQ)
@@ -189,34 +295,36 @@ function searchOrdersInState(state, rawQuery) {
     const siblingOrders = orders.filter((o) => o.customerId === directOrder.customerId);
     return {
       matchType: 'ORDER',
-      activeOrder: directOrder,
-      customer: cust,
-      allOrders: siblingOrders.length > 0 ? siblingOrders : [directOrder]
+      activeOrder: sanitizeOrderForTracking(directOrder),
+      customer: sanitizeCustomerForTracking(cust),
+      allOrders: (siblingOrders.length > 0 ? siblingOrders : [directOrder]).map(sanitizeOrderForTracking)
     };
   }
 
-  const matchedCustomer = customers.find((c) => {
-    const cPhoneClean = cleanPhoneNumber(c.whatsapp);
-    return (cleanQ.length >= 4 && cPhoneClean && (cPhoneClean.includes(cleanQ) || cleanQ.includes(cPhoneClean))) ||
-      (c.name && c.name.toLowerCase().includes(query.toLowerCase()));
-  });
+  // 2. Strict WhatsApp Number match (>= 8 digits exact normalized phone, never partial name wildcard)
+  if (cleanQ.length >= 8) {
+    const matchedCustomer = customers.find((c) => {
+      const cPhoneClean = cleanPhoneNumber(c.whatsapp);
+      return cPhoneClean && cPhoneClean === cleanQ;
+    });
 
-  if (matchedCustomer) {
-    const custOrders = orders.filter((o) => o.customerId === matchedCustomer.customerId);
-    if (custOrders.length > 0) {
+    if (matchedCustomer) {
+      const custOrders = orders.filter((o) => o.customerId === matchedCustomer.customerId);
+      if (custOrders.length > 0) {
+        return {
+          matchType: 'CUSTOMER',
+          customer: sanitizeCustomerForTracking(matchedCustomer),
+          activeOrder: sanitizeOrderForTracking(custOrders[0]),
+          allOrders: custOrders.map(sanitizeOrderForTracking)
+        };
+      }
       return {
-        matchType: 'CUSTOMER',
-        customer: matchedCustomer,
-        activeOrder: custOrders[0],
-        allOrders: custOrders
+        matchType: 'CUSTOMER_NO_ORDERS',
+        customer: sanitizeCustomerForTracking(matchedCustomer),
+        activeOrder: null,
+        allOrders: []
       };
     }
-    return {
-      matchType: 'CUSTOMER_NO_ORDERS',
-      customer: matchedCustomer,
-      activeOrder: null,
-      allOrders: []
-    };
   }
 
   return null;
@@ -229,7 +337,11 @@ export default {
 
     if (path.startsWith('/api/')) {
       if (!env.DB) {
-        return jsonResponse({ ok: false, error: 'D1 binding DB is not configured.' }, 500);
+        return jsonResponse({ ok: false, error: 'Database service unavailable.' }, 500);
+      }
+
+      if (!isOriginAllowed(request, url, env)) {
+        return jsonResponse({ ok: false, error: 'Cross-origin request forbidden.' }, 403);
       }
 
       try {
@@ -238,14 +350,21 @@ export default {
           const tablesRes = await env.DB.prepare(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
           ).all();
+          const authProtected = Boolean(env && env.ADMIN_API_KEY && String(env.ADMIN_API_KEY).trim().length > 0);
           return jsonResponse({
             ok: true,
             database: 'drizzle-db',
+            authProtected,
             tables: (tablesRes.results || []).map((r) => r.name)
           });
         }
 
         if (path === '/api/db' && request.method === 'GET') {
+          const auth = isAdminAuthorized(request, env);
+          if (!auth.authorized) {
+            return jsonResponse({ ok: false, error: 'Unauthorized', authRequired: true }, 401);
+          }
+
           await ensureStateTable(env.DB);
           const row = await env.DB.prepare(
             'SELECT payload, updated_at FROM drizzle_state WHERE state_key = ?'
@@ -264,6 +383,11 @@ export default {
         }
 
         if (path === '/api/db' && request.method === 'PUT') {
+          const auth = isAdminAuthorized(request, env);
+          if (!auth.authorized) {
+            return jsonResponse({ ok: false, error: 'Unauthorized', authRequired: true }, 401);
+          }
+
           await ensureStateTable(env.DB);
           const body = await request.json();
           const state = body && body.data ? body.data : body;
@@ -290,6 +414,79 @@ export default {
           });
         }
 
+        // Public write-only order intake endpoint (never exposes full customer DB to public client)
+        if (path === '/api/orders' && request.method === 'POST') {
+          await ensureStateTable(env.DB);
+          const body = await request.json();
+          const incomingOrder = body && body.order;
+          const incomingCustomer = body && body.customer;
+          if (!incomingOrder || typeof incomingOrder !== 'object' || !incomingOrder.orderId || !incomingCustomer || !incomingCustomer.whatsapp) {
+            return jsonResponse({ ok: false, error: 'Invalid order payload.' }, 400);
+          }
+
+          const row = await env.DB.prepare(
+            'SELECT payload FROM drizzle_state WHERE state_key = ?'
+          ).bind(STATE_KEY).first();
+
+          const state = row ? JSON.parse(row.payload) : {
+            customers: [],
+            orders: [],
+            materials: [],
+            purchaseOrders: [],
+            financeLedger: []
+          };
+          if (!Array.isArray(state.customers)) state.customers = [];
+          if (!Array.isArray(state.orders)) state.orders = [];
+
+          // Merge or insert customer safely without overwriting full DB
+          const phoneClean = cleanPhoneNumber(incomingCustomer.whatsapp);
+          const existingCust = state.customers.find((c) => cleanPhoneNumber(c.whatsapp) === phoneClean);
+          if (existingCust) {
+            existingCust.totalOrders = (existingCust.totalOrders || 0) + 1;
+            existingCust.totalSpent = (existingCust.totalSpent || 0) + (Number(incomingOrder.totalPrice) || 0);
+            existingCust.lastOrderAt = incomingCustomer.lastOrderAt || incomingOrder.createdAt;
+            if (incomingCustomer.organization) {
+              existingCust.organization = incomingCustomer.organization;
+              existingCust.segment = 'Instansi';
+            } else if (existingCust.segment !== 'Instansi') {
+              existingCust.segment = 'Repeat';
+            }
+            if (incomingCustomer.name) existingCust.name = incomingCustomer.name;
+            if (incomingCustomer.email) existingCust.email = incomingCustomer.email;
+            if (incomingCustomer.address) existingCust.address = incomingCustomer.address;
+            incomingOrder.customerId = existingCust.customerId;
+          } else {
+            state.customers.push(incomingCustomer);
+          }
+
+          if (!state.orders.some((o) => o.orderId === incomingOrder.orderId)) {
+            state.orders.unshift(incomingOrder);
+          }
+
+          if (Array.isArray(body.materials) && body.materials.length > 0) {
+            state.materials = body.materials;
+          }
+          if (Array.isArray(body.purchaseOrders) && body.purchaseOrders.length > 0) {
+            state.purchaseOrders = body.purchaseOrders;
+          }
+
+          await env.DB.prepare(
+            `INSERT INTO drizzle_state (state_key, payload, updated_at)
+             VALUES (?, ?, CURRENT_TIMESTAMP)
+             ON CONFLICT(state_key) DO UPDATE SET
+               payload = excluded.payload,
+               updated_at = CURRENT_TIMESTAMP`
+          ).bind(STATE_KEY, JSON.stringify(state)).run();
+
+          await mirrorRelationalTables(env.DB, state);
+
+          return jsonResponse({
+            ok: true,
+            saved: true,
+            orderId: incomingOrder.orderId
+          }, 201);
+        }
+
         if (path === '/api/tracking' && request.method === 'GET') {
           await ensureStateTable(env.DB);
           const query = (url.searchParams.get('q') || '').trim();
@@ -307,12 +504,16 @@ export default {
             ok: true,
             exists: true,
             result,
-            ordersCount: Array.isArray(state.orders) ? state.orders.length : 0,
             updatedAt: row.updated_at
           });
         }
 
         if (path === '/api/reset' && request.method === 'POST') {
+          const auth = isAdminAuthorized(request, env);
+          if (!auth.authorized) {
+            return jsonResponse({ ok: false, error: 'Unauthorized', authRequired: true }, 401);
+          }
+
           await ensureStateTable(env.DB);
           let body = null;
           try {
@@ -341,10 +542,8 @@ export default {
 
         return jsonResponse({ ok: false, error: 'API endpoint not found.' }, 404);
       } catch (err) {
-        return jsonResponse(
-          { ok: false, error: err && err.message ? err.message : 'Internal D1 Worker Error' },
-          500
-        );
+        console.error('[Worker] Internal D1 API error:', err && err.message ? err.message : err);
+        return jsonResponse({ ok: false, error: 'Internal server error.' }, 500);
       }
     }
 

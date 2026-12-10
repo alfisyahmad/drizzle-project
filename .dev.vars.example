@@ -1,0 +1,15 @@
+# ==============================================================================
+# Drizzle Project (DrizzleOS) — Cloudflare Worker Local Environment Template
+# ==============================================================================
+# Salin file ini ke `.dev.vars` untuk development lokal (`npx wrangler dev`).
+# File `.dev.vars` sudah masuk `.gitignore` dan JANGAN PERNAH di-commit ke Git.
+# Untuk produksi Cloudflare, set menggunakan command:
+#   npx wrangler secret put ADMIN_API_KEY
+#   npx wrangler secret put ALLOWED_ORIGINS
+# ==============================================================================
+
+# Secret token untuk melindungi endpoint admin (/api/db, /api/reset)
+ADMIN_API_KEY=ganti-dengan-random-secret-minimal-32-karakter
+
+# Daftar origin yang diizinkan memanggil API (pisahkan dengan koma, opsional)
+ALLOWED_ORIGINS=http://localhost:8787,http://127.0.0.1:8787
