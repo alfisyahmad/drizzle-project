@@ -1,7 +1,16 @@
 {
   "name": "drizzle-project",
+  "main": "src/worker.js",
   "compatibility_date": "2026-11-10",
   "assets": {
-    "directory": "./"
-  }
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "drizzle-db",
+      "database_id": "66b00dc5-7828-46e3-ba62-fbe69d4f51e7"
+    }
+  ]
 }

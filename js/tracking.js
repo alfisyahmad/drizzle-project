@@ -12,6 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const notFoundBox = document.getElementById('tracking-not-found');
   const chipsContainer = document.getElementById('sample-chips');
   const multiOrdersNav = document.getElementById('multi-orders-nav');
+  let currentTrackQuery = '';
+  let currentActiveOrderId = '';
+  let lookupSeq = 0;
 
   function getKanbanStages() {
     return [
@@ -87,16 +90,8 @@ document.addEventListener('DOMContentLoaded', () => {
     lookupTracking(paramCode);
   }
 
-  // Main Lookup Function (Order ID or WhatsApp Number)
-  let currentTrackQuery = '';
-  let currentActiveOrderId = '';
-  window.lookupTracking = function(rawQuery) {
-    const query = (rawQuery || '').trim();
-    currentTrackQuery = query;
-    if (!query || !window.DrizzleApp) return;
-
-    const result = window.DrizzleApp.searchOrdersOrCustomer ? window.DrizzleApp.searchOrdersOrCustomer(query) : null;
-
+  // Main Lookup Function (Order ID or WhatsApp Number — checks local cache + Cloudflare D1 API)
+  function applyTrackingResult(result) {
     if (!result || !result.activeOrder) {
       if (resultBox) resultBox.classList.add('hidden');
       if (notFoundBox) notFoundBox.classList.remove('hidden');
@@ -123,13 +118,54 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Render the active order details
     renderOrderView(displayOrder, customer);
-  };
+  }
 
-  // Real-Time Reactive Sync Listener (Cross-tab and in-tab live updates)
+  function lookupTracking(rawQuery, skipRemoteFetch = false) {
+    const query = (rawQuery || '').trim();
+    currentTrackQuery = query;
+    if (!query || !window.DrizzleApp) return;
+
+    const mySeq = ++lookupSeq;
+    const localResult = window.DrizzleApp.searchOrdersOrCustomer ? window.DrizzleApp.searchOrdersOrCustomer(query) : null;
+
+    if (localResult && localResult.activeOrder) {
+      applyTrackingResult(localResult);
+      if (!skipRemoteFetch && window.DrizzleApp.syncFromRemote) {
+        window.DrizzleApp.syncFromRemote();
+      }
+      return;
+    }
+
+    // Fallback to Cloudflare D1 /api/tracking so fresh devices/tabs find remote orders immediately
+    if (!skipRemoteFetch && typeof fetch === 'function') {
+      fetch(`/api/tracking?q=${encodeURIComponent(query)}`, { cache: 'no-store' })
+        .then(res => (res.ok ? res.json() : null))
+        .then(json => {
+          if (mySeq !== lookupSeq) return;
+          if (json && json.ok && json.result && json.result.activeOrder) {
+            applyTrackingResult(json.result);
+            if (window.DrizzleApp.syncFromRemote) {
+              window.DrizzleApp.syncFromRemote();
+            }
+          } else {
+            applyTrackingResult(null);
+          }
+        })
+        .catch(() => {
+          if (mySeq !== lookupSeq) return;
+          applyTrackingResult(null);
+        });
+    } else {
+      applyTrackingResult(null);
+    }
+  }
+  window.lookupTracking = lookupTracking;
+
+  // Real-Time Reactive Sync Listener (Cross-tab and D1 remote updates)
   window.addEventListener('drizzle:sync', () => {
     renderSampleChips();
     if (currentTrackQuery) {
-      lookupTracking(currentTrackQuery);
+      lookupTracking(currentTrackQuery, true);
     }
   });
 

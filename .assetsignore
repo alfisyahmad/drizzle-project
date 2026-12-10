@@ -1,0 +1,9 @@
+.git
+.wrangler
+src
+wrangler.json
+schema.sql
+README.md
+PROMPT.md
+.assetsignore
+.gitignore

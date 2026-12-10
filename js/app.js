@@ -441,8 +441,137 @@ function showToast(message, type = 'info') {
   }, 3500);
 }
 
-// Centralized Reactive State Engine: Saves to localStorage, emits CustomEvent, and shows Live Toast
-function saveAndSyncDB(data, eventMessage = '') {
+// ==================== CLOUDFLARE D1 REMOTE SYNC ENGINE ====================
+let _d1SyncInFlight = null;
+let _d1WriteChain = Promise.resolve();
+let _d1PendingWrites = 0;
+let _d1LatestQueuedData = null;
+let _d1LastSyncedJson = '';
+
+function normalizeDBStructure(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.schemaVersion !== CURRENT_SCHEMA_VERSION) {
+    data.schemaVersion = CURRENT_SCHEMA_VERSION;
+    data.services = INITIAL_SERVICES;
+  }
+  if (!data.tenantConfig) data.tenantConfig = DEFAULT_TENANT_CONFIG;
+  if (!data.services || data.services.length !== INITIAL_SERVICES.length || data.services[0].name !== INITIAL_SERVICES[0].name || data.services[0].basePrice !== INITIAL_SERVICES[0].basePrice) {
+    data.services = INITIAL_SERVICES;
+  }
+  if (!data.materials || data.materials.length !== INITIAL_MATERIALS.length) {
+    data.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
+  }
+  if (!Array.isArray(data.customers)) data.customers = [];
+  if (!Array.isArray(data.orders)) data.orders = [];
+  if (!Array.isArray(data.purchaseOrders)) data.purchaseOrders = [];
+  if (!Array.isArray(data.financeLedger)) data.financeLedger = [];
+  return data;
+}
+
+function pushToRemoteD1(data) {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return Promise.resolve(false);
+  _d1LatestQueuedData = data;
+  _d1PendingWrites += 1;
+
+  _d1WriteChain = _d1WriteChain.then(async () => {
+    // Coalesce burst writes by always sending the latest localStorage/queued snapshot
+    let payloadToSend = _d1LatestQueuedData;
+    try {
+      const rawLatest = localStorage.getItem(DRIZZLE_SIM_DB_KEY);
+      if (rawLatest) payloadToSend = JSON.parse(rawLatest);
+    } catch (_) {
+      // fallback to _d1LatestQueuedData
+    }
+    if (!payloadToSend) return false;
+
+    const serialized = JSON.stringify(payloadToSend);
+    if (serialized === _d1LastSyncedJson) return true;
+
+    try {
+      const res = await fetch('/api/db', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: payloadToSend }),
+        keepalive: true
+      });
+      if (res.ok) {
+        _d1LastSyncedJson = serialized;
+        return true;
+      }
+    } catch (err) {
+      console.warn('[DrizzleOS] D1 remote write skipped (offline/local):', err);
+    }
+    return false;
+  }).finally(() => {
+    _d1PendingWrites = Math.max(0, _d1PendingWrites - 1);
+  });
+
+  return _d1WriteChain;
+}
+
+function flushRemoteSync() {
+  return _d1WriteChain;
+}
+
+async function syncFromRemote(force = false) {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+  if (_d1PendingWrites > 0 && !force) return null;
+  if (_d1SyncInFlight && !force) return _d1SyncInFlight;
+
+  _d1SyncInFlight = (async () => {
+    try {
+      const res = await fetch('/api/db', { cache: 'no-store' });
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !json.ok) return null;
+
+      if (_d1PendingWrites > 0 && !force) return null;
+
+      if (json.exists && json.data) {
+        const remoteData = normalizeDBStructure(json.data);
+        if (!remoteData) return null;
+
+        const remoteSerialized = JSON.stringify(remoteData);
+        const currentRaw = localStorage.getItem(DRIZZLE_SIM_DB_KEY);
+        _d1LastSyncedJson = remoteSerialized;
+
+        if (currentRaw !== remoteSerialized) {
+          localStorage.setItem(DRIZZLE_SIM_DB_KEY, remoteSerialized);
+          window.dispatchEvent(new CustomEvent('drizzle:sync', {
+            detail: {
+              message: '',
+              remote: true,
+              timestamp: Date.now(),
+              data: remoteData
+            }
+          }));
+        }
+        return remoteData;
+      }
+
+      // Remote D1 is empty: push existing local transactions if any
+      const localData = getDB();
+      const hasLocalTransactions = (localData.orders && localData.orders.length > 0) ||
+        (localData.customers && localData.customers.length > 0) ||
+        (localData.purchaseOrders && localData.purchaseOrders.length > 0) ||
+        (localData.financeLedger && localData.financeLedger.length > 0);
+      if (hasLocalTransactions) {
+        await pushToRemoteD1(localData);
+      }
+      return localData;
+    } catch (err) {
+      console.warn('[DrizzleOS] D1 remote sync unavailable:', err);
+      return null;
+    } finally {
+      _d1SyncInFlight = null;
+    }
+  })();
+
+  return _d1SyncInFlight;
+}
+
+// Centralized Reactive State Engine: Saves to localStorage, syncs to D1, emits CustomEvent, and shows Live Toast
+function saveAndSyncDB(data, eventMessage = '', options = {}) {
   try {
     localStorage.setItem(DRIZZLE_SIM_DB_KEY, JSON.stringify(data));
   } catch (e) {
@@ -459,13 +588,18 @@ function saveAndSyncDB(data, eventMessage = '') {
   });
   window.dispatchEvent(syncEvent);
 
-  // 2. Show brief toast notification if message provided
+  // 2. Sync asynchronously to Cloudflare D1 via Worker API
+  if (!options || !options.skipRemote) {
+    pushToRemoteD1(data);
+  }
+
+  // 3. Show brief toast notification if message provided
   if (eventMessage) {
     showToast(eventMessage, 'success');
   }
 }
 
-// Cross-Tab Real-Time Sync Listener (Catches storage changes across open tabs without page reload)
+// Cross-Tab & Initial D1 Real-Time Sync Listeners
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key === DRIZZLE_SIM_DB_KEY && e.newValue) {
@@ -487,11 +621,21 @@ if (typeof window !== 'undefined') {
       }
     }
   });
+
+  // Pull initial state from Cloudflare D1 when script loads & on tab focus
+  syncFromRemote();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncFromRemote();
+      }
+    });
+  }
 }
 
-// Save Database to localStorage (Delegates to Reactive saveAndSyncDB)
-function saveDB(data, eventMessage = '') {
-  return saveAndSyncDB(data, eventMessage);
+// Save Database to localStorage + D1 (Delegates to Reactive saveAndSyncDB)
+function saveDB(data, eventMessage = '', options = {}) {
+  return saveAndSyncDB(data, eventMessage, options);
 }
 
 // Reset ONLY transaction data — master data (services, materials, tenantConfig) tetap utuh
@@ -501,11 +645,39 @@ function resetTransactionData() {
   db.customers = [];
   db.purchaseOrders = [];
   db.financeLedger = [];
+  db.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
   const resetMsg = (window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en')
     ? 'Transaction data reset successfully. Starting from 0 orders.'
     : 'Data transaksi berhasil direset. Mulai dari 0 pesanan.';
-  saveAndSyncDB(db, resetMsg);
+  saveAndSyncDB(db, resetMsg, { skipRemote: true });
+  if (typeof fetch === 'function') {
+    fetch('/api/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: db }),
+      keepalive: true
+    }).then(() => {
+      _d1LastSyncedJson = JSON.stringify(db);
+    }).catch((err) => {
+      console.warn('[DrizzleOS] D1 reset skipped:', err);
+    });
+  }
   return db;
+}
+
+async function resetRemoteAndLocal() {
+  purgeLegacyCaches();
+  try {
+    if (typeof fetch === 'function') {
+      await fetch('/api/reset', { method: 'POST', keepalive: true });
+    }
+  } catch (err) {
+    console.warn('[DrizzleOS] D1 reset skipped:', err);
+  }
+  _d1LastSyncedJson = '';
+  try {
+    localStorage.removeItem(DRIZZLE_SIM_DB_KEY);
+  } catch (_) {}
 }
 
 // Legacy alias — resets transaction data (same behavior as resetTransactionData)
@@ -1317,10 +1489,13 @@ function searchOrdersOrCustomer(rawQuery) {
 
 // Global Export to Window
 window.DrizzleApp = {
-  // Core DB
+  // Core DB & D1 Sync
   getDB,
   saveDB,
   saveAndSyncDB,
+  syncFromRemote,
+  flushRemoteSync,
+  resetRemoteAndLocal,
   showToast,
   resetDB,
   resetTransactionData,

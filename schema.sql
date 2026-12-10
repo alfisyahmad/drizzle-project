@@ -98,3 +98,10 @@ INSERT OR IGNORE INTO materials_scm (material_id, material_name, unit, stock_qty
 (5, 'Kancing Kemeja Standar', 'Gross', 50, 15, 'Mitra Aksesoris Garmen', 'Aman'),
 (6, 'Zipper Metal & Coil', 'Pcs', 120, 30, 'YKK Supplier Mitra', 'Aman'),
 (7, 'Plastik Kemasan / Packaging Premium', 'Pcs', 500, 100, 'CV Kemasan Packindo', 'Aman');
+
+-- 7. DrizzleOS Full Application State (Cross-Device D1 Sync)
+CREATE TABLE IF NOT EXISTS drizzle_state (
+    state_key VARCHAR(100) PRIMARY KEY,
+    payload TEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

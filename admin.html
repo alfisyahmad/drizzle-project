@@ -872,12 +872,16 @@
       renderAll();
     }
 
-    function resetDatabaseToDefault() {
+    async function resetDatabaseToDefault() {
       if (confirm('Apakah Anda yakin ingin mereset seluruh database DrizzleOS ke kondisi bersih (mulai dari 0 transaksi)?')) {
-        if (window.DrizzleApp && window.DrizzleApp.purgeLegacyCaches) {
-          window.DrizzleApp.purgeLegacyCaches();
+        if (window.DrizzleApp && window.DrizzleApp.resetRemoteAndLocal) {
+          await window.DrizzleApp.resetRemoteAndLocal();
+        } else {
+          if (window.DrizzleApp && window.DrizzleApp.purgeLegacyCaches) {
+            window.DrizzleApp.purgeLegacyCaches();
+          }
+          localStorage.removeItem('drizzle_sim_db_clean_v1');
         }
-        localStorage.removeItem('drizzle_sim_db_clean_v1');
         window.location.reload();
       }
     }
