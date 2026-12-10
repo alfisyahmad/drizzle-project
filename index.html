@@ -74,9 +74,6 @@
       filter: contrast(1.03) saturate(0.90) sepia(0.05);
     }
   </style>
-
-  <!-- Internationalization (i18n) Engine -->
-  <script src="js/i18n.js"></script>
 </head>
 <body class="bg-canvas text-dark font-sans antialiased selection:bg-brand selection:text-dark min-h-screen flex flex-col justify-between">
 
@@ -86,19 +83,19 @@
     <div class="border-b border-brand/15 bg-cream/90">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.18em] text-muted">
         <span>SOLO, INDONESIA &bull; EST. 2023</span>
-        <span class="hidden sm:inline" data-i18n-html="nav.tagline">Merch &amp; Creative Studio</span>
-        <span>LOOKBOOK EDITION &bull; 1:1 PACKAGING</span>
+        <span class="hidden sm:inline">Merch &amp; Creative Studio</span>
+        <span>EDISI LOOKBOOK &bull; KEMASAN 1:1</span>
       </div>
     </div>
 
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 md:py-3 flex flex-wrap items-center justify-between gap-2 md:grid md:grid-cols-3 md:gap-4">
       <!-- Left Navigation -->
       <nav class="hidden md:flex items-center gap-6 text-xs font-mono uppercase tracking-wider">
-        <a href="index.html" class="text-brand font-bold flex items-center gap-1.5 border-b-2 border-brand pb-0.5" data-i18n-html="nav.catalog">
+        <a href="index.html" class="text-brand font-bold flex items-center gap-1.5 border-b-2 border-brand pb-0.5">
           <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
           Beranda &amp; Katalog
         </a>
-        <a href="order.html" class="text-muted hover:text-dark transition" data-i18n="nav.order">Pesan Sekarang</a>
+        <a href="order.html" class="text-muted hover:text-dark transition">Pesan Sekarang</a>
       </nav>
 
       <!-- Center Logo -->
@@ -112,20 +109,14 @@
         </div>
       </a>
 
-      <!-- Right Navigation & Language Switcher -->
+      <!-- Right Navigation -->
       <div class="flex items-center justify-end gap-2 sm:gap-3 md:gap-4 flex-wrap md:flex-nowrap ml-auto max-w-full">
         <nav class="hidden md:flex items-center gap-5 text-xs font-mono uppercase tracking-wider">
-          <a href="tracking.html" class="text-muted hover:text-dark transition" data-i18n="nav.tracking">Lacak Pesanan</a>
-          <a href="admin.html" class="text-muted hover:text-dark transition px-2.5 py-1 border border-brand/40 bg-card hover:border-brand" data-i18n="nav.admin">Dashboard Admin</a>
+          <a href="tracking.html" class="text-muted hover:text-dark transition">Lacak Pesanan</a>
+          <a href="admin.html" class="text-muted hover:text-dark transition px-2.5 py-1 border border-brand/40 bg-card hover:border-brand">Dashboard Admin</a>
         </nav>
 
-        <!-- Language Switcher ID | EN -->
-        <div class="lang-switcher shrink-0 inline-flex items-center rounded border border-brand/40 bg-card p-0.5 text-[10px] sm:text-[11px] font-mono shadow-xs" title="Pilih Bahasa / Select Language">
-          <button type="button" data-lang="id" onclick="window.DrizzleI18n.setLang('id')" class="lang-btn-id px-1.5 sm:px-2 py-0.5 rounded-xs transition font-bold bg-brand text-white shadow-xs">ID</button>
-          <button type="button" data-lang="en" onclick="window.DrizzleI18n.setLang('en')" class="lang-btn-en px-1.5 sm:px-2 py-0.5 rounded-xs transition text-muted hover:text-dark font-medium">EN</button>
-        </div>
-
-        <a href="order.html" class="md:hidden shrink-0 whitespace-nowrap bg-brand hover:bg-brandDark text-white text-[10px] sm:text-[11px] font-mono uppercase tracking-wider font-semibold px-2.5 sm:px-3 py-1.5 sm:py-2 transition" data-i18n-html="nav.cta_order">
+        <a href="order.html" class="md:hidden shrink-0 whitespace-nowrap bg-brand hover:bg-brandDark text-white text-[10px] sm:text-[11px] font-mono uppercase tracking-wider font-semibold px-2.5 sm:px-3 py-1.5 sm:py-2 transition">
           Pesan Custom &rarr;
         </a>
       </div>
@@ -133,13 +124,13 @@
 
     <!-- Mobile Quick Nav -->
     <div class="md:hidden border-t border-brand/15 bg-cream/85 px-4 py-2 flex items-center justify-start sm:justify-center gap-3.5 text-[11px] font-mono uppercase tracking-wider overflow-x-auto">
-      <a href="index.html" class="text-brand font-bold whitespace-nowrap border-b-2 border-brand pb-0.5" data-i18n="nav.catalog">Beranda &amp; Katalog</a>
+      <a href="index.html" class="text-brand font-bold whitespace-nowrap border-b-2 border-brand pb-0.5">Beranda &amp; Katalog</a>
       <span class="text-muted/40">/</span>
-      <a href="order.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.order">Pesan Sekarang</a>
+      <a href="order.html" class="text-muted hover:text-dark whitespace-nowrap transition">Pesan Sekarang</a>
       <span class="text-muted/40">/</span>
-      <a href="tracking.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.tracking">Lacak Pesanan</a>
+      <a href="tracking.html" class="text-muted hover:text-dark whitespace-nowrap transition">Lacak Pesanan</a>
       <span class="text-muted/40">/</span>
-      <a href="admin.html" class="text-muted hover:text-dark whitespace-nowrap transition" data-i18n="nav.admin">Dashboard Admin</a>
+      <a href="admin.html" class="text-muted hover:text-dark whitespace-nowrap transition">Dashboard Admin</a>
     </div>
   </header>
 
@@ -160,26 +151,26 @@
           <div class="max-w-3xl">
             <div class="inline-flex items-center gap-2 px-3 py-1 bg-[#262320]/90 border border-[#D6C7B2]/45 text-[#E6DAC8] text-[11px] font-mono font-bold uppercase tracking-[0.16em] mb-5 backdrop-blur-xs">
               <span class="w-1.5 h-1.5 bg-brand inline-block"></span>
-              <span data-i18n="hero.badge">Customize Your Merchandise — We Handle What You Need</span>
+              <span>Customize Your Merchandise — We Handle What You Need</span>
             </div>
 
             <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#FAF7F2] leading-[1.08] drop-shadow-sm">
-              <span data-i18n-html="hero.title_pre">Custom Merchandise, Apparel &amp; </span><span class="italic text-[#E6DAC8]" data-i18n="hero.title_hl">Creative Studio</span>
+              <span>Custom Merchandise, Apparel &amp; </span><span class="italic text-[#E6DAC8]">Creative Studio</span>
             </h1>
 
-            <p class="mt-4 text-sm sm:text-base text-[#E6DAC8] max-w-2xl leading-relaxed" data-i18n="hero.desc">
+            <p class="mt-4 text-sm sm:text-base text-[#E6DAC8] max-w-2xl leading-relaxed">
               Solusi terpadu konveksi apparel berkualitas dan konsultasi identitas brand. Dari ide konsep, produksi presisi dengan kemasan eksklusif, hingga pelacakan real-time.
             </p>
 
             <!-- Lookbook Action Buttons -->
             <div class="mt-8 flex flex-wrap items-center gap-4">
               <a href="order.html" class="bg-brand hover:bg-brandDark text-[#FAF7F2] font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-6 py-3.5 border-2 border-[#262320] transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#D6C7B2] flex items-center gap-2">
-                <span data-i18n="hero.btn_order">Pesan Custom / Konsultasi</span>
+                <span>Pesan Custom / Konsultasi</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
               </a>
               <a href="tracking.html" class="bg-[#262320]/95 hover:bg-[#33302D] text-[#FAF7F2] border-2 border-[#D6C7B2] font-mono uppercase tracking-wider font-bold text-xs sm:text-sm px-5 py-3.5 transition-all duration-200 hover:-translate-y-0.5 flex items-center gap-2 shadow-[4px_4px_0_0_#D6C7B2]">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span data-i18n="hero.btn_track">Lacak Pesanan</span>
+                <span>Lacak Pesanan</span>
               </a>
             </div>
           </div>
@@ -191,27 +182,27 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 grid grid-cols-1 sm:grid-cols-3 gap-5 text-left">
           <div class="p-5 bg-card border-2 border-brand/50 hover:border-brand transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#C4B299]">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.pkg_title">All Product</span>
+              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider">Semua Produk</span>
               <span class="text-xs font-mono font-bold text-secondaryLight">01</span>
             </div>
-            <span class="font-serif font-bold text-dark text-lg sm:text-xl block leading-snug" data-i18n="trust.pkg_hl">Include Packaging</span>
-            <p class="text-xs text-muted mt-1.5 leading-relaxed" data-i18n-html="trust.pkg_desc">Setiap pcs lengkap Polymailer &amp; Thank You Card (1:1).</p>
+            <span class="font-serif font-bold text-dark text-lg sm:text-xl block leading-snug">Include Packaging</span>
+            <p class="text-xs text-muted mt-1.5 leading-relaxed">Setiap pcs lengkap Polymailer &amp; Thank You Card (1:1).</p>
           </div>
           <div class="p-5 bg-card border-2 border-brand/50 hover:border-brand transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#C4B299]">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.apparel_title">Apparel Katalog</span>
+              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider">Katalog Apparel</span>
               <span class="text-xs font-mono font-bold text-secondaryLight">02</span>
             </div>
-            <span class="font-serif font-bold text-dark text-lg sm:text-xl block leading-snug" data-i18n="trust.apparel_hl">12 Lini Produk</span>
-            <p class="text-xs text-muted mt-1.5 leading-relaxed" data-i18n="trust.apparel_desc">T-shirt, kemeja, jaket, polo, jersey, rompi.</p>
+            <span class="font-serif font-bold text-dark text-lg sm:text-xl block leading-snug">12 Lini Produk</span>
+            <p class="text-xs text-muted mt-1.5 leading-relaxed">T-shirt, kemeja, jaket, polo, jersey, rompi.</p>
           </div>
           <div class="p-5 bg-card border-2 border-brand/50 hover:border-brand transition-all duration-200 hover:-translate-y-0.5 shadow-[4px_4px_0_0_#C4B299]">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider" data-i18n="trust.creative_title">Layanan Kreatif</span>
+              <span class="text-[11px] font-mono text-brand font-bold uppercase tracking-wider">Layanan Kreatif</span>
               <span class="text-xs font-mono font-bold text-secondaryLight">03</span>
             </div>
-            <span class="font-serif font-bold text-dark text-lg sm:text-xl block leading-snug" data-i18n="trust.creative_hl">7 Jasa Desain</span>
-            <p class="text-xs text-muted mt-1.5 leading-relaxed" data-i18n-html="trust.creative_desc">Brand Identity, layout, editorial &amp; social media.</p>
+            <span class="font-serif font-bold text-dark text-lg sm:text-xl block leading-snug">7 Jasa Desain</span>
+            <p class="text-xs text-muted mt-1.5 leading-relaxed">Brand Identity, layout, editorial &amp; media sosial.</p>
           </div>
         </div>
       </div>
@@ -224,24 +215,24 @@
         <!-- Header & Category Filter Buttons -->
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-5 border-b border-brand/20">
           <div>
-            <span class="text-xs font-bold text-brand uppercase tracking-[0.16em] block font-mono" data-i18n="catalog.badge">Service Hub // Katalog Terpadu Drizzle</span>
-            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-dark mt-1.5 leading-tight" data-i18n-html="catalog.title">Katalog Layanan &amp; Produk Custom</h2>
-            <p class="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed" data-i18n="catalog.desc">Pilih filter kategori untuk melihat spesifikasi produk konveksi, merchandise, maupun paket jasa desain kreatif.</p>
+            <span class="text-xs font-bold text-brand uppercase tracking-[0.16em] block font-mono">Pusat Layanan // Katalog Terpadu Drizzle</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-dark mt-1.5 leading-tight">Katalog Layanan &amp; Produk Custom</h2>
+            <p class="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">Pilih filter kategori untuk melihat spesifikasi produk konveksi, merchandise, maupun paket jasa desain kreatif.</p>
           </div>
 
           <!-- Service Category Filters -->
           <div class="flex flex-wrap gap-2 mt-4 md:mt-0" id="service-filters">
-            <button onclick="filterServices('ALL', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm" data-i18n="catalog.filter_all">Semua Layanan (19)</button>
-            <button onclick="filterServices('APPAREL', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="catalog.filter_apparel">Apparel (9)</button>
-            <button onclick="filterServices('MERCH', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="catalog.filter_merch">Merchandise (3)</button>
-            <button onclick="filterServices('DESIGN', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="catalog.filter_design">Creative (7)</button>
+            <button onclick="filterServices('ALL', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm">Semua Layanan (19)</button>
+            <button onclick="filterServices('APPAREL', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">Apparel (9)</button>
+            <button onclick="filterServices('MERCH', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">Merchandise (3)</button>
+            <button onclick="filterServices('DESIGN', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">Kreatif (7)</button>
           </div>
         </div>
 
         <!-- Packaging Banner Alert -->
         <div class="mb-7 p-3.5 bg-cream/90 border border-brand/35 rounded-lg text-xs text-dark flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span data-i18n-html="catalog.pkg_banner">&#10003; <strong>Aturan Wajib Kemasan 1:1:</strong> Seluruh produk fisik apparel &amp; merchandise sudah termasuk kemasan eksklusif Polymailer/Box dan Thank You Card gratis.</span>
-          <a href="order.html" class="underline font-mono font-bold text-brand hover:text-brandDark whitespace-nowrap sm:ml-2 transition" data-i18n-html="catalog.pkg_order_now">Pesan Sekarang &rarr;</a>
+          <span>&#10003; <strong>Aturan Wajib Kemasan 1:1:</strong> Seluruh produk fisik apparel &amp; merchandise sudah termasuk kemasan eksklusif Polymailer/Box dan Thank You Card gratis.</span>
+          <a href="order.html" class="underline font-mono font-bold text-brand hover:text-brandDark whitespace-nowrap sm:ml-2 transition">Pesan Sekarang &rarr;</a>
         </div>
 
         <!-- Dynamic Service Cards Grid -->
@@ -257,17 +248,17 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-5 border-b border-brand/20">
           <div>
-            <span class="text-xs font-bold text-brand uppercase tracking-[0.16em] block font-mono" data-i18n="portfolio.badge">Track Record // Portofolio Riil (17 Proyek Klien)</span>
-            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-dark mt-1.5 leading-tight" data-i18n-html="portfolio.title">Rekap Klien &amp; Proyek Unggulan</h2>
-            <p class="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed" data-i18n="portfolio.desc">Catatan nyata pemesanan apparel dari organisasi kampus, komunitas, dan korporasi ke Drizzle Project.</p>
+            <span class="text-xs font-bold text-brand uppercase tracking-[0.16em] block font-mono">Rekam Jejak // Portofolio Riil (17 Proyek Klien)</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-dark mt-1.5 leading-tight">Rekap Klien &amp; Proyek Unggulan</h2>
+            <p class="text-xs sm:text-sm text-muted mt-1.5 leading-relaxed">Catatan nyata pemesanan apparel dari organisasi kampus, komunitas, dan korporasi ke Drizzle Project.</p>
           </div>
 
           <!-- Category Filter Buttons -->
           <div class="flex flex-wrap gap-2 mt-4 md:mt-0" id="portfolio-filters">
-            <button onclick="filterPortfolio('ALL', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm" data-i18n="portfolio.filter_all">Semua Kategori (17)</button>
-            <button onclick="filterPortfolio('TSHIRT', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="portfolio.filter_tshirt">&#128085; T-Shirt (9)</button>
-            <button onclick="filterPortfolio('SHIRT', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="portfolio.filter_shirt">&#128084; Kemeja / PDH (4)</button>
-            <button onclick="filterPortfolio('OUTER', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200" data-i18n="portfolio.filter_outer">&#129509; Jaket &amp; Polo (4)</button>
+            <button onclick="filterPortfolio('ALL', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-brand text-white transition-all duration-200 shadow-sm">Semua Kategori (17)</button>
+            <button onclick="filterPortfolio('TSHIRT', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">&#128085; T-Shirt (9)</button>
+            <button onclick="filterPortfolio('SHIRT', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">&#128084; Kemeja / PDH (4)</button>
+            <button onclick="filterPortfolio('OUTER', this)" class="port-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-card text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">&#129509; Jaket &amp; Polo (4)</button>
           </div>
         </div>
 
@@ -405,17 +396,13 @@
         const card = document.createElement('div');
         card.className = 'bg-card border border-brand/35 rounded-xl p-5 flex flex-col justify-between hover:border-brand hover:-translate-y-0.5 transition-all duration-200 group shadow-[3px_3px_0_0_#C4B299] hover:shadow-[4px_4px_0_0_#D6C7B2]';
         
-        const t = (k, params, fallback) => (window.DrizzleI18n ? window.DrizzleI18n.t(k, params, fallback) : (fallback || k));
         let packNotice = p.category === 'DESIGN' 
           ? (p.basePrice === 0 
-              ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cream text-brand border border-brand/30 font-bold">${t('catalog.card_free_badge', {}, 'Gratis Min. 2 Lusin')}</span>`
-              : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brandLight text-brand border border-brand/35 font-bold">${t('catalog.card_creative_badge', {}, 'Studio Creative')}</span>`)
-          : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand text-white border border-brand font-bold">${t('catalog.card_pkg_badge', {}, 'Include Packaging 1:1')}</span>`;
+              ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cream text-brand border border-brand/30 font-bold">Gratis Min. 2 Lusin</span>`
+              : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brandLight text-brand border border-brand/35 font-bold">Studio Creative</span>`)
+          : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand text-white border border-brand font-bold">Include Packaging 1:1</span>`;
 
-        const minText = p.minQty > 1 ? t('catalog.card_min_pcs', { qty: p.minQty }, 'Min ' + p.minQty + ' pcs') : (p.basePrice === 0 ? t('catalog.card_min_2dz', {}, 'Min 2 Lusin') : t('catalog.card_design_pkg', {}, 'Paket Desain'));
-        const startFromText = t('catalog.card_start_from', {}, 'Mulai Dari');
-        const freePriceText = t('catalog.card_free_2dz', {}, 'Gratis (Min. 2 Lusin)');
-        const orderBtnText = t('catalog.card_order_btn', {}, 'Pesan &rarr;');
+        const minText = p.minQty > 1 ? `Min ${p.minQty} pcs` : (p.basePrice === 0 ? 'Min 2 Lusin' : 'Paket Desain');
 
         card.innerHTML = `
           <div>
@@ -428,11 +415,11 @@
           </div>
           <div class="mt-5 pt-3.5 border-t border-brand/20 flex items-center justify-between">
             <div>
-              <span class="text-[10px] text-secondaryLight block font-mono">${startFromText}</span>
-              <span class="font-bold text-dark font-mono text-sm">${p.basePrice === 0 ? freePriceText : window.DrizzleApp.formatRupiah(p.basePrice)}</span>
+              <span class="text-[10px] text-secondaryLight block font-mono">Mulai Dari</span>
+              <span class="font-bold text-dark font-mono text-sm">${p.basePrice === 0 ? 'Gratis (Min. 2 Lusin)' : window.DrizzleApp.formatRupiah(p.basePrice)}</span>
             </div>
             <a href="order.html?product=${encodeURIComponent(p.name)}" class="text-xs font-semibold text-brand hover:text-brandDark flex items-center gap-1 font-mono">
-              ${orderBtnText}
+              Pesan &rarr;
             </a>
           </div>
         `;
@@ -461,7 +448,6 @@
     function renderPortfolio() {
       const container = document.getElementById('portfolio-container');
       container.innerHTML = '';
-      const t = (k, params, fallback) => (window.DrizzleI18n ? window.DrizzleI18n.t(k, params, fallback) : (fallback || k));
 
       const catsToRender = currentPortFilter === 'ALL'
         ? PORTFOLIO_CATEGORIES
@@ -471,18 +457,15 @@
         const items = CLIENT_PROJECTS.filter(p => p.category === cat.key);
         if (items.length === 0) return;
 
-        const catTitle = cat.key === 'TSHIRT' ? t('portfolio.cat_tshirt', {}, cat.label) : (cat.key === 'SHIRT' ? t('portfolio.cat_shirt', {}, cat.label) : t('portfolio.cat_outer', {}, cat.label));
-        const projBadge = t('portfolio.projects_count', { count: items.length }, items.length + ' Proyek');
-
         const section = document.createElement('div');
         section.className = 'category-group';
         section.innerHTML = `
           <div class="flex items-center justify-between gap-3 mb-4 pb-2.5 border-b border-borderCard">
             <div class="flex items-center gap-2">
               <span class="text-base">${cat.icon}</span>
-              <h3 class="font-extrabold text-dark text-sm sm:text-base font-mono">${catTitle}</h3>
+              <h3 class="font-extrabold text-dark text-sm sm:text-base font-mono">${cat.label}</h3>
             </div>
-            <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full ${cat.badgeClass} border">${projBadge}</span>
+            <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full ${cat.badgeClass} border">${items.length} Proyek</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="cat-grid-${cat.key}">
           </div>
@@ -503,8 +486,8 @@
               <p class="text-xs text-muted mt-2 leading-relaxed">${p.desc}</p>
             </div>
             <div class="mt-4 pt-3 border-t border-brand/20 flex items-center justify-between text-[11px] font-mono">
-              <a href="tracking.html?code=${p.id}" class="text-brand font-bold hover:underline">${t('portfolio.card_track', {}, 'Lacak Status &rarr;')}</a>
-              <a href="order.html?reorder=${p.id}" class="text-secondaryLight hover:text-dark font-medium underline">${t('portfolio.card_reorder', {}, 'Pesan Model Ini')}</a>
+              <a href="tracking.html?code=${p.id}" class="text-brand font-bold hover:underline">Lacak Status &rarr;</a>
+              <a href="order.html?reorder=${p.id}" class="text-secondaryLight hover:text-dark font-medium underline">Pesan Model Ini</a>
             </div>
           `;
           grid.appendChild(card);
@@ -515,12 +498,6 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      renderServicesCatalog();
-      renderPortfolio();
-    });
-
-    // Listen for i18n language change
-    window.addEventListener('drizzle:langChanged', () => {
       renderServicesCatalog();
       renderPortfolio();
     });

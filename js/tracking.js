@@ -16,15 +16,17 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentActiveOrderId = '';
   let lookupSeq = 0;
 
+  const KANBAN_STAGES = [
+    { key: 'MENUNGGU_DP', label: '1. Menunggu Konfirmasi', desc: 'Verifikasi pesanan & pembayaran DP via WA.' },
+    { key: 'DESIGN', label: '2. Desain & Brief', desc: 'Mockup disetujui & approval desain.' },
+    { key: 'PRINTING', label: '3. Sablon & Bordir', desc: 'Potong bahan & sablon/bordir presisi.' },
+    { key: 'SEWING', label: '4. Jahit & Assembly', desc: 'Perakitan garmen & label woven Drizzle.' },
+    { key: 'QC', label: '5. Quality Control', desc: 'Steam press & kemasan wajib 1:1.' },
+    { key: 'SHIPPED', label: '6. Siap Kirim / Selesai', desc: 'Serah terima / kurir kargo ekspedisi.' }
+  ];
+
   function getKanbanStages() {
-    return [
-      { key: 'MENUNGGU_DP', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.MENUNGGU_DP.name') : '1. Menunggu Konfirmasi', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.MENUNGGU_DP.desc') : 'Verifikasi pesanan & pembayaran DP via WA.' },
-      { key: 'DESIGN', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.DESIGN.name') : '2. Desain & Brief', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.DESIGN.desc') : 'Mockup disetujui & approval desain.' },
-      { key: 'PRINTING', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.PRINTING.name') : '3. Sablon & Bordir', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.PRINTING.desc') : 'Potong bahan & sablon/bordir presisi.' },
-      { key: 'SEWING', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SEWING.name') : '4. Jahit & Assembly', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SEWING.desc') : 'Perakitan garmen & label woven Drizzle.' },
-      { key: 'QC', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.QC.name') : '5. Quality Control', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.QC.desc') : 'Steam press & kemasan wajib 1:1.' },
-      { key: 'SHIPPED', label: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SHIPPED.name') : '6. Siap Kirim / Selesai', desc: window.DrizzleI18n ? window.DrizzleI18n.t('stage.SHIPPED.desc') : 'Serah terima / kurir kargo ekspedisi.' }
-    ];
+    return KANBAN_STAGES;
   }
 
   // 1. Populate Sample Chips (Orders + WhatsApp Numbers)
@@ -237,9 +239,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalPriceEl = document.getElementById('res-total-price');
     if (totalPriceEl) totalPriceEl.textContent = window.DrizzleApp.formatRupiah(order.totalPrice);
 
-    const isEN = window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en';
     const createdAtEl = document.getElementById('res-created-at');
-    if (createdAtEl) createdAtEl.textContent = (isEN ? 'Ordered: ' : 'Dipesan: ') + (order.createdAt || '-');
+    if (createdAtEl) createdAtEl.textContent = 'Dipesan: ' + (order.createdAt || '-');
 
     // Payment Badge, Summary Strip & Production Sync
     const payBadge = document.getElementById('res-pay-badge');
@@ -267,54 +268,42 @@ document.addEventListener('DOMContentLoaded', () => {
     if (payRemEl) payRemEl.textContent = isClosed ? window.DrizzleApp.formatRupiah(0) : window.DrizzleApp.formatRupiah(remainingAmount);
 
     if (stagePillEl) {
-      stagePillEl.textContent = (isEN ? 'Stage: ' : 'Tahap: ') + stageDisplayLabel;
+      stagePillEl.textContent = 'Tahap: ' + stageDisplayLabel;
     }
 
     if (payBadge) {
       if (order.kanbanStage === 'CANCELLED') {
-        payBadge.textContent = isEN ? '⛔ Order Cancelled' : '⛔ Pesanan Dibatalkan';
+        payBadge.textContent = '⛔ Pesanan Dibatalkan';
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
       } else if (order.kanbanStage === 'RETURNED') {
-        payBadge.textContent = isEN ? '🔄 Order Returned' : '🔄 Pesanan Diretur';
+        payBadge.textContent = '🔄 Pesanan Diretur';
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
       } else if (isLunas) {
-        payBadge.textContent = isEN ? '✓ Fully Paid Verified (100%)' : '✓ Lunas Terverifikasi (100%)';
+        payBadge.textContent = '✓ Lunas Terverifikasi (100%)';
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
       } else if (isDp50Verified) {
-        payBadge.textContent = isEN ? '✓ 50% DP Verified' : '✓ DP 50% Terverifikasi';
+        payBadge.textContent = '✓ DP 50% Terverifikasi';
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200';
       } else if (paidAmount > 0) {
-        payBadge.textContent = isEN
-          ? `Partial DP Paid (${window.DrizzleApp.formatRupiah(paidAmount)})`
-          : `DP Parsial Diterima (${window.DrizzleApp.formatRupiah(paidAmount)})`;
+        payBadge.textContent = `DP Parsial Diterima (${window.DrizzleApp.formatRupiah(paidAmount)})`;
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200';
       } else {
-        payBadge.textContent = isEN ? '⏳ Awaiting 50% DP Confirmation' : '⏳ Menunggu Konfirmasi DP 50%';
+        payBadge.textContent = '⏳ Menunggu Konfirmasi DP 50%';
         payBadge.className = 'text-xs font-bold font-mono px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300';
       }
     }
 
     if (payDescEl) {
       if (isClosed) {
-        payDescEl.textContent = isEN
-          ? 'This order is closed (cancelled/returned). Please contact Admin WhatsApp for refund or replacement details.'
-          : 'Pesanan ini telah ditutup (dibatalkan/diretur). Hubungi Admin WhatsApp jika ada pertanyaan pengembalian dana atau penggantian.';
+        payDescEl.textContent = 'Pesanan ini telah ditutup (dibatalkan/diretur). Hubungi Admin WhatsApp jika ada pertanyaan pengembalian dana atau penggantian.';
       } else if (isLunas) {
-        payDescEl.textContent = isEN
-          ? `Full payment of ${window.DrizzleApp.formatRupiah(paidAmount || totalPrice)} has been verified. Current production stage: ${stageDisplayLabel}.`
-          : `Pembayaran lunas sebesar ${window.DrizzleApp.formatRupiah(paidAmount || totalPrice)} telah terverifikasi. Pesanan saat ini berada di tahap: ${stageDisplayLabel}.`;
+        payDescEl.textContent = `Pembayaran lunas sebesar ${window.DrizzleApp.formatRupiah(paidAmount || totalPrice)} telah terverifikasi. Pesanan saat ini berada di tahap: ${stageDisplayLabel}.`;
       } else if (isDp50Verified) {
-        payDescEl.textContent = isEN
-          ? `Your 50% DP (${window.DrizzleApp.formatRupiah(paidAmount)}) is verified and production is active at stage "${stageDisplayLabel}". Remaining balance of ${window.DrizzleApp.formatRupiah(remainingAmount)} is due prior to shipping.`
-          : `DP 50% sebesar ${window.DrizzleApp.formatRupiah(paidAmount)} telah terverifikasi oleh Admin. Pesanan aktif diproses di tahap "${stageDisplayLabel}". Sisa pelunasan ${window.DrizzleApp.formatRupiah(remainingAmount)} diselesaikan sebelum pengiriman.`;
+        payDescEl.textContent = `DP 50% sebesar ${window.DrizzleApp.formatRupiah(paidAmount)} telah terverifikasi oleh Admin. Pesanan aktif diproses di tahap "${stageDisplayLabel}". Sisa pelunasan ${window.DrizzleApp.formatRupiah(remainingAmount)} diselesaikan sebelum pengiriman.`;
       } else if (paidAmount > 0) {
-        payDescEl.textContent = isEN
-          ? `Partial payment of ${window.DrizzleApp.formatRupiah(paidAmount)} received. Current stage: ${stageDisplayLabel}. Remaining balance: ${window.DrizzleApp.formatRupiah(remainingAmount)}.`
-          : `Pembayaran awal sebesar ${window.DrizzleApp.formatRupiah(paidAmount)} telah tercatat. Tahap saat ini: ${stageDisplayLabel}. Sisa tagihan: ${window.DrizzleApp.formatRupiah(remainingAmount)}.`;
+        payDescEl.textContent = `Pembayaran awal sebesar ${window.DrizzleApp.formatRupiah(paidAmount)} telah tercatat. Tahap saat ini: ${stageDisplayLabel}. Sisa tagihan: ${window.DrizzleApp.formatRupiah(remainingAmount)}.`;
       } else {
-        payDescEl.textContent = isEN
-          ? `Order is awaiting 50% DP confirmation (${window.DrizzleApp.formatRupiah(dpTarget)}). Design & production will begin right after Admin verifies your DP via WhatsApp.`
-          : `Pesanan berada pada tahap Menunggu Konfirmasi DP 50% (${window.DrizzleApp.formatRupiah(dpTarget)}). Pengerjaan desain & produksi dimulai setelah DP terverifikasi oleh Admin via WhatsApp.`;
+        payDescEl.textContent = `Pesanan berada pada tahap Menunggu Konfirmasi DP 50% (${window.DrizzleApp.formatRupiah(dpTarget)}). Pengerjaan desain & produksi dimulai setelah DP terverifikasi oleh Admin via WhatsApp.`;
       }
     }
 
@@ -513,12 +502,4 @@ document.addEventListener('DOMContentLoaded', () => {
       container.appendChild(item);
     });
   }
-
-  // Listen for language changes to re-render dynamically
-  window.addEventListener('drizzle:langChanged', () => {
-    renderSampleChips();
-    if (currentTrackQuery) {
-      window.lookupTracking(currentTrackQuery);
-    }
-  });
 });

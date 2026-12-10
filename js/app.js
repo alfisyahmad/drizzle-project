@@ -42,10 +42,10 @@ function purgeLegacyCaches() {
       }
     });
 
-    // 2. Pindai dan bersihkan key ber-prefix 'drizzle_' lainnya yang bukan versi aktif (pertahankan drizzle_lang)
+    // 2. Pindai dan bersihkan key ber-prefix 'drizzle_' lainnya yang bukan versi aktif
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
-      if (key && key.startsWith('drizzle_') && key !== DRIZZLE_SIM_DB_KEY && key !== 'drizzle_lang') {
+      if (key && key.startsWith('drizzle_') && key !== DRIZZLE_SIM_DB_KEY) {
         localStorage.removeItem(key);
         console.info(`[DrizzleOS] Cache usang '${key}' dihapus otomatis.`);
       }
@@ -614,8 +614,7 @@ if (typeof window !== 'undefined') {
           }
         });
         window.dispatchEvent(syncEvent);
-        const syncMsg = (window.DrizzleI18n ? window.DrizzleI18n.t('toast.sync') : 'Data disinkronkan secara real-time dari tab lain');
-        showToast(syncMsg, 'info');
+        showToast('Data disinkronkan secara real-time dari tab lain', 'info');
       } catch (err) {
         console.error('Error parsing synced storage:', err);
       }
@@ -646,10 +645,7 @@ function resetTransactionData() {
   db.purchaseOrders = [];
   db.financeLedger = [];
   db.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
-  const resetMsg = (window.DrizzleI18n && window.DrizzleI18n.getLang() === 'en')
-    ? 'Transaction data reset successfully. Starting from 0 orders.'
-    : 'Data transaksi berhasil direset. Mulai dari 0 pesanan.';
-  saveAndSyncDB(db, resetMsg, { skipRemote: true });
+  saveAndSyncDB(db, 'Data transaksi berhasil direset. Mulai dari 0 pesanan.', { skipRemote: true });
   if (typeof fetch === 'function') {
     fetch('/api/reset', {
       method: 'POST',
@@ -696,8 +692,7 @@ function backupDatabaseJSON() {
   a.download = `drizzle-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  const backupMsg = (window.DrizzleI18n ? window.DrizzleI18n.t('toast.backup') : 'Backup berhasil diunduh ✓');
-  if (window.DrizzleApp) showToast(backupMsg, 'success');
+  if (window.DrizzleApp) showToast('Backup berhasil diunduh ✓', 'success');
 }
 
 // ERP Module: Kanban Multi-Tahap Stages Configuration
@@ -714,10 +709,6 @@ const KANBAN_STAGES_CONFIG = [
 ];
 
 function getStageLabel(stageKey) {
-  if (window.DrizzleI18n) {
-    const tLabel = window.DrizzleI18n.t(`stage.${stageKey}.name`);
-    if (tLabel && tLabel !== `stage.${stageKey}.name`) return tLabel;
-  }
   const found = KANBAN_STAGES_CONFIG.find(s => s.key === stageKey);
   return found ? found.label : stageKey;
 }
