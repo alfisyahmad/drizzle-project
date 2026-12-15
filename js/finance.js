@@ -31,7 +31,11 @@
     sortBy: 'DATE_DESC',
     page: 1,
     pageSize: 10,
-    editingTxId: null
+    editingTxId: null,
+    chartMetric: 'INCOME_EXPENSE',
+    chartPeriod: 'ALL',
+    chartActiveIdx: null,
+    _lastChartPoints: []
   };
 
   function getPeriodLabel() {
@@ -924,8 +928,302 @@
     }, 500);
   }
 
+  // ==================== LINE CHART PERBANDINGAN BISNIS ====================
+  function formatShortAxisRp(val) {
+    const num = Math.round(Number(val) || 0);
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    if (abs >= 1000000) {
+      const jt = (abs / 1000000).toFixed(abs % 1000000 === 0 ? 0 : 1).replace('.', ',');
+      return `${sign}Rp ${jt}jt`;
+    }
+    if (abs >= 1000) {
+      return `${sign}Rp ${Math.round(abs / 1000)}rb`;
+    }
+    return `${sign}Rp ${abs}`;
+  }
+
+  function getChartConfig(metric) {
+    if (metric === 'NET_CASH') {
+      return {
+        primaryLabel: 'Kas Bersih (Masuk − Keluar)',
+        primaryColor: '#FF791D',
+        secondaryLabel: 'Total Pemasukan',
+        secondaryColor: '#665448',
+        getPrimary: (p) => p.netCash,
+        getSecondary: (p) => p.income
+      };
+    }
+    if (metric === 'ORDER_HPP') {
+      return {
+        primaryLabel: 'Nilai Order Masuk',
+        primaryColor: '#FF791D',
+        secondaryLabel: 'Estimasi HPP Produksi',
+        secondaryColor: '#996C4E',
+        getPrimary: (p) => p.orderValue,
+        getSecondary: (p) => p.hppTotal
+      };
+    }
+    return {
+      primaryLabel: 'Pemasukan (Kas Masuk)',
+      primaryColor: '#FF791D',
+      secondaryLabel: 'Pengeluaran & Refund',
+      secondaryColor: '#665448',
+      getPrimary: (p) => p.income,
+      getSecondary: (p) => p.expense
+    };
+  }
+
+  function updateChartControlButtons() {
+    ['INCOME_EXPENSE', 'NET_CASH', 'ORDER_HPP'].forEach((m) => {
+      const btn = document.getElementById(`biz-metric-${m}`);
+      if (!btn) return;
+      btn.className = m === state.chartMetric
+        ? 'px-2.5 py-1 rounded text-[11px] font-bold bg-brand text-white shadow-sm transition'
+        : 'px-2.5 py-1 rounded text-[11px] font-semibold text-muted hover:text-dark transition';
+    });
+
+    ['ALL', '7D', 'MONTH'].forEach((p) => {
+      const btn = document.getElementById(`biz-period-${p}`);
+      if (!btn) return;
+      btn.className = p === state.chartPeriod
+        ? 'px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-dark text-white transition'
+        : 'px-2.5 py-1 rounded text-[11px] font-mono font-semibold text-muted hover:text-dark transition';
+    });
+
+    const periodBadge = document.getElementById('biz-chart-period-badge');
+    if (periodBadge) {
+      const labels = { ALL: 'Periode: Semua', '7D': 'Periode: 7 Hari Terakhir', MONTH: 'Periode: Bulan Ini' };
+      periodBadge.textContent = labels[state.chartPeriod] || 'Periode: Semua';
+    }
+  }
+
+  function selectChartPoint(idx) {
+    const points = state._lastChartPoints || [];
+    if (!points.length || idx < 0 || idx >= points.length) return;
+    state.chartActiveIdx = idx;
+
+    const pt = points[idx];
+    const cfg = getChartConfig(state.chartMetric);
+    const valA = cfg.getPrimary(pt);
+    const valB = cfg.getSecondary(pt);
+    const diff = valA - valB;
+
+    const tipBar = document.getElementById('biz-chart-tooltip-bar');
+    if (tipBar) {
+      const diffLabel = state.chartMetric === 'ORDER_HPP' ? 'Est. Laba' : (state.chartMetric === 'NET_CASH' ? 'Beban Keluar' : 'Selisih');
+      const diffValue = state.chartMetric === 'NET_CASH' ? pt.expense : diff;
+      tipBar.innerHTML = `
+        <span class="font-bold text-dark">${esc(pt.fullLabel)}</span>
+        <span class="text-brand font-bold">${esc(cfg.primaryLabel)}: ${fmtRp(valA)}</span>
+        <span class="text-espresso font-semibold">${esc(cfg.secondaryLabel)}: ${fmtRp(valB)}</span>
+        <span class="text-muted">${diffLabel}: <strong class="${diffValue >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtRp(diffValue)}</strong> (${pt.txCount} trx &bull; ${pt.orderCount} order)</span>
+      `;
+    }
+
+    // Highlight active SVG guide & dots smoothly
+    const guide = document.getElementById('biz-chart-guide');
+    const dotA = document.getElementById(`biz-dot-a-${idx}`);
+    if (guide && dotA) {
+      const cx = dotA.getAttribute('cx');
+      guide.setAttribute('x1', cx);
+      guide.setAttribute('x2', cx);
+      guide.classList.remove('hidden');
+    }
+    points.forEach((_, i) => {
+      const a = document.getElementById(`biz-dot-a-${i}`);
+      const b = document.getElementById(`biz-dot-b-${i}`);
+      if (a) a.setAttribute('r', i === idx ? '6' : '4');
+      if (b) b.setAttribute('r', i === idx ? '5.5' : '3.5');
+    });
+  }
+
+  function setChartMetric(metric) {
+    state.chartMetric = metric;
+    renderBusinessLineChart();
+  }
+
+  function setChartPeriod(period) {
+    state.chartPeriod = period;
+    state.chartActiveIdx = null;
+    renderBusinessLineChart();
+  }
+
+  function renderBusinessLineChart(providedDb = null) {
+    const container = document.getElementById('biz-line-chart-container');
+    const legendEl = document.getElementById('biz-chart-legend');
+    const tipBar = document.getElementById('biz-chart-tooltip-bar');
+    if (!container || !window.DrizzleApp || !window.DrizzleApp.getBusinessComparisonSeries) return;
+
+    updateChartControlButtons();
+
+    const db = providedDb || window.DrizzleApp.getDB();
+    const series = window.DrizzleApp.getBusinessComparisonSeries({ period: state.chartPeriod }, db);
+    const points = series.points || [];
+    const cfg = getChartConfig(state.chartMetric);
+    const sum = series.summary || {};
+    state._lastChartPoints = points;
+
+    if (legendEl) {
+      const totalPrimary = state.chartMetric === 'NET_CASH'
+        ? sum.netCash
+        : (state.chartMetric === 'ORDER_HPP' ? sum.totalOrderBill : sum.totalIncome);
+      const totalSecondary = state.chartMetric === 'NET_CASH'
+        ? sum.totalIncome
+        : (state.chartMetric === 'ORDER_HPP' ? sum.totalHpp : sum.totalExpense);
+
+      legendEl.innerHTML = `
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-0.5 inline-block rounded" style="background:${cfg.primaryColor}"></span>
+          <span class="w-2 h-2 rounded-full inline-block" style="background:${cfg.primaryColor}"></span>
+          <span class="text-dark font-semibold">${esc(cfg.primaryLabel)}:</span>
+          <strong class="text-brand">${fmtRp(totalPrimary || 0)}</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-0.5 inline-block border-t-2 border-dashed" style="border-color:${cfg.secondaryColor}"></span>
+          <span class="w-2 h-2 rounded-full inline-block" style="background:${cfg.secondaryColor}"></span>
+          <span class="text-dark font-semibold">${esc(cfg.secondaryLabel)}:</span>
+          <strong class="text-espresso">${fmtRp(totalSecondary || 0)}</strong>
+        </div>
+      `;
+    }
+
+    if (points.length === 0) {
+      if (tipBar) {
+        tipBar.innerHTML = '<span class="text-muted">Belum ada aktivitas transaksi atau pesanan pada periode ini.</span>';
+      }
+      container.innerHTML = `
+        <div class="bg-canvas/80 border border-dashed border-borderCard rounded-xl p-6 text-center space-y-2.5">
+          <div class="text-xs font-semibold text-dark">Belum ada data transaksi atau pesanan untuk ditampilkan di grafik.</div>
+          <p class="text-[11px] text-muted max-w-md mx-auto">Buat pesanan baru atau catat transaksi keuangan di menu Catatan Keuangan &amp; HPP untuk melihat tren perbandingan bisnis secara otomatis.</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button type="button" onclick="switchTab('finance'); window.DrizzleFinance.openTxModal()" class="px-3 py-1.5 rounded-lg bg-brand hover:bg-brandDark text-white text-xs font-bold transition">+ Catat Transaksi</button>
+            <a href="order.html" class="px-3 py-1.5 rounded-lg bg-card border border-borderCard hover:border-dark text-dark text-xs font-semibold transition">Buat Pesanan Baru</a>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const W = 760;
+    const H = 225;
+    const padL = 68;
+    const padR = 24;
+    const padT = 18;
+    const padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const valsA = points.map(cfg.getPrimary);
+    const valsB = points.map(cfg.getSecondary);
+    const allVals = valsA.concat(valsB).concat([0]);
+    let minVal = Math.min(...allVals);
+    let maxVal = Math.max(...allVals);
+    if (minVal === maxVal) {
+      maxVal = minVal + 100000;
+    }
+    const range = maxVal - minVal;
+    maxVal = maxVal + Math.round(range * 0.08);
+    if (minVal < 0) minVal = minVal - Math.round(range * 0.08);
+
+    const getX = (idx) => {
+      if (points.length === 1) return padL + plotW / 2;
+      return padL + (idx / (points.length - 1)) * plotW;
+    };
+    const getY = (val) => padT + ((maxVal - val) / (maxVal - minVal)) * plotH;
+
+    const coordsA = points.map((p, i) => ({ x: getX(i), y: getY(cfg.getPrimary(p)) }));
+    const coordsB = points.map((p, i) => ({ x: getX(i), y: getY(cfg.getSecondary(p)) }));
+
+    const polyA = coordsA.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const polyB = coordsB.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const baseY = getY(Math.max(0, minVal));
+    const areaA = points.length > 1
+      ? `M ${coordsA[0].x.toFixed(1)},${baseY.toFixed(1)} ` +
+        coordsA.map(c => `L ${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') +
+        ` L ${coordsA[coordsA.length - 1].x.toFixed(1)},${baseY.toFixed(1)} Z`
+      : '';
+
+    // Horizontal Y gridlines (4 ticks)
+    const gridTicks = 4;
+    let gridSvg = '';
+    for (let t = 0; t <= gridTicks; t++) {
+      const val = minVal + ((maxVal - minVal) * (t / gridTicks));
+      const y = getY(val);
+      gridSvg += `
+        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#DDD4C4" stroke-dasharray="3 3" stroke-width="1" />
+        <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#6E655E" font-size="10" font-family="JetBrains Mono, monospace">${esc(formatShortAxisRp(val))}</text>
+      `;
+    }
+
+    // Zero baseline highlight when negative values exist
+    let zeroLineSvg = '';
+    if (minVal < 0 && maxVal > 0) {
+      const y0 = getY(0);
+      zeroLineSvg = `<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="#665448" stroke-width="1.2" stroke-opacity="0.55" />`;
+    }
+
+    // X-axis labels (thin out if many dates)
+    const labelStep = points.length > 10 ? Math.ceil(points.length / 7) : 1;
+    let xLabelsSvg = '';
+    points.forEach((p, i) => {
+      if (i % labelStep !== 0 && i !== points.length - 1) return;
+      const x = getX(i);
+      xLabelsSvg += `<text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#6E655E" font-size="10" font-family="JetBrains Mono, monospace">${esc(p.shortLabel)}</text>`;
+    });
+
+    // Interactive points & hit targets
+    let pointsSvg = '';
+    points.forEach((p, i) => {
+      const cA = coordsA[i];
+      const cB = coordsB[i];
+      pointsSvg += `
+        <g class="cursor-pointer" onmouseenter="window.DrizzleFinance.selectChartPoint(${i})" onclick="window.DrizzleFinance.selectChartPoint(${i})">
+          <circle id="biz-dot-b-${i}" cx="${cB.x.toFixed(1)}" cy="${cB.y.toFixed(1)}" r="3.5" fill="#FAF8F4" stroke="${cfg.secondaryColor}" stroke-width="2" />
+          <circle id="biz-dot-a-${i}" cx="${cA.x.toFixed(1)}" cy="${cA.y.toFixed(1)}" r="4" fill="#FAF8F4" stroke="${cfg.primaryColor}" stroke-width="2.5" />
+          <rect x="${(cA.x - 16).toFixed(1)}" y="${padT}" width="32" height="${plotH}" fill="transparent" />
+        </g>
+      `;
+    });
+
+    const singleNote = points.length === 1
+      ? '<p class="text-[11px] text-muted text-center mt-1 font-mono">Baru tersedia 1 titik tanggal — tambah transaksi di tanggal berbeda untuk melihat kurva tren multi-hari.</p>'
+      : '';
+
+    container.innerHTML = `
+      <div class="bg-canvas/55 border border-borderCard rounded-xl p-2 sm:p-3">
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-48 sm:h-56 select-none" role="img" aria-label="Line chart perbandingan bisnis DrizzleOS">
+          <defs>
+            <linearGradient id="bizChartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${cfg.primaryColor}" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="${cfg.primaryColor}" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          ${gridSvg}
+          ${zeroLineSvg}
+          <line id="biz-chart-guide" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#996C4E" stroke-dasharray="3 3" stroke-width="1.2" class="hidden" />
+          ${areaA ? `<path d="${areaA}" fill="url(#bizChartAreaGrad)" />` : ''}
+          ${points.length > 1 ? `<polyline fill="none" stroke="${cfg.secondaryColor}" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" points="${polyB}" />` : ''}
+          ${points.length > 1 ? `<polyline fill="none" stroke="${cfg.primaryColor}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="${polyA}" />` : ''}
+          ${pointsSvg}
+          ${xLabelsSvg}
+        </svg>
+        ${singleNote}
+      </div>
+    `;
+
+    const defaultIdx = (state.chartActiveIdx !== null && state.chartActiveIdx < points.length)
+      ? state.chartActiveIdx
+      : points.length - 1;
+    selectChartPoint(defaultIdx);
+  }
+
   window.DrizzleFinance = {
     renderFinanceModule,
+    renderBusinessLineChart,
+    setChartMetric,
+    setChartPeriod,
+    selectChartPoint,
     switchFinanceSubTab,
     setPeriod,
     setFilter,

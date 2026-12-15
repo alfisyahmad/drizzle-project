@@ -218,6 +218,63 @@
 
     </div>
 
+    <!-- ==================== LINE CHART PERBANDINGAN BISNIS ==================== -->
+    <section id="business-comparison-chart-section" class="bg-card border border-espresso/35 rounded-xl p-4 sm:p-5 shadow-[3px_3px_0_0_rgba(102,84,72,0.12)] space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-borderCard">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-mono font-bold text-brand uppercase tracking-[0.16em]">Grafik Perbandingan Bisnis</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cream text-espresso border border-borderCard" id="biz-chart-period-badge">Periode: Semua</span>
+          </div>
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-dark mt-0.5">Tren Pemasukan, Pengeluaran &amp; Performa Proyek</h2>
+          <p class="text-xs text-muted mt-0.5">Tersinkronisasi langsung dengan 4 kartu KPI utama dan Catatan Keuangan &amp; HPP.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Pilihan Metrik -->
+          <div class="inline-flex flex-wrap items-center gap-1 bg-canvas border border-borderCard rounded-lg p-1" role="group" aria-label="Pilih Metrik Grafik">
+            <button type="button" id="biz-metric-INCOME_EXPENSE" onclick="window.DrizzleFinance && window.DrizzleFinance.setChartMetric('INCOME_EXPENSE')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-brand text-white shadow-sm transition">
+              Pemasukan vs Pengeluaran
+            </button>
+            <button type="button" id="biz-metric-NET_CASH" onclick="window.DrizzleFinance && window.DrizzleFinance.setChartMetric('NET_CASH')" class="px-2.5 py-1 rounded text-[11px] font-semibold text-muted hover:text-dark transition">
+              Kas Bersih
+            </button>
+            <button type="button" id="biz-metric-ORDER_HPP" onclick="window.DrizzleFinance && window.DrizzleFinance.setChartMetric('ORDER_HPP')" class="px-2.5 py-1 rounded text-[11px] font-semibold text-muted hover:text-dark transition">
+              Nilai Order vs HPP
+            </button>
+          </div>
+
+          <!-- Filter Periode Singkat -->
+          <div class="inline-flex items-center gap-1 bg-canvas border border-borderCard rounded-lg p-1" role="group" aria-label="Filter Periode Grafik">
+            <button type="button" id="biz-period-ALL" onclick="window.DrizzleFinance && window.DrizzleFinance.setChartPeriod('ALL')" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-dark text-white transition">
+              Semua
+            </button>
+            <button type="button" id="biz-period-7D" onclick="window.DrizzleFinance && window.DrizzleFinance.setChartPeriod('7D')" class="px-2.5 py-1 rounded text-[11px] font-mono font-semibold text-muted hover:text-dark transition">
+              7 Hari
+            </button>
+            <button type="button" id="biz-period-MONTH" onclick="window.DrizzleFinance && window.DrizzleFinance.setChartPeriod('MONTH')" class="px-2.5 py-1 rounded text-[11px] font-mono font-semibold text-muted hover:text-dark transition">
+              Bulan Ini
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Legend & Detail Titik Terpilih / Hover -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-4 font-mono text-[11px]" id="biz-chart-legend">
+          <!-- Rendered via JS -->
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard text-[11px] font-mono text-dark flex flex-wrap items-center gap-x-3 gap-y-1" id="biz-chart-tooltip-bar">
+          <span>Arahkan kursor atau klik titik grafik untuk melihat detail nilai.</span>
+        </div>
+      </div>
+
+      <!-- Responsive SVG Chart / Empty State -->
+      <div id="biz-line-chart-container" class="w-full">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
     <!-- 4 TABS NAVIGATION -->
     <div class="flex flex-wrap gap-2 border-b border-borderCard pb-0">
       <button id="tab-btn-kanban" onclick="switchTab('kanban')" class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-brand text-brand flex items-center gap-2">
@@ -1291,6 +1348,9 @@
     function renderAll() {
       const db = window.DrizzleApp.getDB();
       renderKPICards(db);
+      if (window.DrizzleFinance && window.DrizzleFinance.renderBusinessLineChart) {
+        window.DrizzleFinance.renderBusinessLineChart(db);
+      }
       if (activeTab === 'kanban') renderKanbanBoard();
       if (activeTab === 'crm') renderCRMTable();
       if (activeTab === 'scm') renderSCMTables();

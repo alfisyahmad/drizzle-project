@@ -2406,6 +2406,81 @@ function getFinanceReport(filters = {}, providedDb = null) {
   };
 }
 
+// Single Source of Truth untuk Line Chart Perbandingan Bisnis di Dashboard Admin
+function getBusinessComparisonSeries(filters = {}, providedDb = null) {
+  const db = providedDb || getDB();
+  const period = (filters && filters.period) || 'ALL';
+  const report = getFinanceReport({ period, orderId: 'ALL' }, db);
+
+  const dateMap = new Map();
+  const ensureBucket = (dateKey) => {
+    if (!dateMap.has(dateKey)) {
+      dateMap.set(dateKey, {
+        dateKey,
+        shortLabel: formatTanggalID(dateKey).replace(/\s+\d{4}$/, ''),
+        fullLabel: formatTanggalID(dateKey),
+        income: 0,
+        expense: 0,
+        netCash: 0,
+        orderValue: 0,
+        hppTotal: 0,
+        receivable: 0,
+        txCount: 0,
+        orderCount: 0
+      });
+    }
+    return dateMap.get(dateKey);
+  };
+
+  (report.periodTransactions || []).forEach((tx) => {
+    const key = extractDateKey(tx.txDate);
+    if (!key) return;
+    const bucket = ensureBucket(key);
+    const amt = toSafeRupiahInt(tx.amount);
+    bucket.txCount += 1;
+    if (tx.txType === 'INCOME') {
+      bucket.income += amt;
+    } else {
+      bucket.expense += amt;
+    }
+  });
+
+  (report.orderRows || []).forEach((ord) => {
+    if (ord.isClosed) return;
+    const key = extractDateKey(ord.createdAt);
+    if (!key) return;
+    const bucket = ensureBucket(key);
+    bucket.orderCount += 1;
+    bucket.orderValue += toSafeRupiahInt(ord.totalPrice);
+    bucket.hppTotal += toSafeRupiahInt(ord.hppTotal);
+    bucket.receivable += toSafeRupiahInt(ord.remaining);
+  });
+
+  const hasAnyData = dateMap.size > 0;
+  if (period === '7D' && hasAnyData) {
+    const today = getTodayDateStr();
+    const todayDate = new Date(`${today}T00:00:00`);
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(todayDate.getTime() - i * 86400000);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      ensureBucket(key);
+    }
+  }
+
+  const points = Array.from(dateMap.values())
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+    .map((pt) => ({
+      ...pt,
+      netCash: pt.income - pt.expense
+    }));
+
+  return {
+    period,
+    summary: report.summary,
+    points
+  };
+}
+
 // Global Export to Window
 window.DrizzleApp = {
   // Core DB & D1 Sync
@@ -2470,6 +2545,7 @@ window.DrizzleApp = {
   addFinanceCategory,
   deleteFinanceCategory,
   getFinanceReport,
+  getBusinessComparisonSeries,
   ensureFinanceConsistency,
   INITIAL_FINANCE_CATEGORIES,
   INITIAL_FINANCE_ACCOUNTS,
