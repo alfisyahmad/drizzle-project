@@ -49,8 +49,13 @@
     }
     @media print {
       body * { visibility: hidden; }
-      #spk-modal-content, #spk-modal-content * { visibility: visible; }
-      #spk-modal-content { position: fixed; inset: 0; padding: 24px; background: white; color: #111; z-index: 9999; }
+      body:not(.print-pl-mode) #spk-modal-content,
+      body:not(.print-pl-mode) #spk-modal-content * { visibility: visible; }
+      body:not(.print-pl-mode) #spk-modal-content { position: fixed; inset: 0; padding: 24px; background: white; color: #111; z-index: 9999; }
+      body.print-pl-mode #finance-pl-report,
+      body.print-pl-mode #finance-pl-report * { visibility: visible; }
+      body.print-pl-mode #finance-pl-report { position: fixed; inset: 0; padding: 24px; background: white; color: #111; z-index: 9999; border: none; box-shadow: none; }
+      body.print-pl-mode .no-print { display: none !important; }
     }
   </style>
 </head>
@@ -225,7 +230,7 @@
         <span>📦 Gudang &amp; MRP Material (SCM)</span>
       </button>
       <button id="tab-btn-finance" onclick="switchTab('finance')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-muted hover:text-dark flex items-center gap-2">
-        <span>💰 Buku Kas Finance &amp; HPP</span>
+        <span>💰 Catatan Keuangan &amp; HPP</span>
       </button>
     </div>
 
@@ -492,108 +497,406 @@
 
     </div>
 
-    <!-- ==================== TAB 4: BUKU KAS FINANCE & HPP ==================== -->
-    <div id="tab-finance" class="hidden space-y-6">
-      
-      <!-- Finance KPI Overview -->
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Kas Masuk (DP &amp; Lunas)</span>
-          <div class="text-lg font-bold font-mono text-emerald-600 mt-1" id="fin-total-income">Rp 0</div>
-        </div>
-        <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Pengeluaran Bahan (PO)</span>
-          <div class="text-lg font-bold font-mono text-rose-600 mt-1" id="fin-total-expense">Rp 0</div>
-        </div>
-        <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Piutang Klien (Belum Lunas/DP)</span>
-          <div class="text-lg font-bold font-mono text-amber-600 mt-1" id="fin-total-receivable">Rp 0</div>
-        </div>
-        <div class="bg-card border border-borderCard p-4 rounded-xl">
-          <span class="text-[11px] font-mono text-muted uppercase block">Estimasi Kas Bersih</span>
-          <div class="text-lg font-bold font-mono text-brand mt-1" id="fin-net-cash">Rp 0</div>
-        </div>
-      </div>
+    <!-- ==================== TAB 4: CATATAN KEUANGAN, BUKU KAS & LABA-RUGI ==================== -->
+    <div id="tab-finance" class="hidden space-y-5">
 
-      <!-- Order Payment & DP 50% Verification Table -->
-      <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-borderCard flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h3 class="font-bold text-sm text-dark font-mono uppercase">Verifikasi DP 50% &amp; Piutang Pesanan</h3>
-            <p class="text-xs text-muted mt-0.5">Verifikasi pembayaran DP 50% akan memindahkan order dari MENUNGGU_DP ke tahap produksi &amp; mencatat Kas Masuk otomatis.</p>
+      <!-- Global Filter Bar & Primary CTA -->
+      <div class="bg-card border border-borderCard rounded-xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div>
+              <label for="fin-filter-period" class="text-[10px] font-mono uppercase text-muted block mb-1">Periode Waktu</label>
+              <select id="fin-filter-period" onchange="window.DrizzleFinance.setPeriod(this.value)" class="bg-canvas border border-borderCard rounded-lg px-3 py-1.5 text-xs text-dark font-medium focus:outline-none focus:border-brand">
+                <option value="ALL">Semua Periode</option>
+                <option value="TODAY">Hari Ini</option>
+                <option value="7D">7 Hari Terakhir</option>
+                <option value="MONTH">Bulan Ini</option>
+                <option value="CUSTOM">Rentang Tanggal</option>
+              </select>
+            </div>
+
+            <div id="fin-custom-dates" class="hidden flex items-end gap-2">
+              <div>
+                <label for="fin-date-from" class="text-[10px] font-mono uppercase text-muted block mb-1">Dari</label>
+                <input type="date" id="fin-date-from" onchange="window.DrizzleFinance.setFilter('dateFrom', this.value)" class="bg-canvas border border-borderCard rounded-lg px-2.5 py-1.5 text-xs text-dark focus:outline-none focus:border-brand">
+              </div>
+              <div>
+                <label for="fin-date-to" class="text-[10px] font-mono uppercase text-muted block mb-1">Sampai</label>
+                <input type="date" id="fin-date-to" onchange="window.DrizzleFinance.setFilter('dateTo', this.value)" class="bg-canvas border border-borderCard rounded-lg px-2.5 py-1.5 text-xs text-dark focus:outline-none focus:border-brand">
+              </div>
+            </div>
+
+            <div>
+              <label for="fin-filter-order" class="text-[10px] font-mono uppercase text-muted block mb-1">Filter Kode Pesanan</label>
+              <select id="fin-filter-order" onchange="window.DrizzleFinance.setFilter('orderId', this.value)" class="bg-canvas border border-borderCard rounded-lg px-3 py-1.5 text-xs text-dark font-mono focus:outline-none focus:border-brand">
+                <option value="ALL">Semua Pesanan (Umum + Order)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.DrizzleFinance.resetFilters()" class="px-3 py-2 bg-canvas border border-borderCard hover:border-dark rounded-lg text-xs font-semibold text-dark transition">
+              ↻ Reset Filter
+            </button>
+            <button type="button" onclick="window.DrizzleFinance.openTxModal()" class="px-4 py-2 bg-brand hover:bg-brandDark text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>+ Catat Transaksi</span>
+            </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
-              <tr>
-                <th class="px-4 py-3">Kode Order</th>
-                <th class="px-4 py-3">Klien &amp; Layanan</th>
-                <th class="px-4 py-3">Total Tagihan</th>
-                <th class="px-4 py-3">Target DP 50%</th>
-                <th class="px-4 py-3">Terbayar / Sisa</th>
-                <th class="px-4 py-3">Status Pembayaran</th>
-                <th class="px-4 py-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="payment-orders-table-body" class="divide-y divide-borderCard">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
+        <!-- Sub-Tab Navigation -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-borderCard">
+          <button type="button" id="fin-subbtn-overview" onclick="window.DrizzleFinance.switchFinanceSubTab('overview')" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-brand text-white shadow-sm transition whitespace-nowrap">
+            📊 Ringkasan
+          </button>
+          <button type="button" id="fin-subbtn-transactions" onclick="window.DrizzleFinance.switchFinanceSubTab('transactions')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition whitespace-nowrap">
+            📒 Transaksi Kas
+          </button>
+          <button type="button" id="fin-subbtn-accounts" onclick="window.DrizzleFinance.switchFinanceSubTab('accounts')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition whitespace-nowrap">
+            🏦 Kas, Piutang &amp; HPP
+          </button>
+          <button type="button" id="fin-subbtn-categories" onclick="window.DrizzleFinance.switchFinanceSubTab('categories')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition whitespace-nowrap">
+            🏷️ Kategori &amp; Pos Biaya
+          </button>
+          <button type="button" id="fin-subbtn-report" onclick="window.DrizzleFinance.switchFinanceSubTab('report')" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition whitespace-nowrap">
+            📑 Laporan Laba-Rugi
+          </button>
         </div>
       </div>
 
-      <!-- Ledger Transactions Table -->
-      <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-borderCard">
-          <h3 class="font-bold text-sm text-dark font-mono uppercase">Buku Kas & Jurnal Transaksi (Finance Ledger)</h3>
-          <p class="text-xs text-muted mt-0.5">Catatan seluruh arus kas masuk dari termin pembayaran klien serta pengeluaran modal vendor.</p>
+      <!-- SUB-TAB 1: RINGKASAN -->
+      <div id="fin-panel-overview" class="space-y-5">
+        <!-- 5 Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div class="bg-card border border-borderCard p-4 rounded-xl shadow-sm">
+            <span class="text-[11px] font-mono text-muted uppercase block">Total Pemasukan</span>
+            <div class="text-lg font-bold font-mono text-emerald-600 mt-1 tabular-nums" id="fin-total-income">Rp 0</div>
+            <span class="text-[10px] text-muted block mt-0.5">DP 50%, Pelunasan &amp; Lain</span>
+          </div>
+          <div class="bg-card border border-borderCard p-4 rounded-xl shadow-sm">
+            <span class="text-[11px] font-mono text-muted uppercase block">Total Pengeluaran</span>
+            <div class="text-lg font-bold font-mono text-rose-600 mt-1 tabular-nums" id="fin-total-expense">Rp 0</div>
+            <span class="text-[10px] text-muted block mt-0.5">Bahan, Kemasan 1:1, PO &amp; Refund</span>
+          </div>
+          <div class="bg-card border border-borderCard p-4 rounded-xl shadow-sm">
+            <span class="text-[11px] font-mono text-muted uppercase block">Laba Kotor / Kas Bersih</span>
+            <div class="text-lg font-bold font-mono text-emerald-700 mt-1 tabular-nums" id="fin-net-cash">Rp 0</div>
+            <span class="text-[10px] text-muted block mt-0.5">Pemasukan &minus; Pengeluaran</span>
+          </div>
+          <div class="bg-card border border-borderCard p-4 rounded-xl shadow-sm">
+            <span class="text-[11px] font-mono text-muted uppercase block">Sisa Piutang Klien</span>
+            <div class="text-lg font-bold font-mono text-amber-600 mt-1 tabular-nums" id="fin-total-receivable">Rp 0</div>
+            <span class="text-[10px] text-muted block mt-0.5">Total Tagihan &minus; Kas Masuk</span>
+          </div>
+          <div class="bg-card border border-borderCard p-4 rounded-xl shadow-sm">
+            <span class="text-[11px] font-mono text-muted uppercase block">Margin Laba (%)</span>
+            <div class="text-lg font-bold font-mono text-brand mt-1 tabular-nums" id="fin-profit-margin">0%</div>
+            <span class="text-[10px] text-muted block mt-0.5" id="fin-margin-sub">Margin HPP Proyek: 0%</span>
+          </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
-              <tr>
-                <th class="px-4 py-3">ID Transaksi</th>
-                <th class="px-4 py-3">Tanggal</th>
-                <th class="px-4 py-3">Jenis Aliran</th>
-                <th class="px-4 py-3">Ref Order / PO</th>
-                <th class="px-4 py-3">Keterangan Transaksi</th>
-                <th class="px-4 py-3 text-right">Nominal Transaksi</th>
-              </tr>
-            </thead>
-            <tbody id="ledger-table-body" class="divide-y divide-borderCard">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
+        <!-- Visual Comparison & Category Composition -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-borderCard">
+              <h3 class="font-bold text-sm text-dark font-mono uppercase">Pemasukan vs Pengeluaran</h3>
+              <span class="text-[10px] font-mono text-muted uppercase">Arus Kas Periode</span>
+            </div>
+            <div id="fin-income-vs-expense-box"></div>
+          </div>
+
+          <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-borderCard">
+              <h3 class="font-bold text-sm text-dark font-mono uppercase">Komposisi Pengeluaran</h3>
+              <span class="text-[10px] font-mono text-muted uppercase">Per Pos Biaya</span>
+            </div>
+            <div id="fin-expense-composition-box" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Daftar Transaksi Terbaru -->
+        <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-borderCard flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-dark font-mono uppercase">Catatan Transaksi Terbaru</h3>
+              <p class="text-xs text-muted mt-0.5">Ringkasan 6 transaksi terakhir. Klik kode order untuk membuka detail pesanan dan keuangannya.</p>
+            </div>
+            <button type="button" onclick="window.DrizzleFinance.switchFinanceSubTab('transactions')" class="text-xs font-mono font-bold text-brand hover:underline self-start sm:self-center">
+              Lihat Semua &amp; Kelola &rarr;
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
+                <tr>
+                  <th class="px-4 py-2.5">Tanggal</th>
+                  <th class="px-4 py-2.5">Tipe</th>
+                  <th class="px-4 py-2.5">Kategori</th>
+                  <th class="px-4 py-2.5">Ref Order / PO</th>
+                  <th class="px-4 py-2.5">Keterangan</th>
+                  <th class="px-4 py-2.5 text-right">Nominal</th>
+                </tr>
+              </thead>
+              <tbody id="fin-recent-ledger-body" class="divide-y divide-borderCard"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <!-- Orders HPP & Profit Analysis -->
-      <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-borderCard">
-          <h3 class="font-bold text-sm text-dark font-mono uppercase">Analisis Margin Laba & HPP per Proyek</h3>
-          <p class="text-xs text-muted mt-0.5">Perbandingan nilai penjualan kotor terhadap Harga Pokok Produksi (HPP) bahan, makloon, dan kemasan.</p>
+      <!-- SUB-TAB 2: TRANSAKSI KAS (CRUD + FILTER + PAGINASI) -->
+      <div id="fin-panel-transactions" class="hidden space-y-4">
+        <div class="bg-card border border-borderCard rounded-xl p-4 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <input type="text" id="fin-tx-search" oninput="window.DrizzleFinance.setFilter('search', this.value)" placeholder="Cari ID, kode order, keterangan..." class="bg-canvas border border-borderCard rounded-lg px-3 py-1.5 text-xs text-dark focus:outline-none focus:border-brand">
+            <select id="fin-tx-filter-type" onchange="window.DrizzleFinance.setFilter('txType', this.value)" class="bg-canvas border border-borderCard rounded-lg px-3 py-1.5 text-xs text-dark focus:outline-none focus:border-brand">
+              <option value="ALL">Semua Tipe Transaksi</option>
+              <option value="INCOME">Kas Masuk (Pemasukan)</option>
+              <option value="EXPENSE">Kas Keluar (Pengeluaran)</option>
+              <option value="REFUND">Refund Pembatalan / Retur</option>
+            </select>
+            <select id="fin-tx-filter-category" onchange="window.DrizzleFinance.setFilter('categoryId', this.value)" class="bg-canvas border border-borderCard rounded-lg px-3 py-1.5 text-xs text-dark focus:outline-none focus:border-brand">
+              <option value="ALL">Semua Kategori</option>
+            </select>
+            <select id="fin-tx-filter-account" onchange="window.DrizzleFinance.setFilter('account', this.value)" class="bg-canvas border border-borderCard rounded-lg px-3 py-1.5 text-xs text-dark focus:outline-none focus:border-brand">
+              <option value="ALL">Semua Akun / Kas</option>
+            </select>
+            <select id="fin-tx-sort" onchange="window.DrizzleFinance.setFilter('sortBy', this.value)" class="bg-canvas border border-borderCard rounded-lg px-3 py-1.5 text-xs text-dark focus:outline-none focus:border-brand">
+              <option value="DATE_DESC">Urutkan: Terbaru</option>
+              <option value="DATE_ASC">Urutkan: Terlama</option>
+              <option value="AMOUNT_DESC">Nominal: Terbesar</option>
+              <option value="AMOUNT_ASC">Nominal: Terkecil</option>
+            </select>
+          </div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
-              <tr>
-                <th class="px-4 py-3">Kode Order</th>
-                <th class="px-4 py-3">Klien & Item</th>
-                <th class="px-4 py-3 text-center">Qty</th>
-                <th class="px-4 py-3">Nilai Jual</th>
-                <th class="px-4 py-3">HPP Produksi</th>
-                <th class="px-4 py-3">Estimasi Laba Kotor</th>
-                <th class="px-4 py-3 text-center">Margin %</th>
-              </tr>
-            </thead>
-            <tbody id="hpp-table-body" class="divide-y divide-borderCard">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
+        <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-borderCard flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-dark font-mono uppercase">Buku Kas &amp; Jurnal Transaksi (Finance Ledger)</h3>
+              <p class="text-xs text-muted mt-0.5">Kelola seluruh catatan pemasukan, pengeluaran bahan/kemasan/operasional, serta refund.</p>
+            </div>
+            <button type="button" onclick="window.DrizzleFinance.exportTransactionsCSV()" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark text-xs font-semibold text-dark transition self-start sm:self-center">
+              ⬇ Ekspor CSV
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
+                <tr>
+                  <th class="px-3.5 py-3">ID</th>
+                  <th class="px-3.5 py-3">Tanggal</th>
+                  <th class="px-3.5 py-3">Tipe</th>
+                  <th class="px-3.5 py-3">Kategori</th>
+                  <th class="px-3.5 py-3">Akun / Kas</th>
+                  <th class="px-3.5 py-3">Ref Order / PO</th>
+                  <th class="px-3.5 py-3">Keterangan</th>
+                  <th class="px-3.5 py-3 text-right">Nominal</th>
+                  <th class="px-3.5 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-table-body" class="divide-y divide-borderCard"></tbody>
+            </table>
+          </div>
+
+          <div class="p-3.5 border-t border-borderCard bg-canvas/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <span class="text-muted font-mono" id="fin-tx-pagination-info">0 transaksi ditemukan</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="fin-tx-prev-btn" onclick="window.DrizzleFinance.changePage(-1)" class="px-3 py-1 rounded bg-card border border-borderCard hover:border-brand disabled:opacity-40 font-mono text-xs">&larr; Sebelumnya</button>
+              <span class="font-mono font-bold text-dark" id="fin-tx-page-label">Hal 1 / 1</span>
+              <button type="button" id="fin-tx-next-btn" onclick="window.DrizzleFinance.changePage(1)" class="px-3 py-1 rounded bg-card border border-borderCard hover:border-brand disabled:opacity-40 font-mono text-xs">Berikutnya &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 3: KAS, PIUTANG KLIEN & HPP PROYEK -->
+      <div id="fin-panel-accounts" class="hidden space-y-5">
+        <!-- Rekap Akun Kas / Bank / E-Wallet -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-dark font-mono uppercase">Pemantauan Kas &amp; Saldo per Akun</h3>
+            <span class="text-[11px] font-mono text-muted">Berdasarkan periode &amp; filter aktif</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" id="fin-accounts-grid"></div>
+        </div>
+
+        <!-- Order Payment & DP 50% Verification Table -->
+        <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-borderCard flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-dark font-mono uppercase">Verifikasi DP 50% &amp; Piutang Pesanan</h3>
+              <p class="text-xs text-muted mt-0.5">Pesanan yang belum verifikasi DP 50% atau masih memiliki sisa piutang ditandai jelas. Klik kode order untuk detail lengkap.</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
+                <tr>
+                  <th class="px-4 py-3">Kode Order</th>
+                  <th class="px-4 py-3">Klien &amp; Layanan</th>
+                  <th class="px-4 py-3">Total Tagihan</th>
+                  <th class="px-4 py-3">Target DP 50%</th>
+                  <th class="px-4 py-3">Terbayar / Sisa</th>
+                  <th class="px-4 py-3">Status Pembayaran</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="payment-orders-table-body" class="divide-y divide-borderCard"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Orders HPP & Profit Analysis -->
+        <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-borderCard">
+            <h3 class="font-bold text-sm text-dark font-mono uppercase">Analisis Margin Laba &amp; HPP per Proyek</h3>
+            <p class="text-xs text-muted mt-0.5">Perbandingan nilai penjualan kotor terhadap Harga Pokok Produksi (HPP) awal, PO bahan baku, kemasan 1:1, dan biaya tambahan proyek.</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
+                <tr>
+                  <th class="px-4 py-3">Kode Order</th>
+                  <th class="px-4 py-3">Klien &amp; Item</th>
+                  <th class="px-4 py-3 text-center">Qty</th>
+                  <th class="px-4 py-3">Nilai Jual</th>
+                  <th class="px-4 py-3">HPP Produksi</th>
+                  <th class="px-4 py-3">Estimasi Laba Kotor</th>
+                  <th class="px-4 py-3 text-center">Margin %</th>
+                </tr>
+              </thead>
+              <tbody id="hpp-table-body" class="divide-y divide-borderCard"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 4: KATEGORI & POS BIAYA -->
+      <div id="fin-panel-categories" class="hidden space-y-5">
+        <div class="bg-card border border-borderCard rounded-xl p-5 shadow-sm space-y-3">
+          <h3 class="font-bold text-sm text-dark font-mono uppercase">Tambah Kategori Pemasukan / Pos Biaya</h3>
+          <form onsubmit="window.DrizzleFinance.submitCategoryForm(event)" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs">
+            <div class="flex-1">
+              <label for="fin-cat-name-input" class="block font-semibold text-dark mb-1">Nama Kategori Baru *</label>
+              <input type="text" id="fin-cat-name-input" placeholder="Misal: Biaya Listrik &amp; Sewa Studio / Endorsement" class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+            </div>
+            <div class="sm:w-48">
+              <label for="fin-cat-type-input" class="block font-semibold text-dark mb-1">Tipe Aliran *</label>
+              <select id="fin-cat-type-input" class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+                <option value="EXPENSE">Pengeluaran (Beban)</option>
+                <option value="INCOME">Pemasukan</option>
+              </select>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-brand hover:bg-brandDark text-white font-bold rounded-lg text-xs transition whitespace-nowrap">
+              + Tambah Kategori
+            </button>
+          </form>
+          <p id="fin-cat-error" class="hidden text-xs text-rose-600 font-semibold"></p>
+        </div>
+
+        <div class="bg-card border border-borderCard rounded-xl shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-borderCard">
+            <h3 class="font-bold text-sm text-dark font-mono uppercase">Daftar Kategori &amp; Rekap Pos Biaya</h3>
+            <p class="text-xs text-muted mt-0.5">Rekap nominal berdasarkan filter periode &amp; pesanan aktif.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-canvas text-muted font-mono uppercase text-[11px] border-b border-borderCard">
+                <tr>
+                  <th class="px-4 py-3">Nama Kategori</th>
+                  <th class="px-4 py-3">Tipe</th>
+                  <th class="px-4 py-3 text-center">Jumlah Transaksi</th>
+                  <th class="px-4 py-3 text-right">Total Nominal</th>
+                  <th class="px-4 py-3 text-right">Status / Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="fin-categories-body" class="divide-y divide-borderCard"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 5: LAPORAN KEUANGAN SIMPEL (LABA-RUGI RINGKAS) -->
+      <div id="fin-panel-report" class="hidden space-y-4">
+        <div id="finance-pl-report" class="bg-card border border-borderCard rounded-xl p-6 shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-borderCard">
+            <div>
+              <span class="text-[10px] font-mono font-bold text-brand uppercase tracking-wider block">DrizzleOS Finance Report</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-dark mt-0.5">Laporan Laba-Rugi Ringkas (Profit &amp; Loss)</h3>
+              <p class="text-xs font-mono text-muted mt-1" id="fin-pl-period-label">Periode: Semua Periode</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <button type="button" onclick="window.DrizzleFinance.copyPLSummary()" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark text-xs font-semibold text-dark transition">
+                📋 Salin Ringkasan
+              </button>
+              <button type="button" onclick="window.DrizzleFinance.exportTransactionsCSV()" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark text-xs font-semibold text-dark transition">
+                ⬇ Ekspor CSV
+              </button>
+              <button type="button" onclick="window.DrizzleFinance.printPLReport()" class="px-3.5 py-1.5 rounded-lg bg-brand hover:bg-brandDark text-white text-xs font-bold transition">
+                🖨️ Cetak Laporan
+              </button>
+            </div>
+          </div>
+
+          <!-- A & B: Pemasukan dan Pengeluaran -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+            <div class="bg-canvas/70 border border-borderCard rounded-xl p-4 space-y-2.5">
+              <h4 class="font-mono font-bold text-emerald-800 uppercase border-b border-borderCard pb-2">A. Pemasukan (Kas Masuk)</h4>
+              <div class="flex justify-between"><span>DP 50% Diterima</span><strong class="font-mono" id="pl-inc-dp">Rp 0</strong></div>
+              <div class="flex justify-between"><span>Pelunasan Diterima</span><strong class="font-mono" id="pl-inc-full">Rp 0</strong></div>
+              <div class="flex justify-between"><span>Pemasukan Lain</span><strong class="font-mono" id="pl-inc-other">Rp 0</strong></div>
+              <div class="flex justify-between pt-2 border-t border-borderCard text-sm font-bold text-emerald-700">
+                <span>Total Pemasukan</span>
+                <span class="font-mono" id="pl-inc-total">Rp 0</span>
+              </div>
+            </div>
+
+            <div class="bg-canvas/70 border border-borderCard rounded-xl p-4 space-y-2.5">
+              <h4 class="font-mono font-bold text-rose-800 uppercase border-b border-borderCard pb-2">B. Pengeluaran (Beban &amp; PO)</h4>
+              <div class="flex justify-between"><span>Kain &amp; Bahan Baku</span><strong class="font-mono" id="pl-exp-fabric">Rp 0</strong></div>
+              <div class="flex justify-between"><span>Kemasan 1:1 (Polymailer &amp; Thank You Card)</span><strong class="font-mono" id="pl-exp-pack">Rp 0</strong></div>
+              <div class="flex justify-between"><span>Makloon / Sablon &amp; Bordir</span><strong class="font-mono" id="pl-exp-makloon">Rp 0</strong></div>
+              <div class="flex justify-between"><span>Ongkir &amp; Pengiriman</span><strong class="font-mono" id="pl-exp-ship">Rp 0</strong></div>
+              <div class="flex justify-between"><span>Purchase Order / Operasional</span><strong class="font-mono" id="pl-exp-op">Rp 0</strong></div>
+              <div class="flex justify-between"><span>Refund Pembatalan / Retur</span><strong class="font-mono text-amber-700" id="pl-exp-refund">Rp 0</strong></div>
+              <div class="flex justify-between pt-2 border-t border-borderCard text-sm font-bold text-rose-700">
+                <span>Total Pengeluaran</span>
+                <span class="font-mono" id="pl-exp-total">Rp 0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- C: Ringkasan Laba & Piutang -->
+          <div class="bg-cream/60 border border-brand/30 rounded-xl p-4 space-y-2.5 text-xs">
+            <h4 class="font-mono font-bold text-dark uppercase border-b border-brand/20 pb-2">C. Ringkasan Laba &amp; Piutang</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+              <div class="bg-card p-3 rounded-lg border border-borderCard">
+                <span class="text-[10px] font-mono text-muted uppercase block">Laba Kotor / Kas Bersih</span>
+                <strong class="font-mono text-base text-dark block mt-0.5" id="pl-net-cash">Rp 0</strong>
+              </div>
+              <div class="bg-card p-3 rounded-lg border border-borderCard">
+                <span class="text-[10px] font-mono text-muted uppercase block">Total Tagihan Pesanan Aktif</span>
+                <strong class="font-mono text-base text-dark block mt-0.5" id="pl-total-bill">Rp 0</strong>
+              </div>
+              <div class="bg-card p-3 rounded-lg border border-borderCard">
+                <span class="text-[10px] font-mono text-muted uppercase block">Sisa Piutang Klien</span>
+                <strong class="font-mono text-base text-amber-700 block mt-0.5" id="pl-receivable">Rp 0</strong>
+              </div>
+              <div class="bg-card p-3 rounded-lg border border-borderCard">
+                <span class="text-[10px] font-mono text-muted uppercase block">Margin Laba (%)</span>
+                <strong class="font-mono text-sm text-brand block mt-1" id="pl-margin-pct">0% (Kas) / 0% (HPP)</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- D: Catatan Operasional -->
+          <div class="bg-canvas border border-borderCard rounded-xl p-4 space-y-2">
+            <h4 class="font-mono font-bold text-dark uppercase text-xs">D. Catatan Singkat Operasional</h4>
+            <div id="pl-operational-notes"></div>
+          </div>
         </div>
       </div>
 
@@ -796,6 +1099,16 @@
         </div>
 
         <div>
+          <label class="block text-xs font-semibold text-dark mb-1">Akun / Sumber Dana *</label>
+          <select id="payment-account-input" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+            <option value="Transfer Bank BCA">Transfer Bank BCA</option>
+            <option value="Transfer Bank Mandiri">Transfer Bank Mandiri</option>
+            <option value="Kas Tunai Studio">Kas Tunai Studio</option>
+            <option value="E-Wallet / QRIS">E-Wallet / QRIS</option>
+          </select>
+        </div>
+
+        <div>
           <label class="block text-xs font-semibold text-dark mb-1">Catatan Pembayaran (Opsional)</label>
           <input type="text" id="payment-note-input" placeholder="Misal: Transfer BCA DP 50% / Pelunasan" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
         </div>
@@ -814,6 +1127,91 @@
           Batal
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH / UBAH CATATAN KEUANGAN ==================== -->
+  <div id="finance-tx-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-borderCard rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-borderCard">
+        <div>
+          <span class="text-[10px] font-mono text-brand font-bold uppercase tracking-wider block">Catatan Keuangan DrizzleOS</span>
+          <h3 class="font-bold text-base text-dark" id="fin-tx-modal-title">Tambah Catatan Keuangan Baru</h3>
+        </div>
+        <button type="button" onclick="window.DrizzleFinance.closeTxModal()" class="text-muted hover:text-dark text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="fin-tx-form" onsubmit="window.DrizzleFinance.submitTxForm(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fin-tx-type" class="block font-semibold text-dark mb-1">Tipe Transaksi *</label>
+            <select id="fin-tx-type" onchange="window.DrizzleFinance.syncTxModalCategories()" class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs text-dark font-semibold focus:outline-none focus:border-brand">
+              <option value="EXPENSE">Pengeluaran (Kas Keluar)</option>
+              <option value="INCOME">Pemasukan (Kas Masuk)</option>
+              <option value="REFUND">Refund Pembatalan / Retur</option>
+            </select>
+          </div>
+          <div>
+            <label for="fin-tx-date" class="block font-semibold text-dark mb-1">Tanggal Transaksi *</label>
+            <input type="date" id="fin-tx-date" required class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs text-dark font-mono focus:outline-none focus:border-brand">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fin-tx-amount" class="block font-semibold text-dark mb-1">Nominal (Rp) *</label>
+            <input type="number" id="fin-tx-amount" min="1" step="1" required oninput="window.DrizzleFinance.updateTxAmountPreview()" placeholder="Contoh: 250000" class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-sm font-mono font-bold text-dark focus:outline-none focus:border-brand">
+            <span class="text-[10px] font-mono text-brand font-bold block mt-0.5" id="fin-tx-amount-preview">Rp 0</span>
+          </div>
+          <div>
+            <label for="fin-tx-account" class="block font-semibold text-dark mb-1">Akun / Sumber Dana *</label>
+            <select id="fin-tx-account" class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs text-dark focus:outline-none focus:border-brand"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fin-tx-category" class="block font-semibold text-dark mb-1">Kategori / Pos Biaya *</label>
+            <select id="fin-tx-category" required class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs text-dark focus:outline-none focus:border-brand"></select>
+          </div>
+          <div>
+            <label for="fin-tx-order" class="block font-semibold text-dark mb-1">Referensi Kode Order</label>
+            <select id="fin-tx-order" class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs font-mono text-dark focus:outline-none focus:border-brand">
+              <option value="">Umum / Non-Order</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="fin-tx-desc" class="block font-semibold text-dark mb-1">Deskripsi / Catatan Singkat *</label>
+          <input type="text" id="fin-tx-desc" required placeholder="Misal: Pembelian Polymailer 200 pcs / Ongkos sablon DTF" class="w-full bg-canvas border border-borderCard rounded-lg px-3 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+        </div>
+
+        <p id="fin-tx-error" class="hidden text-xs text-rose-600 font-semibold bg-rose-50 border border-rose-200 rounded-lg p-2.5"></p>
+
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-brand hover:bg-brandDark text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
+            ✓ Simpan Catatan Keuangan
+          </button>
+          <button type="button" onclick="window.DrizzleFinance.closeTxModal()" class="px-4 bg-canvas border border-borderCard rounded-xl text-xs text-dark hover:border-brand transition">
+            Batal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DETAIL PESANAN & KEUANGAN ==================== -->
+  <div id="order-finance-detail-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-borderCard rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-borderCard">
+        <div>
+          <span class="text-[10px] font-mono text-brand font-bold uppercase tracking-wider block">Integrasi Order &amp; Keuangan</span>
+          <h3 class="font-bold text-base text-dark" id="order-fin-modal-title">Detail Keuangan Pesanan</h3>
+        </div>
+        <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal()" class="text-muted hover:text-dark text-xl font-bold">&times;</button>
+      </div>
+      <div id="order-fin-modal-body" class="space-y-4"></div>
     </div>
   </div>
 
@@ -836,6 +1234,7 @@
 
   <!-- Scripts -->
   <script src="js/app.js"></script>
+  <script src="js/finance.js"></script>
 
   <!-- Admin Dashboard Engine -->
   <script>
@@ -898,11 +1297,12 @@
       if (activeTab === 'finance') renderFinanceTables();
     }
 
-    // 1. KPI CARDS RENDERER (DrizzleOS Executive Dashboard)
+    // 1. KPI CARDS RENDERER (DrizzleOS Executive Dashboard — Single Source of Truth)
     function renderKPICards(db) {
       const orders = db.orders || [];
       const materials = db.materials || [];
-      const ledger = db.financeLedger || [];
+      const report = window.DrizzleApp.getFinanceReport({ period: 'ALL', orderId: 'ALL' }, db);
+      const fin = report.summary;
 
       // 1. Total Order Aktif & Volume Pcs
       const activeOrders = orders.filter(o => o.kanbanStage !== 'SHIPPED' && o.kanbanStage !== 'CANCELLED' && o.kanbanStage !== 'RETURNED' && !o.cancelled && !o.returned);
@@ -910,15 +1310,9 @@
       document.getElementById('kpi-active-pipeline').textContent = `${activeOrders.length} Proyek Aktif`;
       document.getElementById('kpi-orders-count').textContent = `${orders.length} Pesanan Total • ${activePcs} Pcs Aktif`;
 
-      // 2. Total Omzet Masuk (Rp) from Finance Ledger INCOME
-      const totalIncome = ledger.filter(l => l.txType === 'INCOME').reduce((sum, l) => sum + l.amount, 0);
-      const totalReceivable = orders.reduce((sum, o) => {
-        if (o.kanbanStage === 'CANCELLED' || o.kanbanStage === 'RETURNED' || o.cancelled || o.returned) return sum;
-        const paid = o.paidAmount || (o.paymentStatus === 'LUNAS' ? o.totalPrice : (o.paymentStatus === 'DP_50_PAID' || o.paymentStatus === 'DP_PAID' ? (o.dpAmount || Math.round(o.totalPrice * 0.5)) : 0));
-        return sum + Math.max(0, o.totalPrice - paid);
-      }, 0);
-      document.getElementById('kpi-total-revenue').textContent = window.DrizzleApp.formatRupiah(totalIncome);
-      document.getElementById('kpi-receivable').textContent = 'Piutang Klien: ' + window.DrizzleApp.formatRupiah(totalReceivable);
+      // 2. Total Omzet Masuk (Rp) & Piutang Klien (sinkron dengan Catatan Keuangan)
+      document.getElementById('kpi-total-revenue').textContent = window.DrizzleApp.formatRupiah(fin.totalIncome);
+      document.getElementById('kpi-receivable').textContent = 'Piutang Klien: ' + window.DrizzleApp.formatRupiah(fin.totalReceivable);
 
       // 3. Jumlah Material Stok Kritis & Kemasan 1:1
       const lowMaterials = materials.filter(m => m.currentStock <= m.minThreshold);
@@ -933,12 +1327,9 @@
       }
       document.getElementById('kpi-pack-status').textContent = `Kemasan 1:1: Poly: ${poly ? poly.currentStock : 0} | Card: ${card ? card.currentStock : 0}`;
 
-      // 4. Persentase Margin Keuntungan Bersih
-      const totalExpense = ledger.filter(l => l.txType === 'EXPENSE' || l.txType === 'REFUND').reduce((sum, l) => sum + l.amount, 0);
-      const netProfit = totalIncome - totalExpense;
-      const netMarginPct = totalIncome > 0 ? Math.round((netProfit / totalIncome) * 100) : 0;
-      document.getElementById('kpi-net-margin').textContent = `${netMarginPct >= 0 ? '+' : ''}${netMarginPct}%`;
-      document.getElementById('kpi-net-profit').textContent = 'Kas Bersih: ' + window.DrizzleApp.formatRupiah(netProfit);
+      // 4. Persentase Margin Keuntungan Bersih & Kas Bersih (sinkron dengan Catatan Keuangan)
+      document.getElementById('kpi-net-margin').textContent = `${fin.cashMarginPct >= 0 ? '+' : ''}${fin.cashMarginPct}%`;
+      document.getElementById('kpi-net-profit').textContent = 'Kas Bersih: ' + window.DrizzleApp.formatRupiah(fin.netCash);
     }
 
     // 2. KANBAN BOARD RENDERER (6 Tahap dengan Bypass DESIGN_ONLY)
@@ -1062,7 +1453,7 @@
 
         card.innerHTML = `
           <div class="flex justify-between items-start gap-1">
-            <span class="font-mono font-bold text-dark">${esc(order.orderId)}</span>
+            <button type="button" onclick="window.DrizzleFinance && window.DrizzleFinance.openOrderDetailModal('${esc(order.orderId)}')" class="font-mono font-bold text-dark hover:text-brand underline decoration-dotted underline-offset-2 text-left" title="Lihat detail keuangan & pesanan">${esc(order.orderId)}</button>
             <div class="flex items-center gap-1">
               ${modeBadge}
               <span class="text-[9px] font-mono px-1.5 py-0.2 rounded border ${payBadgeColor}">${esc(payStatusText)}</span>
@@ -1165,7 +1556,10 @@
       const msg = `Verifikasi pembayaran DP 50% sebesar ${window.DrizzleApp.formatRupiah(toPay)} untuk ${order.orderId}?\n\n• Kas Masuk dicatat otomatis di Buku Kas ERP\n• Sisa piutang klien diperbarui\n• Tahap pesanan dipindahkan dari MENUNGGU_DP ke antrean produksi`;
       if (!confirm(msg)) return;
 
-      window.DrizzleApp.recordPayment(orderId, toPay, 'Verifikasi DP 50% oleh Admin');
+      window.DrizzleApp.recordPayment(orderId, toPay, 'Verifikasi DP 50% oleh Admin', {
+        idempotencyKey: `DP50-${order.orderId}-${dpTarget}`,
+        account: 'Transfer Bank BCA'
+      });
       renderAll();
     }
 
@@ -1223,12 +1617,18 @@
     function confirmPayment() {
       const amount = parseInt(document.getElementById('payment-amount-input').value, 10) || 0;
       const note = document.getElementById('payment-note-input').value.trim();
+      const accountEl = document.getElementById('payment-account-input');
+      const account = accountEl ? accountEl.value : 'Transfer Bank BCA';
       if (amount <= 0) {
         alert('Mohon masukkan nominal pembayaran yang valid (lebih dari 0).');
         return;
       }
       if (window.DrizzleApp && window.DrizzleApp.recordPayment) {
-        window.DrizzleApp.recordPayment(currentPaymentOrderId, amount, note);
+        const res = window.DrizzleApp.recordPayment(currentPaymentOrderId, amount, note, { account });
+        if (res && !res.success) {
+          alert(res.reason || 'Gagal mencatat pembayaran.');
+          return;
+        }
         closePaymentModal();
         renderAll();
       }
@@ -1649,159 +2049,11 @@
       }
     }
 
-    // 5. FINANCE TABLES RENDERER
+    // 5. FINANCE TABLES RENDERER (Delegated to DrizzleFinance Single Source of Truth)
     function renderFinanceTables() {
-      const db = window.DrizzleApp.getDB();
-      const ledger = db.financeLedger || [];
-      const orders = db.orders || [];
-      const customers = db.customers || [];
-
-      // Summary
-      const totalIncome = ledger.filter(l => l.txType === 'INCOME').reduce((sum, l) => sum + l.amount, 0);
-      const totalExpense = ledger.filter(l => l.txType === 'EXPENSE' || l.txType === 'REFUND').reduce((sum, l) => sum + l.amount, 0);
-      const netCash = totalIncome - totalExpense;
-      const totalReceivable = orders.reduce((sum, o) => {
-        if (o.kanbanStage === 'CANCELLED' || o.kanbanStage === 'RETURNED' || o.cancelled || o.returned) return sum;
-        const paid = o.paidAmount || (o.paymentStatus === 'LUNAS' ? o.totalPrice : (o.paymentStatus === 'DP_50_PAID' || o.paymentStatus === 'DP_PAID' ? (o.dpAmount || Math.round(o.totalPrice * 0.5)) : 0));
-        return sum + Math.max(0, o.totalPrice - paid);
-      }, 0);
-
-      document.getElementById('fin-total-income').textContent = window.DrizzleApp.formatRupiah(totalIncome);
-      document.getElementById('fin-total-expense').textContent = window.DrizzleApp.formatRupiah(totalExpense);
-      document.getElementById('fin-total-receivable').textContent = window.DrizzleApp.formatRupiah(totalReceivable);
-      document.getElementById('fin-net-cash').textContent = window.DrizzleApp.formatRupiah(netCash);
-
-      // Order Payment & DP 50% Verification Table
-      const payOrdersBody = document.getElementById('payment-orders-table-body');
-      if (payOrdersBody) {
-        payOrdersBody.innerHTML = '';
-        if (orders.length === 0) {
-          payOrdersBody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-muted text-xs">Belum ada pesanan terdaftar.</td></tr>';
-        } else {
-          orders.forEach(o => {
-            const cust = customers.find(c => c.customerId === o.customerId) || {};
-            const total = o.totalPrice || 0;
-            const dpTarget = o.dpAmount || Math.round(total * 0.5);
-            const paid = o.paidAmount || 0;
-            const remaining = (o.kanbanStage === 'CANCELLED' || o.kanbanStage === 'RETURNED' || o.cancelled || o.returned)
-              ? 0
-              : Math.max(0, total - paid);
-            const isClosed = o.kanbanStage === 'CANCELLED' || o.kanbanStage === 'RETURNED' || o.cancelled || o.returned;
-            const isLunas = o.paymentStatus === 'LUNAS' || paid >= total;
-            const isDpOk = !isLunas && (o.paymentStatus === 'DP_50_PAID' || paid >= dpTarget);
-
-            let badgeHtml = '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-mono font-bold text-[10px]">Belum Verifikasi • Menunggu DP 50%</span>';
-            if (isClosed) {
-              badgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold text-[10px]">${esc(o.kanbanStage)}</span>`;
-            } else if (isLunas) {
-              badgeHtml = '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono font-bold text-[10px]">✓ Lunas Terverifikasi</span>';
-            } else if (isDpOk) {
-              badgeHtml = '<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono font-bold text-[10px]">✓ DP 50% Terverifikasi</span>';
-            } else if (paid > 0) {
-              badgeHtml = '<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono font-bold text-[10px]">DP Parsial</span>';
-            }
-
-            let actionHtml = '<span class="text-muted text-[10px] font-mono">—</span>';
-            if (!isClosed && !isLunas) {
-              if (paid === 0) {
-                actionHtml = `
-                  <div class="inline-flex items-center gap-1">
-                    <button onclick="verifyDP50Fast('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
-                      ✓ Verifikasi DP 50%
-                    </button>
-                    <button onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-dark font-mono font-semibold text-[10px] transition whitespace-nowrap">
-                      💳
-                    </button>
-                  </div>`;
-              } else {
-                actionHtml = `
-                  <button onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
-                    💳 Catat Pelunasan
-                  </button>`;
-              }
-            } else if (isLunas) {
-              actionHtml = '<span class="text-emerald-700 font-mono font-bold text-[10px]">✓ Selesai</span>';
-            }
-
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-canvas/50 transition';
-            tr.innerHTML = `
-              <td class="px-4 py-3">
-                <span class="font-mono font-bold text-dark block">${esc(o.orderId)}</span>
-                <span class="text-[10px] font-mono text-muted">${esc(o.kanbanStage)}</span>
-              </td>
-              <td class="px-4 py-3">
-                <span class="font-bold text-dark block">${esc(cust.name || 'Klien')}</span>
-                <span class="text-[11px] text-muted">${esc(o.serviceName || o.serviceId)} (${o.qty} pcs)</span>
-              </td>
-              <td class="px-4 py-3 font-mono font-bold text-dark">${window.DrizzleApp.formatRupiah(total)}</td>
-              <td class="px-4 py-3 font-mono font-bold text-brand">${window.DrizzleApp.formatRupiah(dpTarget)}</td>
-              <td class="px-4 py-3 font-mono text-[11px]">
-                <span class="text-emerald-600 font-bold block">${window.DrizzleApp.formatRupiah(paid)}</span>
-                <span class="text-amber-700 block">Sisa: ${window.DrizzleApp.formatRupiah(remaining)}</span>
-              </td>
-              <td class="px-4 py-3">${badgeHtml}</td>
-              <td class="px-4 py-3 text-right">${actionHtml}</td>
-            `;
-            payOrdersBody.appendChild(tr);
-          });
-        }
+      if (window.DrizzleFinance && window.DrizzleFinance.renderFinanceModule) {
+        window.DrizzleFinance.renderFinanceModule();
       }
-
-      // Ledger Table
-      const ledgerBody = document.getElementById('ledger-table-body');
-      ledgerBody.innerHTML = '';
-      ledger.forEach(l => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-canvas/50 transition';
-
-        const isIncome = l.txType === 'INCOME';
-        const isRefund = l.txType === 'REFUND';
-        let typeBadge = `<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-mono font-bold border border-rose-200 text-[10px]">KAS KELUAR</span>`;
-        if (isIncome) {
-          typeBadge = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono font-bold border border-emerald-200 text-[10px]">KAS MASUK</span>`;
-        } else if (isRefund) {
-          typeBadge = `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-mono font-bold border border-amber-200 text-[10px]">REFUND / RETUR</span>`;
-        }
-
-        tr.innerHTML = `
-          <td class="px-4 py-3 font-mono font-bold text-dark">${esc(l.txId)}</td>
-          <td class="px-4 py-3 font-mono text-muted text-[11px]">${esc(l.txDate)}</td>
-          <td class="px-4 py-3">${typeBadge}</td>
-          <td class="px-4 py-3 font-mono text-[11px] text-muted">${esc(l.orderId || l.poId || '-')}</td>
-          <td class="px-4 py-3 text-dark">${esc(l.description || l.note || '-')}</td>
-          <td class="px-4 py-3 text-right font-mono font-bold ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">
-            ${isIncome ? '+' : '-'}${window.DrizzleApp.formatRupiah(l.amount)}
-          </td>
-        `;
-        ledgerBody.appendChild(tr);
-      });
-
-      // HPP Table
-      const hppBody = document.getElementById('hpp-table-body');
-      hppBody.innerHTML = '';
-      orders.forEach(o => {
-        const cust = customers.find(c => c.customerId === o.customerId) || {};
-        const hpp = o.hppTotal || Math.round(o.totalPrice * 0.65);
-        const profit = o.totalPrice - hpp;
-        const marginPct = o.totalPrice > 0 ? Math.round((profit / o.totalPrice) * 100) : 0;
-
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-canvas/50 transition';
-        tr.innerHTML = `
-          <td class="px-4 py-3 font-mono font-bold text-dark">${esc(o.orderId)}</td>
-          <td class="px-4 py-3">
-            <span class="font-bold text-dark block">${esc(cust.name || 'Klien')}</span>
-            <span class="text-[11px] text-muted">${esc(o.serviceName || o.serviceId)}</span>
-          </td>
-          <td class="px-4 py-3 text-center font-mono font-bold">${o.qty} pcs</td>
-          <td class="px-4 py-3 font-mono font-bold text-dark">${window.DrizzleApp.formatRupiah(o.totalPrice)}</td>
-          <td class="px-4 py-3 font-mono text-rose-600">${window.DrizzleApp.formatRupiah(hpp)}</td>
-          <td class="px-4 py-3 font-mono font-bold text-emerald-600">${window.DrizzleApp.formatRupiah(profit)}</td>
-          <td class="px-4 py-3 text-center font-mono font-bold ${marginPct >= 30 ? 'text-emerald-600' : 'text-amber-600'}">${marginPct}%</td>
-        `;
-        hppBody.appendChild(tr);
-      });
     }
 
     // SPK Modal

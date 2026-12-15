@@ -8,7 +8,7 @@
  */
 
 const DRIZZLE_SIM_DB_KEY = 'drizzle_sim_db_clean_v1';
-const CURRENT_SCHEMA_VERSION = 'v3.2.0';
+const CURRENT_SCHEMA_VERSION = 'v3.3.0';
 
 // Daftar seluruh key legacy/usang yang dibersihkan otomatis dari localStorage
 const DRIZZLE_LEGACY_KEYS = [
@@ -223,10 +223,84 @@ const INITIAL_MATERIALS = [
   }
 ];
 
+// 4. MASTER KATEGORI & AKUN CATATAN KEUANGAN (DrizzleOS ERP Finance)
+const INITIAL_FINANCE_CATEGORIES = [
+  { categoryId: 'CAT-INC-DP', name: 'DP 50% Pesanan', txType: 'INCOME', isDefault: true },
+  { categoryId: 'CAT-INC-FULL', name: 'Pelunasan Pesanan', txType: 'INCOME', isDefault: true },
+  { categoryId: 'CAT-INC-OTHER', name: 'Pemasukan Lain', txType: 'INCOME', isDefault: true },
+  { categoryId: 'CAT-EXP-FABRIC', name: 'Kain & Bahan Baku', txType: 'EXPENSE', isDefault: true },
+  { categoryId: 'CAT-EXP-PACK', name: 'Kemasan 1:1 (Polymailer & Thank You Card)', txType: 'EXPENSE', isDefault: true },
+  { categoryId: 'CAT-EXP-MAKLOON', name: 'Makloon / Sablon & Bordir', txType: 'EXPENSE', isDefault: true },
+  { categoryId: 'CAT-EXP-SHIP', name: 'Ongkir & Pengiriman', txType: 'EXPENSE', isDefault: true },
+  { categoryId: 'CAT-EXP-OP', name: 'Purchase Order / Operasional', txType: 'EXPENSE', isDefault: true },
+  { categoryId: 'CAT-REF-ORDER', name: 'Refund Pembatalan / Retur', txType: 'REFUND', isDefault: true }
+];
+
+const INITIAL_FINANCE_ACCOUNTS = [
+  'Transfer Bank BCA',
+  'Transfer Bank Mandiri',
+  'Kas Tunai Studio',
+  'E-Wallet / QRIS'
+];
+
 // ==================== DATA AWAL BERSIH ====================
 // Transaksi (customers, orders, purchaseOrders, financeLedger) selalu kosong di seed baru.
 // Tidak ada INITIAL_CUSTOMERS / INITIAL_ORDERS / INITIAL_PURCHASE_ORDERS / INITIAL_FINANCE_LEDGER
 // berisi data nyata supaya getDB() tidak pernah me-restore data transaksi lama.
+
+// Helper: Bilangan bulat Rupiah aman (hindari floating point inaccuracy)
+function toSafeRupiahInt(val) {
+  if (typeof val === 'number') {
+    return Number.isFinite(val) ? Math.max(0, Math.round(val)) : 0;
+  }
+  const raw = String(val === null || val === undefined ? '' : val).trim();
+  if (!raw) return 0;
+  const cleaned = raw.replace(/[^\d.-]/g, '');
+  const parsed = Number(cleaned);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.max(0, Math.round(parsed));
+}
+
+// Helper: Format Tanggal Indonesia (e.g., "15 Des 2026" atau "15 Des 2026, 14:30")
+const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+function extractDateKey(dateStr) {
+  if (!dateStr) return '';
+  const str = String(dateStr).trim();
+  const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : '';
+}
+
+function formatTanggalID(dateStr, includeTime = false) {
+  if (!dateStr) return '-';
+  const str = String(dateStr).trim();
+  const datePart = extractDateKey(str);
+  if (!datePart) return str;
+  const parts = datePart.split('-');
+  const year = parts[0];
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  const day = parseInt(parts[2], 10);
+  const monthLabel = BULAN_ID[monthIdx] || parts[1];
+  if (includeTime) {
+    const timeMatch = str.match(/(\d{2}:\d{2})/);
+    if (timeMatch) return `${day} ${monthLabel} ${year}, ${timeMatch[1]}`;
+  }
+  return `${day} ${monthLabel} ${year}`;
+}
+
+function getTodayDateStr() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getNowTimestampStr() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  return `${getTodayDateStr()} ${hh}:${mm}`;
+}
 
 // Helper: Format Rupiah
 function formatRupiah(num) {
@@ -235,7 +309,7 @@ function formatRupiah(num) {
     currency: 'IDR',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0
-  }).format(num || 0);
+  }).format(Math.round(Number(num) || 0));
 }
 
 // Helper: Anti-XSS HTML Sanitizer
@@ -394,6 +468,8 @@ function getDB() {
       tenantConfig: DEFAULT_TENANT_CONFIG,
       services: INITIAL_SERVICES,
       materials: JSON.parse(JSON.stringify(INITIAL_MATERIALS)), // deep clone to protect defaults
+      financeCategories: JSON.parse(JSON.stringify(INITIAL_FINANCE_CATEGORIES)),
+      financeAccounts: [...INITIAL_FINANCE_ACCOUNTS],
       customers: [],
       orders: [],
       purchaseOrders: [],
@@ -437,7 +513,11 @@ function getDB() {
     if (!Array.isArray(data.purchaseOrders)) { data.purchaseOrders = [];  changed = true; }
     if (!Array.isArray(data.financeLedger))  { data.financeLedger = [];   changed = true; }
 
-    if (changed) saveDB(data);
+    if (ensureFinanceConsistency(data)) {
+      changed = true;
+    }
+
+    if (changed) saveDB(data, '', { skipRemote: true });
     return data;
   } catch (e) {
     console.error('Error parsing drizzle_sim_db_clean_v1:', e);
@@ -447,6 +527,8 @@ function getDB() {
       tenantConfig: DEFAULT_TENANT_CONFIG,
       services: INITIAL_SERVICES,
       materials: JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
+      financeCategories: JSON.parse(JSON.stringify(INITIAL_FINANCE_CATEGORIES)),
+      financeAccounts: [...INITIAL_FINANCE_ACCOUNTS],
       customers: [],
       orders: [],
       purchaseOrders: [],
@@ -524,6 +606,7 @@ function normalizeDBStructure(data) {
   if (!Array.isArray(data.orders)) data.orders = [];
   if (!Array.isArray(data.purchaseOrders)) data.purchaseOrders = [];
   if (!Array.isArray(data.financeLedger)) data.financeLedger = [];
+  ensureFinanceConsistency(data);
   return data;
 }
 
@@ -1071,7 +1154,7 @@ function receivePurchaseOrder(poId) {
   if (po.poStatus === 'RECEIVED') return { success: false, reason: 'PO sudah diterima sebelumnya' };
 
   po.poStatus = 'RECEIVED';
-  const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+  const now = getNowTimestampStr();
 
   // 1. Add Stock to Material Inventory
   const mat = (db.materials || []).find(m => m.materialId === po.materialId);
@@ -1079,24 +1162,34 @@ function receivePurchaseOrder(poId) {
     mat.currentStock += po.qtyOrdered;
   }
 
-  // 2. Record Expense into Finance Ledger
-  const txId = generateNextTxId(db);
-  db.financeLedger.unshift({
-    txId,
-    orderId: po.orderId || null,
-    poId: po.poId,
-    txType: 'EXPENSE',
-    amount: po.totalCost,
-    description: `Penerimaan PO ${po.poId} dari ${po.vendorName} (+${po.qtyOrdered} ${mat ? mat.unit : 'unit'} ${mat ? (mat.materialName || mat.name) : ''})`,
-    txDate: now
-  });
+  // 2. Record Expense into Finance Ledger (idempotent by poId)
+  const poIdemKey = `PO-${po.poId}`;
+  const alreadyRecorded = (db.financeLedger || []).some(t => t.idempotencyKey === poIdemKey || (t.poId === po.poId && t.txType === 'EXPENSE'));
+  const isPackagingMat = Boolean((mat && mat.isMandatoryPack1to1) || po.materialId === 'MAT-05' || po.materialId === 'MAT-06');
+  const poCatId = isPackagingMat ? 'CAT-EXP-PACK' : 'CAT-EXP-FABRIC';
+  const poCatObj = (db.financeCategories || INITIAL_FINANCE_CATEGORIES).find(c => c.categoryId === poCatId);
+
+  if (!alreadyRecorded) {
+    const txId = generateNextTxId(db);
+    db.financeLedger.unshift({
+      txId,
+      orderId: po.orderId || null,
+      poId: po.poId,
+      txType: 'EXPENSE',
+      categoryId: poCatId,
+      categoryName: poCatObj ? poCatObj.name : (isPackagingMat ? 'Kemasan 1:1 (Polymailer & Thank You Card)' : 'Kain & Bahan Baku'),
+      account: 'Transfer Bank BCA',
+      amount: toSafeRupiahInt(po.totalCost),
+      description: `Penerimaan PO ${po.poId} dari ${po.vendorName} (+${po.qtyOrdered} ${mat ? mat.unit : 'unit'} ${mat ? (mat.materialName || mat.name) : ''})`,
+      txDate: now,
+      source: 'AUTO_PO',
+      idempotencyKey: poIdemKey
+    });
+  }
 
   // 3. Update Order HPP and release waitingPO if linked to a specific order
   if (po.orderId) {
-    const linkedOrder = (db.orders || []).find(o => o.orderId === po.orderId);
-    if (linkedOrder) {
-      linkedOrder.hppTotal = (linkedOrder.hppTotal || 0) + po.totalCost;
-    }
+    recalculateOrderHppFromExpenses(db, po.orderId);
   }
 
   // Release waitingPO for all orders whose material shortages are now fulfilled
@@ -1126,27 +1219,47 @@ function createAutoPO(materialId, qtyToAdd, orderId = null) {
   return createPurchaseOrder(materialId, qtyToAdd, null, orderId);
 }
 
-// ERP Module: Flexible Payment — mendukung nominal bebas (bukan hanya DP 50%)
-function recordPayment(orderId, amountPaid, note = '') {
+// ERP Module: Flexible Payment — mendukung nominal bebas, akun kas, dan idempotency
+function recordPayment(orderId, amountPaid, note = '', options = {}) {
   const db = getDB();
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
-  if (!order) return { success: false, reason: 'Order not found' };
+  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan' };
 
-  const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+  const cleanAmount = toSafeRupiahInt(amountPaid);
+  if (cleanAmount <= 0) {
+    return { success: false, reason: 'Nominal pembayaran harus lebih besar dari Rp 0' };
+  }
+
+  const idemKey = options && options.idempotencyKey ? String(options.idempotencyKey) : '';
+  if (idemKey && (db.financeLedger || []).some(t => t.idempotencyKey === idemKey)) {
+    return { success: true, duplicate: true, order };
+  }
+
+  const now = options && options.txDate ? String(options.txDate) : getNowTimestampStr();
   if (!order.historyLogs) order.historyLogs = [];
 
-  const prevPaid = order.paidAmount || 0;
-  const newTotalPaid = prevPaid + amountPaid;
-  const totalPrice = order.totalPrice || 0;
-  const dpTarget = order.dpAmount || Math.round(totalPrice * 0.5);
+  const prevPaid = toSafeRupiahInt(order.paidAmount);
+  const totalPrice = toSafeRupiahInt(order.totalPrice);
+  if (totalPrice > 0 && prevPaid >= totalPrice) {
+    return { success: false, reason: `Pesanan ${order.orderId} sudah berstatus LUNAS.` };
+  }
+
+  const effectiveAmount = totalPrice > 0 ? Math.min(cleanAmount, Math.max(0, totalPrice - prevPaid)) : cleanAmount;
+  if (effectiveAmount <= 0) {
+    return { success: false, reason: `Tidak ada sisa tagihan pada pesanan ${order.orderId}.` };
+  }
+
+  const newTotalPaid = prevPaid + effectiveAmount;
+  const dpTarget = toSafeRupiahInt(order.dpAmount) || Math.round(totalPrice * 0.5);
   const wasUnpaid = order.paymentStatus === 'UNPAID' || prevPaid === 0;
+  const account = (options && options.account) ? String(options.account).trim() : 'Transfer Bank BCA';
 
   // Preserve 50% DP target & update paidAmount
   order.dpAmount = dpTarget;
   order.paidAmount = newTotalPaid;
 
   // Determine new paymentStatus
-  if (newTotalPaid >= totalPrice) {
+  if (totalPrice > 0 && newTotalPaid >= totalPrice) {
     order.paymentStatus = 'LUNAS';
   } else if (newTotalPaid >= dpTarget) {
     order.paymentStatus = 'DP_50_PAID';
@@ -1154,25 +1267,33 @@ function recordPayment(orderId, amountPaid, note = '') {
     order.paymentStatus = 'DP_PAID';
   }
 
-  // Record INCOME to financeLedger
-  if (amountPaid > 0) {
-    const txId = generateNextTxId(db);
-    const description = note
-      ? `Pembayaran ${formatRupiah(amountPaid)} untuk ${order.orderId} — ${note}`
-      : (newTotalPaid >= totalPrice
-          ? `Pelunasan 100% Pesanan ${order.orderId} (${order.serviceName || order.serviceId})`
-          : `Penerimaan DP 50% (${formatRupiah(amountPaid)}) Pesanan ${order.orderId} (${order.serviceName || order.serviceId})`);
+  // Classify Income Category accurately
+  const isFullSettlement = totalPrice > 0 && newTotalPaid >= totalPrice;
+  const catId = isFullSettlement ? 'CAT-INC-FULL' : 'CAT-INC-DP';
+  const catObj = (db.financeCategories || INITIAL_FINANCE_CATEGORIES).find(c => c.categoryId === catId);
 
-    db.financeLedger.unshift({
-      txId,
-      orderId: order.orderId,
-      poId: null,
-      txType: 'INCOME',
-      amount: amountPaid,
-      description,
-      txDate: now
-    });
-  }
+  // Record INCOME to financeLedger
+  const txId = generateNextTxId(db);
+  const description = note
+    ? `Pembayaran ${formatRupiah(effectiveAmount)} untuk ${order.orderId} — ${note}`
+    : (isFullSettlement
+        ? `Pelunasan 100% Pesanan ${order.orderId} (${order.serviceName || order.serviceId})`
+        : `Penerimaan DP 50% (${formatRupiah(effectiveAmount)}) Pesanan ${order.orderId} (${order.serviceName || order.serviceId})`);
+
+  db.financeLedger.unshift({
+    txId,
+    orderId: order.orderId,
+    poId: null,
+    txType: 'INCOME',
+    categoryId: catId,
+    categoryName: catObj ? catObj.name : (isFullSettlement ? 'Pelunasan Pesanan' : 'DP 50% Pesanan'),
+    account,
+    amount: effectiveAmount,
+    description,
+    txDate: now,
+    source: 'AUTO_ORDER_PAYMENT',
+    idempotencyKey: idemKey || null
+  });
 
   // Log to historyLogs
   const payNote = note ? ` — ${note}` : '';
@@ -1184,12 +1305,12 @@ function recordPayment(orderId, amountPaid, note = '') {
   order.historyLogs.unshift({
     timestamp: now,
     stage: order.kanbanStage,
-    note: `Pembayaran ${formatRupiah(amountPaid)} diterima${payNote}. Status pembayaran: ${statusLabel}.`,
+    note: `Pembayaran ${formatRupiah(effectiveAmount)} diterima via ${account}${payNote}. Status pembayaran: ${statusLabel}.`,
     author: 'Finance ERP'
   });
 
   // Jika berada di MENUNGGU_DP dan ada pembayaran awal/DP terverifikasi -> majukan ke tahap produksi
-  if (amountPaid > 0 && order.kanbanStage === 'MENUNGGU_DP' && (wasUnpaid || newTotalPaid >= dpTarget)) {
+  if (effectiveAmount > 0 && order.kanbanStage === 'MENUNGGU_DP' && (wasUnpaid || newTotalPaid >= dpTarget)) {
     if (order.serviceMode === 'DESIGN_ONLY') {
       order.kanbanStage = 'QC';
       order.historyLogs.unshift({
@@ -1210,15 +1331,15 @@ function recordPayment(orderId, amountPaid, note = '') {
   }
 
   // Persist payment + stage update first before running MRP so deductOrderMaterials reads latest DB
-  if (amountPaid > 0 && !order.materialsDeducted && order.serviceMode !== 'DESIGN_ONLY') {
+  if (effectiveAmount > 0 && !order.materialsDeducted && order.serviceMode !== 'DESIGN_ONLY') {
     saveDB(db);
     deductOrderMaterials(order);
     const updatedDb = getDB();
-    saveAndSyncDB(updatedDb, `Pembayaran ${formatRupiah(amountPaid)} untuk ${order.orderId} dicatat. Status: ${order.paymentStatus}`);
+    saveAndSyncDB(updatedDb, `Pembayaran ${formatRupiah(effectiveAmount)} untuk ${order.orderId} dicatat. Status: ${order.paymentStatus}`);
     return { success: true, order: (updatedDb.orders || []).find(o => o.orderId === order.orderId) || order };
   }
 
-  saveAndSyncDB(db, `Pembayaran ${formatRupiah(amountPaid)} untuk ${order.orderId} dicatat. Status: ${order.paymentStatus}`);
+  saveAndSyncDB(db, `Pembayaran ${formatRupiah(effectiveAmount)} untuk ${order.orderId} dicatat. Status: ${order.paymentStatus}`);
   return { success: true, order };
 }
 
@@ -1228,26 +1349,27 @@ function updatePaymentStatus(orderId, newStatus) {
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
   if (!order) return { success: false, reason: 'Order not found' };
 
-  const totalPrice = order.totalPrice || 0;
-  const prevPaid = order.paidAmount || 0;
+  const totalPrice = toSafeRupiahInt(order.totalPrice);
+  const prevPaid = toSafeRupiahInt(order.paidAmount);
 
   if (newStatus === 'LUNAS') {
     const remaining = Math.max(0, totalPrice - prevPaid);
-    return recordPayment(orderId, remaining, 'Pelunasan via updatePaymentStatus');
+    return recordPayment(orderId, remaining, 'Pelunasan via updatePaymentStatus', { idempotencyKey: `LUNAS-${order.orderId}-${totalPrice}` });
   } else if (newStatus === 'DP_50_PAID') {
-    const dpVal = order.dpAmount || Math.round(totalPrice * 0.5);
+    const dpVal = toSafeRupiahInt(order.dpAmount) || Math.round(totalPrice * 0.5);
     const toPay = Math.max(0, dpVal - prevPaid);
-    return recordPayment(orderId, toPay, 'DP 50% via updatePaymentStatus');
+    return recordPayment(orderId, toPay, 'DP 50% via updatePaymentStatus', { idempotencyKey: `DP50-${order.orderId}-${dpVal}` });
   } else {
-    // UNPAID: reset
-    const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    // UNPAID: reset & bersihkan entri INCOME otomatis terkait order agar kas & piutang konsisten
+    const now = getNowTimestampStr();
     if (!order.historyLogs) order.historyLogs = [];
+    db.financeLedger = (db.financeLedger || []).filter(t => !(t.orderId === order.orderId && t.txType === 'INCOME'));
     order.paidAmount = 0;
     order.paymentStatus = 'UNPAID';
     order.historyLogs.unshift({
       timestamp: now,
       stage: order.kanbanStage,
-      note: `Status pembayaran diubah menjadi UNPAID oleh Finance Admin.`,
+      note: `Status pembayaran diubah menjadi UNPAID oleh Finance Admin & catatan kas masuk order disesuaikan.`,
       author: 'Finance ERP'
     });
     saveAndSyncDB(db, `Status pembayaran ${order.orderId} diperbarui ke UNPAID`);
@@ -1309,19 +1431,30 @@ function cancelOrder(orderId, reason = '') {
     });
   }
 
-  // 3. Jika ada paidAmount > 0 → catat REFUND di financeLedger
-  const paidAmount = order.paidAmount || 0;
+  // 3. Jika ada paidAmount > 0 → catat REFUND di financeLedger (idempotent)
+  const paidAmount = toSafeRupiahInt(order.paidAmount);
   if (paidAmount > 0) {
-    const txId = generateNextTxId(db);
-    db.financeLedger.unshift({
-      txId,
-      orderId: order.orderId,
-      poId: null,
-      txType: 'REFUND',
-      amount: paidAmount,
-      description: `Refund pembatalan Pesanan ${order.orderId} (${order.serviceName || order.serviceId})${reason ? ' — ' + reason : ''}`,
-      txDate: now
-    });
+    const cancelIdemKey = `CANCEL-REFUND-${order.orderId}`;
+    const alreadyRefunded = (db.financeLedger || []).some(t => t.idempotencyKey === cancelIdemKey);
+    if (!alreadyRefunded) {
+      const catObj = (db.financeCategories || INITIAL_FINANCE_CATEGORIES).find(c => c.categoryId === 'CAT-REF-ORDER');
+      const txId = generateNextTxId(db);
+      db.financeLedger.unshift({
+        txId,
+        orderId: order.orderId,
+        poId: null,
+        txType: 'REFUND',
+        categoryId: 'CAT-REF-ORDER',
+        categoryName: catObj ? catObj.name : 'Refund Pembatalan / Retur',
+        account: 'Transfer Bank BCA',
+        amount: paidAmount,
+        description: `Refund pembatalan Pesanan ${order.orderId} (${order.serviceName || order.serviceId})${reason ? ' — ' + reason : ''}`,
+        txDate: now,
+        source: 'AUTO_REFUND',
+        idempotencyKey: cancelIdemKey
+      });
+    }
+    order.refundedAmount = paidAmount;
   }
 
   // 4. Sinkronkan CRM: kurangi totalOrders & totalSpent pelanggan atas order yang dibatalkan
@@ -1380,21 +1513,32 @@ function returnOrder(orderId, reason = '', refundAmount = 0) {
   });
 
   // 3. Jika refundAmount > 0 → catat REFUND di financeLedger & kurangi totalSpent di CRM
-  if (refundAmount > 0) {
-    const txId = generateNextTxId(db);
-    db.financeLedger.unshift({
-      txId,
-      orderId: order.orderId,
-      poId: null,
-      txType: 'REFUND',
-      amount: refundAmount,
-      description: `Refund retur Pesanan ${order.orderId} (${order.serviceName || order.serviceId})${reason ? ' — ' + reason : ''}`,
-      txDate: now
-    });
+  const cleanRefund = toSafeRupiahInt(refundAmount);
+  if (cleanRefund > 0) {
+    const returnIdemKey = `RETURN-REFUND-${order.orderId}`;
+    const alreadyRefunded = (db.financeLedger || []).some(t => t.idempotencyKey === returnIdemKey);
+    if (!alreadyRefunded) {
+      const catObj = (db.financeCategories || INITIAL_FINANCE_CATEGORIES).find(c => c.categoryId === 'CAT-REF-ORDER');
+      const txId = generateNextTxId(db);
+      db.financeLedger.unshift({
+        txId,
+        orderId: order.orderId,
+        poId: null,
+        txType: 'REFUND',
+        categoryId: 'CAT-REF-ORDER',
+        categoryName: catObj ? catObj.name : 'Refund Pembatalan / Retur',
+        account: 'Transfer Bank BCA',
+        amount: cleanRefund,
+        description: `Refund retur Pesanan ${order.orderId} (${order.serviceName || order.serviceId})${reason ? ' — ' + reason : ''}`,
+        txDate: now,
+        source: 'AUTO_REFUND',
+        idempotencyKey: returnIdemKey
+      });
+    }
 
     const cust = (db.customers || []).find(c => c.customerId === order.customerId);
     if (cust) {
-      cust.totalSpent = Math.max(0, (cust.totalSpent || 0) - refundAmount);
+      cust.totalSpent = Math.max(0, (cust.totalSpent || 0) - cleanRefund);
     }
   }
 
@@ -1585,6 +1729,683 @@ function searchOrdersOrCustomer(rawQuery, options = {}) {
   return null;
 }
 
+// ==================== CATATAN KEUANGAN ENGINE (SINGLE SOURCE OF TRUTH) ====================
+
+function inferFinanceCategory(tx, categories) {
+  const cats = Array.isArray(categories) && categories.length > 0 ? categories : INITIAL_FINANCE_CATEGORIES;
+  const txType = tx.txType || 'EXPENSE';
+  const desc = String(tx.description || tx.note || '').toLowerCase();
+
+  if (tx.categoryId) {
+    const exact = cats.find(c => c.categoryId === tx.categoryId);
+    if (exact) return { categoryId: exact.categoryId, categoryName: exact.name };
+  }
+
+  if (txType === 'REFUND') {
+    const refCat = cats.find(c => c.categoryId === 'CAT-REF-ORDER') || cats.find(c => c.txType === 'REFUND');
+    return {
+      categoryId: refCat ? refCat.categoryId : 'CAT-REF-ORDER',
+      categoryName: refCat ? refCat.name : 'Refund Pembatalan / Retur'
+    };
+  }
+
+  if (txType === 'INCOME') {
+    let targetId = 'CAT-INC-OTHER';
+    if (desc.includes('pelunasan') || desc.includes('lunas')) targetId = 'CAT-INC-FULL';
+    else if (desc.includes('dp') || tx.orderId) targetId = 'CAT-INC-DP';
+    const incCat = cats.find(c => c.categoryId === targetId) || cats.find(c => c.txType === 'INCOME');
+    return {
+      categoryId: incCat ? incCat.categoryId : targetId,
+      categoryName: incCat ? incCat.name : 'Pemasukan Lain'
+    };
+  }
+
+  // EXPENSE inference
+  let expId = 'CAT-EXP-OP';
+  if (desc.includes('polymailer') || desc.includes('thank you') || desc.includes('kemasan') || desc.includes('packaging') || desc.includes('mat-05') || desc.includes('mat-06')) {
+    expId = 'CAT-EXP-PACK';
+  } else if (desc.includes('kain') || desc.includes('combed') || desc.includes('drill') || desc.includes('fleece') || desc.includes('tinta') || desc.includes('bahan') || tx.poId) {
+    expId = 'CAT-EXP-FABRIC';
+  } else if (desc.includes('makloon') || desc.includes('sablon') || desc.includes('bordir') || desc.includes('jahit')) {
+    expId = 'CAT-EXP-MAKLOON';
+  } else if (desc.includes('ongkir') || desc.includes('kirim') || desc.includes('cargo') || desc.includes('ekspedisi')) {
+    expId = 'CAT-EXP-SHIP';
+  }
+  const expCat = cats.find(c => c.categoryId === expId) || cats.find(c => c.txType === 'EXPENSE');
+  return {
+    categoryId: expCat ? expCat.categoryId : expId,
+    categoryName: expCat ? expCat.name : 'Purchase Order / Operasional'
+  };
+}
+
+function ensureFinanceConsistency(data) {
+  if (!data || typeof data !== 'object') return false;
+  let changed = false;
+
+  if (!Array.isArray(data.financeCategories) || data.financeCategories.length === 0) {
+    data.financeCategories = JSON.parse(JSON.stringify(INITIAL_FINANCE_CATEGORIES));
+    changed = true;
+  } else {
+    INITIAL_FINANCE_CATEGORIES.forEach(defCat => {
+      if (!data.financeCategories.some(c => c.categoryId === defCat.categoryId)) {
+        data.financeCategories.push(JSON.parse(JSON.stringify(defCat)));
+        changed = true;
+      }
+    });
+  }
+
+  if (!Array.isArray(data.financeAccounts) || data.financeAccounts.length === 0) {
+    data.financeAccounts = [...INITIAL_FINANCE_ACCOUNTS];
+    changed = true;
+  }
+
+  if (!Array.isArray(data.financeLedger)) {
+    data.financeLedger = [];
+    changed = true;
+  }
+
+  // Normalize existing ledger rows safely (integer money, categories, account, source)
+  data.financeLedger.forEach((tx, idx) => {
+    if (!tx.txId) {
+      tx.txId = `TRX-${String(idx + 1).padStart(3, '0')}`;
+      changed = true;
+    }
+    const safeAmt = toSafeRupiahInt(tx.amount);
+    if (tx.amount !== safeAmt) {
+      tx.amount = safeAmt;
+      changed = true;
+    }
+    if (!tx.txDate) {
+      tx.txDate = getNowTimestampStr();
+      changed = true;
+    }
+    if (!tx.account) {
+      tx.account = 'Transfer Bank BCA';
+      changed = true;
+    }
+    if (!tx.source) {
+      tx.source = tx.poId ? 'AUTO_PO' : (tx.txType === 'REFUND' ? 'AUTO_REFUND' : (tx.orderId ? 'AUTO_ORDER_PAYMENT' : 'MANUAL'));
+      changed = true;
+    }
+    if (!tx.categoryId || !tx.categoryName) {
+      const inferred = inferFinanceCategory(tx, data.financeCategories);
+      tx.categoryId = inferred.categoryId;
+      tx.categoryName = inferred.categoryName;
+      changed = true;
+    }
+  });
+
+  // Safe idempotent reconciliation for pre-existing orders with payments but missing ledger entries
+  (data.orders || []).forEach(ord => {
+    if (ord.baseHpp === undefined && ord.hppTotal !== undefined) {
+      ord.baseHpp = toSafeRupiahInt(ord.hppTotal);
+      changed = true;
+    }
+    const paid = toSafeRupiahInt(ord.paidAmount);
+    if (paid > 0) {
+      const existingOrdIncome = data.financeLedger
+        .filter(t => t.orderId === ord.orderId && t.txType === 'INCOME')
+        .reduce((s, t) => s + toSafeRupiahInt(t.amount), 0);
+      const reconcileKey = `RECONCILE-ORD-${ord.orderId}`;
+      const alreadyReconciled = data.financeLedger.some(t => t.idempotencyKey === reconcileKey);
+      if (existingOrdIncome === 0 && !alreadyReconciled) {
+        const isFull = toSafeRupiahInt(ord.totalPrice) > 0 && paid >= toSafeRupiahInt(ord.totalPrice);
+        const catId = isFull ? 'CAT-INC-FULL' : 'CAT-INC-DP';
+        const catObj = data.financeCategories.find(c => c.categoryId === catId);
+        data.financeLedger.unshift({
+          txId: generateNextTxId(data),
+          orderId: ord.orderId,
+          poId: null,
+          txType: 'INCOME',
+          categoryId: catId,
+          categoryName: catObj ? catObj.name : (isFull ? 'Pelunasan Pesanan' : 'DP 50% Pesanan'),
+          account: 'Transfer Bank BCA',
+          amount: paid,
+          description: `Sinkronisasi pembayaran awal Pesanan ${ord.orderId} (${ord.serviceName || ord.serviceId || 'Order'})`,
+          txDate: ord.createdAt || getNowTimestampStr(),
+          source: 'AUTO_RECONCILE',
+          idempotencyKey: reconcileKey
+        });
+        changed = true;
+      }
+    }
+  });
+
+  // Safe idempotent reconciliation for RECEIVED POs missing EXPENSE ledger entries
+  (data.purchaseOrders || []).forEach(po => {
+    if (po.poStatus === 'RECEIVED' && toSafeRupiahInt(po.totalCost) > 0) {
+      const poKey = `PO-${po.poId}`;
+      const exists = data.financeLedger.some(t => t.idempotencyKey === poKey || (t.poId === po.poId && t.txType === 'EXPENSE'));
+      if (!exists) {
+        const mat = (data.materials || []).find(m => m.materialId === po.materialId);
+        const isPack = Boolean((mat && mat.isMandatoryPack1to1) || po.materialId === 'MAT-05' || po.materialId === 'MAT-06');
+        const catId = isPack ? 'CAT-EXP-PACK' : 'CAT-EXP-FABRIC';
+        const catObj = data.financeCategories.find(c => c.categoryId === catId);
+        data.financeLedger.unshift({
+          txId: generateNextTxId(data),
+          orderId: po.orderId || null,
+          poId: po.poId,
+          txType: 'EXPENSE',
+          categoryId: catId,
+          categoryName: catObj ? catObj.name : 'Kain & Bahan Baku',
+          account: 'Transfer Bank BCA',
+          amount: toSafeRupiahInt(po.totalCost),
+          description: `Sinkronisasi penerimaan PO ${po.poId} (${po.materialName || po.materialId})`,
+          txDate: po.createdAt || getNowTimestampStr(),
+          source: 'AUTO_RECONCILE',
+          idempotencyKey: poKey
+        });
+        changed = true;
+      }
+    }
+  });
+
+  return changed;
+}
+
+function recalculateOrderPaymentFromLedger(db, orderId) {
+  if (!orderId) return null;
+  const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
+  if (!order) return null;
+
+  const totalPaid = (db.financeLedger || [])
+    .filter(t => t.orderId === order.orderId && t.txType === 'INCOME')
+    .reduce((sum, t) => sum + toSafeRupiahInt(t.amount), 0);
+
+  const totalPrice = toSafeRupiahInt(order.totalPrice);
+  const dpTarget = toSafeRupiahInt(order.dpAmount) || Math.round(totalPrice * 0.5);
+  order.dpAmount = dpTarget;
+  order.paidAmount = totalPaid;
+
+  if (totalPrice > 0 && totalPaid >= totalPrice) {
+    order.paymentStatus = 'LUNAS';
+  } else if (dpTarget > 0 && totalPaid >= dpTarget) {
+    order.paymentStatus = 'DP_50_PAID';
+  } else if (totalPaid > 0) {
+    order.paymentStatus = 'DP_PAID';
+  } else {
+    order.paymentStatus = 'UNPAID';
+  }
+
+  // Advance from MENUNGGU_DP if DP target met via ledger entry
+  if (totalPaid > 0 && totalPaid >= dpTarget && order.kanbanStage === 'MENUNGGU_DP' && !order.cancelled && !order.returned) {
+    const now = getNowTimestampStr();
+    if (!order.historyLogs) order.historyLogs = [];
+    order.kanbanStage = order.serviceMode === 'DESIGN_ONLY' ? 'QC' : 'DESIGN';
+    order.historyLogs.unshift({
+      timestamp: now,
+      stage: order.kanbanStage,
+      note: `Pembayaran DP terverifikasi via Catatan Keuangan (${formatRupiah(totalPaid)}). Pesanan otomatis masuk antrean produksi.`,
+      author: 'Finance ERP'
+    });
+  }
+
+  return order;
+}
+
+function recalculateOrderHppFromExpenses(db, orderId) {
+  if (!orderId) return null;
+  const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
+  if (!order) return null;
+
+  if (order.baseHpp === undefined) {
+    order.baseHpp = toSafeRupiahInt(order.hppTotal);
+  }
+  const linkedExpenses = (db.financeLedger || [])
+    .filter(t => t.orderId === order.orderId && t.txType === 'EXPENSE')
+    .reduce((sum, t) => sum + toSafeRupiahInt(t.amount), 0);
+
+  order.hppTotal = toSafeRupiahInt(order.baseHpp) + linkedExpenses;
+  return order;
+}
+
+function addFinanceTransaction(payload) {
+  const db = getDB();
+  if (!payload || typeof payload !== 'object') {
+    return { success: false, reason: 'Data transaksi tidak valid.' };
+  }
+
+  const txType = ['INCOME', 'EXPENSE', 'REFUND'].includes(payload.txType) ? payload.txType : 'EXPENSE';
+  const amount = toSafeRupiahInt(payload.amount);
+  if (amount <= 0) {
+    return { success: false, reason: 'Nominal transaksi harus lebih dari Rp 0.' };
+  }
+
+  const rawDate = String(payload.txDate || '').trim();
+  const dateKey = extractDateKey(rawDate);
+  if (!dateKey || isNaN(Date.parse(dateKey))) {
+    return { success: false, reason: 'Tanggal transaksi tidak valid.' };
+  }
+
+  const description = String(payload.description || '').trim();
+  if (!description) {
+    return { success: false, reason: 'Deskripsi atau keterangan transaksi wajib diisi.' };
+  }
+
+  const categories = db.financeCategories || INITIAL_FINANCE_CATEGORIES;
+  const matchedCat = categories.find(c => c.categoryId === payload.categoryId);
+  if (!matchedCat) {
+    return { success: false, reason: 'Kategori transaksi wajib dipilih.' };
+  }
+
+  const account = String(payload.account || '').trim() || 'Transfer Bank BCA';
+  const orderId = String(payload.orderId || '').trim() || null;
+  if (orderId && !(db.orders || []).some(o => o.orderId === orderId)) {
+    return { success: false, reason: `Kode order ${orderId} tidak ditemukan.` };
+  }
+
+  const timeMatch = rawDate.match(/(\d{2}:\d{2})/);
+  const txDate = timeMatch ? `${dateKey} ${timeMatch[1]}` : `${dateKey} ${getNowTimestampStr().split(' ')[1]}`;
+
+  const tx = {
+    txId: generateNextTxId(db),
+    orderId,
+    poId: payload.poId || null,
+    txType,
+    categoryId: matchedCat.categoryId,
+    categoryName: matchedCat.name,
+    account,
+    amount,
+    description,
+    txDate,
+    source: payload.source || 'MANUAL',
+    idempotencyKey: payload.idempotencyKey || null
+  };
+
+  db.financeLedger.unshift(tx);
+
+  if (orderId) {
+    if (txType === 'INCOME') recalculateOrderPaymentFromLedger(db, orderId);
+    if (txType === 'EXPENSE') recalculateOrderHppFromExpenses(db, orderId);
+  }
+
+  saveAndSyncDB(db, `Catatan keuangan ${tx.txId} (${formatRupiah(amount)}) berhasil ditambahkan.`);
+  return { success: true, transaction: tx };
+}
+
+function updateFinanceTransaction(txId, updates) {
+  const db = getDB();
+  const tx = (db.financeLedger || []).find(t => t.txId === txId);
+  if (!tx) return { success: false, reason: 'Catatan transaksi tidak ditemukan.' };
+
+  const prevOrderId = tx.orderId;
+  const txType = ['INCOME', 'EXPENSE', 'REFUND'].includes(updates.txType) ? updates.txType : tx.txType;
+  const amount = toSafeRupiahInt(updates.amount);
+  if (amount <= 0) {
+    return { success: false, reason: 'Nominal transaksi harus lebih dari Rp 0.' };
+  }
+
+  const rawDate = String(updates.txDate || '').trim();
+  const dateKey = extractDateKey(rawDate);
+  if (!dateKey || isNaN(Date.parse(dateKey))) {
+    return { success: false, reason: 'Tanggal transaksi tidak valid.' };
+  }
+
+  const description = String(updates.description || '').trim();
+  if (!description) {
+    return { success: false, reason: 'Deskripsi atau keterangan transaksi wajib diisi.' };
+  }
+
+  const categories = db.financeCategories || INITIAL_FINANCE_CATEGORIES;
+  const matchedCat = categories.find(c => c.categoryId === updates.categoryId);
+  if (!matchedCat) {
+    return { success: false, reason: 'Kategori transaksi wajib dipilih.' };
+  }
+
+  const orderId = String(updates.orderId || '').trim() || null;
+  if (orderId && !(db.orders || []).some(o => o.orderId === orderId)) {
+    return { success: false, reason: `Kode order ${orderId} tidak ditemukan.` };
+  }
+
+  const oldTime = String(tx.txDate || '').match(/(\d{2}:\d{2})/);
+  const newTime = rawDate.match(/(\d{2}:\d{2})/);
+  const timePart = newTime ? newTime[1] : (oldTime ? oldTime[1] : '00:00');
+
+  tx.txType = txType;
+  tx.amount = amount;
+  tx.categoryId = matchedCat.categoryId;
+  tx.categoryName = matchedCat.name;
+  tx.account = String(updates.account || '').trim() || tx.account || 'Transfer Bank BCA';
+  tx.orderId = orderId;
+  tx.description = description;
+  tx.txDate = `${dateKey} ${timePart}`;
+
+  if (prevOrderId) {
+    recalculateOrderPaymentFromLedger(db, prevOrderId);
+    recalculateOrderHppFromExpenses(db, prevOrderId);
+  }
+  if (orderId && orderId !== prevOrderId) {
+    recalculateOrderPaymentFromLedger(db, orderId);
+    recalculateOrderHppFromExpenses(db, orderId);
+  }
+
+  saveAndSyncDB(db, `Catatan keuangan ${tx.txId} berhasil diperbarui.`);
+  return { success: true, transaction: tx };
+}
+
+function deleteFinanceTransaction(txId) {
+  const db = getDB();
+  const idx = (db.financeLedger || []).findIndex(t => t.txId === txId);
+  if (idx === -1) return { success: false, reason: 'Catatan transaksi tidak ditemukan.' };
+
+  const [removed] = db.financeLedger.splice(idx, 1);
+
+  if (removed && removed.orderId) {
+    if (removed.txType === 'INCOME') recalculateOrderPaymentFromLedger(db, removed.orderId);
+    if (removed.txType === 'EXPENSE') recalculateOrderHppFromExpenses(db, removed.orderId);
+  }
+
+  saveAndSyncDB(db, `Catatan keuangan ${removed.txId} berhasil dihapus.`);
+  return { success: true, removed };
+}
+
+function addFinanceCategory(catData) {
+  const db = getDB();
+  const name = String(catData && catData.name ? catData.name : '').trim();
+  const txType = ['INCOME', 'EXPENSE', 'REFUND'].includes(catData && catData.txType) ? catData.txType : 'EXPENSE';
+  if (!name) return { success: false, reason: 'Nama kategori wajib diisi.' };
+
+  const duplicate = (db.financeCategories || []).some(c => c.name.toLowerCase() === name.toLowerCase() && c.txType === txType);
+  if (duplicate) return { success: false, reason: `Kategori "${name}" sudah ada untuk tipe ini.` };
+
+  const prefix = txType === 'INCOME' ? 'CAT-INC' : (txType === 'REFUND' ? 'CAT-REF' : 'CAT-EXP');
+  const slug = name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 14) || 'CUSTOM';
+  const categoryId = `${prefix}-${slug}-${String((db.financeCategories || []).length + 1)}`;
+
+  const newCat = { categoryId, name, txType, isDefault: false };
+  db.financeCategories.push(newCat);
+  saveAndSyncDB(db, `Kategori "${name}" berhasil ditambahkan.`);
+  return { success: true, category: newCat };
+}
+
+function deleteFinanceCategory(categoryId) {
+  const db = getDB();
+  const cat = (db.financeCategories || []).find(c => c.categoryId === categoryId);
+  if (!cat) return { success: false, reason: 'Kategori tidak ditemukan.' };
+  if (cat.isDefault) return { success: false, reason: 'Kategori bawaan sistem tidak dapat dihapus.' };
+
+  const isUsed = (db.financeLedger || []).some(t => t.categoryId === categoryId);
+  if (isUsed) {
+    return { success: false, reason: `Kategori "${cat.name}" masih digunakan oleh catatan transaksi.` };
+  }
+
+  db.financeCategories = db.financeCategories.filter(c => c.categoryId !== categoryId);
+  saveAndSyncDB(db, `Kategori "${cat.name}" berhasil dihapus.`);
+  return { success: true };
+}
+
+function matchDateInPeriod(dateStr, filters) {
+  const period = (filters && filters.period) || 'ALL';
+  if (period === 'ALL') return true;
+  const dateKey = extractDateKey(dateStr);
+  if (!dateKey) return false;
+
+  const today = getTodayDateStr();
+  if (period === 'TODAY') return dateKey === today;
+  if (period === 'MONTH') return dateKey.slice(0, 7) === today.slice(0, 7);
+  if (period === '7D') {
+    const now = new Date(`${today}T00:00:00`);
+    const past = new Date(now.getTime() - 6 * 86400000);
+    const pastKey = `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, '0')}-${String(past.getDate()).padStart(2, '0')}`;
+    return dateKey >= pastKey && dateKey <= today;
+  }
+  if (period === 'CUSTOM') {
+    const from = filters.dateFrom ? extractDateKey(filters.dateFrom) : '';
+    const to = filters.dateTo ? extractDateKey(filters.dateTo) : '';
+    if (from && dateKey < from) return false;
+    if (to && dateKey > to) return false;
+    return true;
+  }
+  return true;
+}
+
+// Single Source of Truth: Dipakai oleh KPI Dashboard, Ringkasan Keuangan, Tabel Kas, Piutang, HPP, & Laporan Laba-Rugi
+function getFinanceReport(filters = {}, providedDb = null) {
+  const db = providedDb || getDB();
+  const ledger = Array.isArray(db.financeLedger) ? db.financeLedger : [];
+  const orders = Array.isArray(db.orders) ? db.orders : [];
+  const customers = Array.isArray(db.customers) ? db.customers : [];
+  const categories = Array.isArray(db.financeCategories) && db.financeCategories.length > 0 ? db.financeCategories : INITIAL_FINANCE_CATEGORIES;
+  const accounts = Array.isArray(db.financeAccounts) && db.financeAccounts.length > 0 ? db.financeAccounts : INITIAL_FINANCE_ACCOUNTS;
+
+  const orderFilter = (filters.orderId && filters.orderId !== 'ALL') ? String(filters.orderId).trim() : '';
+
+  // 1. Period + Order scoped transactions (for summary, charts, accounts, P&L)
+  const periodTransactions = ledger
+    .filter(tx => {
+      if (!matchDateInPeriod(tx.txDate, filters)) return false;
+      if (orderFilter && tx.orderId !== orderFilter) return false;
+      return true;
+    })
+    .slice()
+    .sort((a, b) => String(b.txDate || '').localeCompare(String(a.txDate || '')) || String(b.txId || '').localeCompare(String(a.txId || '')));
+
+  // 2. Table scoped transactions (adds type, category, account, search)
+  const searchLower = String(filters.search || '').trim().toLowerCase();
+  const filteredTransactions = periodTransactions.filter(tx => {
+    if (filters.txType && filters.txType !== 'ALL' && tx.txType !== filters.txType) return false;
+    if (filters.categoryId && filters.categoryId !== 'ALL' && tx.categoryId !== filters.categoryId) return false;
+    if (filters.account && filters.account !== 'ALL' && tx.account !== filters.account) return false;
+    if (searchLower) {
+      const hay = `${tx.txId || ''} ${tx.orderId || ''} ${tx.poId || ''} ${tx.categoryName || ''} ${tx.account || ''} ${tx.description || ''}`.toLowerCase();
+      if (!hay.includes(searchLower)) return false;
+    }
+    return true;
+  });
+
+  // 3. Income & Expense Totals
+  let dpIncome = 0;
+  let fullIncome = 0;
+  let otherIncome = 0;
+  let totalIncome = 0;
+  let totalExpenseOperational = 0;
+  let totalRefund = 0;
+
+  let expFabric = 0;
+  let expPackaging = 0;
+  let expMakloon = 0;
+  let expShipping = 0;
+  let expOperational = 0;
+
+  const expenseMap = new Map();
+  const categoryStatsMap = new Map();
+  categories.forEach(c => {
+    categoryStatsMap.set(c.categoryId, {
+      categoryId: c.categoryId,
+      name: c.name,
+      txType: c.txType,
+      isDefault: Boolean(c.isDefault),
+      count: 0,
+      totalAmount: 0
+    });
+  });
+
+  const accountMap = new Map();
+  accounts.forEach(acc => {
+    accountMap.set(acc, { account: acc, income: 0, expense: 0, balance: 0, txCount: 0 });
+  });
+
+  periodTransactions.forEach(tx => {
+    const amt = toSafeRupiahInt(tx.amount);
+    const catId = tx.categoryId || (tx.txType === 'INCOME' ? 'CAT-INC-OTHER' : (tx.txType === 'REFUND' ? 'CAT-REF-ORDER' : 'CAT-EXP-OP'));
+    const catName = tx.categoryName || 'Lainnya';
+    const accName = tx.account || 'Transfer Bank BCA';
+
+    if (!categoryStatsMap.has(catId)) {
+      categoryStatsMap.set(catId, { categoryId: catId, name: catName, txType: tx.txType, isDefault: false, count: 0, totalAmount: 0 });
+    }
+    const catStat = categoryStatsMap.get(catId);
+    catStat.count += 1;
+    catStat.totalAmount += amt;
+
+    if (!accountMap.has(accName)) {
+      accountMap.set(accName, { account: accName, income: 0, expense: 0, balance: 0, txCount: 0 });
+    }
+    const accStat = accountMap.get(accName);
+    accStat.txCount += 1;
+
+    if (tx.txType === 'INCOME') {
+      totalIncome += amt;
+      accStat.income += amt;
+      accStat.balance += amt;
+      if (catId === 'CAT-INC-DP') dpIncome += amt;
+      else if (catId === 'CAT-INC-FULL') fullIncome += amt;
+      else otherIncome += amt;
+    } else if (tx.txType === 'REFUND') {
+      totalRefund += amt;
+      accStat.expense += amt;
+      accStat.balance -= amt;
+    } else {
+      totalExpenseOperational += amt;
+      accStat.expense += amt;
+      accStat.balance -= amt;
+
+      if (!expenseMap.has(catId)) {
+        expenseMap.set(catId, { categoryId: catId, name: catName, amount: 0, count: 0 });
+      }
+      const eItem = expenseMap.get(catId);
+      eItem.amount += amt;
+      eItem.count += 1;
+
+      if (catId === 'CAT-EXP-FABRIC') expFabric += amt;
+      else if (catId === 'CAT-EXP-PACK') expPackaging += amt;
+      else if (catId === 'CAT-EXP-MAKLOON') expMakloon += amt;
+      else if (catId === 'CAT-EXP-SHIP') expShipping += amt;
+      else expOperational += amt;
+    }
+  });
+
+  const totalExpense = totalExpenseOperational + totalRefund;
+  const netCash = totalIncome - totalExpense;
+
+  const expenseBreakdown = Array.from(expenseMap.values())
+    .sort((a, b) => b.amount - a.amount)
+    .map(item => ({
+      ...item,
+      pctOfExpense: totalExpenseOperational > 0 ? Math.round((item.amount / totalExpenseOperational) * 100) : 0
+    }));
+
+  // 4. Scoped Orders (Receivables & HPP)
+  const scopedOrders = orders.filter(o => {
+    if (orderFilter && o.orderId !== orderFilter) return false;
+    if (filters.period && filters.period !== 'ALL' && !matchDateInPeriod(o.createdAt, filters)) return false;
+    return true;
+  });
+
+  let totalOrderBill = 0;
+  let totalOrderPaid = 0;
+  let totalReceivable = 0;
+  let totalHpp = 0;
+  let unverifiedDpOrdersCount = 0;
+  let receivableOrdersCount = 0;
+
+  const orderRows = scopedOrders.map(o => {
+    const cust = customers.find(c => c.customerId === o.customerId) || {};
+    const isClosed = o.kanbanStage === 'CANCELLED' || o.kanbanStage === 'RETURNED' || Boolean(o.cancelled) || Boolean(o.returned);
+    const totalPrice = toSafeRupiahInt(o.totalPrice);
+    const dpTarget = toSafeRupiahInt(o.dpAmount) || Math.round(totalPrice * 0.5);
+    const paidAmount = toSafeRupiahInt(o.paidAmount);
+    const remaining = isClosed ? 0 : Math.max(0, totalPrice - paidAmount);
+    const hppTotal = o.hppTotal !== undefined ? toSafeRupiahInt(o.hppTotal) : Math.round(totalPrice * 0.65);
+    const directExpenses = ledger
+      .filter(t => t.orderId === o.orderId && t.txType === 'EXPENSE')
+      .reduce((s, t) => s + toSafeRupiahInt(t.amount), 0);
+    const estProfit = totalPrice - hppTotal;
+    const marginPct = totalPrice > 0 ? Math.round((estProfit / totalPrice) * 100) : 0;
+    const isLunas = o.paymentStatus === 'LUNAS' || (totalPrice > 0 && paidAmount >= totalPrice);
+    const needsDpVerify = !isClosed && !isLunas && paidAmount < dpTarget;
+
+    if (!isClosed) {
+      totalOrderBill += totalPrice;
+      totalOrderPaid += paidAmount;
+      totalReceivable += remaining;
+      totalHpp += hppTotal;
+      if (needsDpVerify) unverifiedDpOrdersCount += 1;
+      if (remaining > 0) receivableOrdersCount += 1;
+    }
+
+    return {
+      orderId: o.orderId,
+      createdAt: o.createdAt || '-',
+      customerId: o.customerId,
+      customerName: cust.name || 'Klien',
+      customerOrg: cust.organization || 'Umum',
+      serviceName: o.serviceName || o.serviceId,
+      qty: toSafeRupiahInt(o.qty),
+      totalPrice,
+      dpTarget,
+      paidAmount,
+      remaining,
+      hppTotal,
+      directExpenses,
+      estProfit,
+      marginPct,
+      paymentStatus: o.paymentStatus || 'UNPAID',
+      kanbanStage: o.kanbanStage || 'MENUNGGU_DP',
+      isClosed,
+      isLunas,
+      needsDpVerify
+    };
+  });
+
+  const estimatedProjectProfit = totalOrderBill - totalHpp;
+  const cashMarginPct = totalIncome > 0 ? Math.round((netCash / totalIncome) * 100) : 0;
+  const projectMarginPct = totalOrderBill > 0 ? Math.round((estimatedProjectProfit / totalOrderBill) * 100) : 0;
+
+  return {
+    summary: {
+      totalIncome,
+      dpIncome,
+      fullIncome,
+      otherIncome,
+      totalExpenseOperational,
+      totalRefund,
+      totalExpense,
+      netCash,
+      totalOrderBill,
+      totalOrderPaid,
+      totalReceivable,
+      totalHpp,
+      estimatedProjectProfit,
+      cashMarginPct,
+      projectMarginPct,
+      unverifiedDpOrdersCount,
+      receivableOrdersCount
+    },
+    plBreakdown: {
+      income: {
+        dp50: dpIncome,
+        pelunasan: fullIncome,
+        other: otherIncome,
+        total: totalIncome
+      },
+      expense: {
+        fabric: expFabric,
+        packaging: expPackaging,
+        makloon: expMakloon,
+        shipping: expShipping,
+        operationalAndPo: expOperational,
+        refund: totalRefund,
+        total: totalExpense
+      },
+      summary: {
+        grossProfitOrNetCash: netCash,
+        receivable: totalReceivable,
+        totalOrderBill,
+        totalOrderPaid,
+        cashMarginPct,
+        projectMarginPct
+      }
+    },
+    expenseBreakdown,
+    accountSummary: Array.from(accountMap.values()),
+    categoryStats: Array.from(categoryStatsMap.values()),
+    orderRows,
+    periodTransactions,
+    filteredTransactions
+  };
+}
+
 // Global Export to Window
 window.DrizzleApp = {
   // Core DB & D1 Sync
@@ -1606,6 +2427,10 @@ window.DrizzleApp = {
 
   // Formatting & Helpers
   formatRupiah,
+  toSafeRupiahInt,
+  formatTanggalID,
+  extractDateKey,
+  getTodayDateStr,
   escapeHTML,
   cleanPhoneNumber,
   isValidPhoneNumber,
@@ -1636,9 +2461,18 @@ window.DrizzleApp = {
   receivePurchaseOrder,
   createAutoPO,
 
-  // ERP Payment (flexible)
+  // ERP Payment & Catatan Keuangan (Single Source of Truth)
   recordPayment,
   updatePaymentStatus, // legacy alias
+  addFinanceTransaction,
+  updateFinanceTransaction,
+  deleteFinanceTransaction,
+  addFinanceCategory,
+  deleteFinanceCategory,
+  getFinanceReport,
+  ensureFinanceConsistency,
+  INITIAL_FINANCE_CATEGORIES,
+  INITIAL_FINANCE_ACCOUNTS,
 
   // ERP Shipping
   updateShippingInfo,

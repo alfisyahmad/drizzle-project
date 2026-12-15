@@ -269,6 +269,46 @@ async function mirrorRelationalTables(db, state) {
       });
     }
 
+    const categories = Array.isArray(state.financeCategories) ? state.financeCategories : [];
+    if (categories.length > 0) {
+      stmts.push(db.prepare('DELETE FROM finance_categories'));
+      categories.forEach((cat) => {
+        stmts.push(
+          db.prepare(
+            'INSERT OR REPLACE INTO finance_categories (category_id, name, tx_type, is_default) VALUES (?, ?, ?, ?)'
+          ).bind(
+            cat.categoryId || 'CAT-OTHER',
+            cat.name || 'Lainnya',
+            cat.txType || 'EXPENSE',
+            cat.isDefault ? 1 : 0
+          )
+        );
+      });
+    }
+
+    const ledger = Array.isArray(state.financeLedger) ? state.financeLedger : [];
+    stmts.push(db.prepare('DELETE FROM finance_ledger'));
+    ledger.forEach((tx, idx) => {
+      stmts.push(
+        db.prepare(
+          'INSERT INTO finance_ledger (tx_id, tx_date, tx_type, category_id, category_name, account_name, order_code, po_code, amount, description, source, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(
+          tx.txId || `TRX-${String(idx + 1).padStart(3, '0')}`,
+          tx.txDate || new Date().toISOString().slice(0, 16).replace('T', ' '),
+          tx.txType || 'EXPENSE',
+          tx.categoryId || null,
+          tx.categoryName || null,
+          tx.account || 'Transfer Bank BCA',
+          tx.orderId || null,
+          tx.poId || null,
+          Math.round(Number(tx.amount) || 0),
+          tx.description || tx.note || '',
+          tx.source || 'MANUAL',
+          tx.idempotencyKey || null
+        )
+      );
+    });
+
     await db.batch(stmts);
   } catch (err) {
     console.warn('[Worker] Relational mirror skipped/partial:', err && err.message ? err.message : err);

@@ -1,0 +1,948 @@
+/**
+ * DrizzleOS — Catatan Keuangan & Laporan Laba-Rugi Module
+ * Terintegrasi penuh dengan window.DrizzleApp (Single Source of Truth)
+ */
+
+(function () {
+  const esc = (s) => (window.DrizzleApp && window.DrizzleApp.escapeHTML)
+    ? window.DrizzleApp.escapeHTML(s)
+    : String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+  const fmtRp = (n) => (window.DrizzleApp ? window.DrizzleApp.formatRupiah(n) : `Rp ${Math.round(Number(n) || 0)}`);
+  const fmtDate = (d, withTime = false) => (window.DrizzleApp && window.DrizzleApp.formatTanggalID)
+    ? window.DrizzleApp.formatTanggalID(d, withTime)
+    : (d || '-');
+
+  const state = {
+    subTab: 'overview',
+    period: 'ALL',
+    dateFrom: '',
+    dateTo: '',
+    orderId: 'ALL',
+    txType: 'ALL',
+    categoryId: 'ALL',
+    account: 'ALL',
+    search: '',
+    sortBy: 'DATE_DESC',
+    page: 1,
+    pageSize: 10,
+    editingTxId: null
+  };
+
+  function getPeriodLabel() {
+    if (state.period === 'TODAY') return `Hari Ini (${fmtDate(window.DrizzleApp.getTodayDateStr())})`;
+    if (state.period === '7D') return '7 Hari Terakhir';
+    if (state.period === 'MONTH') return 'Bulan Ini';
+    if (state.period === 'CUSTOM') {
+      const from = state.dateFrom ? fmtDate(state.dateFrom) : 'Awal';
+      const to = state.dateTo ? fmtDate(state.dateTo) : 'Sekarang';
+      return `${from} s/d ${to}`;
+    }
+    return 'Semua Periode';
+  }
+
+  function getCurrentFilters() {
+    return {
+      period: state.period,
+      dateFrom: state.dateFrom,
+      dateTo: state.dateTo,
+      orderId: state.orderId,
+      txType: state.txType,
+      categoryId: state.categoryId,
+      account: state.account,
+      search: state.search
+    };
+  }
+
+  function sortTransactions(list) {
+    const arr = list.slice();
+    if (state.sortBy === 'DATE_ASC') {
+      return arr.sort((a, b) => String(a.txDate || '').localeCompare(String(b.txDate || '')) || String(a.txId || '').localeCompare(String(b.txId || '')));
+    }
+    if (state.sortBy === 'AMOUNT_DESC') {
+      return arr.sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
+    }
+    if (state.sortBy === 'AMOUNT_ASC') {
+      return arr.sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0));
+    }
+    return arr.sort((a, b) => String(b.txDate || '').localeCompare(String(a.txDate || '')) || String(b.txId || '').localeCompare(String(a.txId || '')));
+  }
+
+  function switchFinanceSubTab(subTab) {
+    state.subTab = subTab;
+    const tabs = ['overview', 'transactions', 'accounts', 'categories', 'report'];
+    tabs.forEach((t) => {
+      const panel = document.getElementById(`fin-panel-${t}`);
+      const btn = document.getElementById(`fin-subbtn-${t}`);
+      if (panel) panel.classList.toggle('hidden', t !== subTab);
+      if (btn) {
+        btn.className = t === subTab
+          ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-brand text-white shadow-sm transition whitespace-nowrap'
+          : 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-canvas text-muted hover:text-dark border border-borderCard transition whitespace-nowrap';
+      }
+    });
+    renderFinanceModule();
+  }
+
+  function populateOrderAndFilterSelects(db) {
+    const orders = db.orders || [];
+    const categories = db.financeCategories || window.DrizzleApp.INITIAL_FINANCE_CATEGORIES || [];
+    const accounts = db.financeAccounts || window.DrizzleApp.INITIAL_FINANCE_ACCOUNTS || [];
+
+    const orderSel = document.getElementById('fin-filter-order');
+    if (orderSel) {
+      const current = state.orderId;
+      orderSel.innerHTML = '<option value="ALL">Semua Pesanan (Umum + Order)</option>';
+      orders.forEach((o) => {
+        const opt = document.createElement('option');
+        opt.value = o.orderId;
+        opt.textContent = `${o.orderId} — ${o.serviceName || o.serviceId}`;
+        orderSel.appendChild(opt);
+      });
+      orderSel.value = orders.some(o => o.orderId === current) ? current : 'ALL';
+      state.orderId = orderSel.value;
+    }
+
+    const catFilterSel = document.getElementById('fin-tx-filter-category');
+    if (catFilterSel) {
+      const current = state.categoryId;
+      catFilterSel.innerHTML = '<option value="ALL">Semua Kategori</option>';
+      categories.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.categoryId;
+        const typeLabel = c.txType === 'INCOME' ? 'Masuk' : (c.txType === 'REFUND' ? 'Refund' : 'Keluar');
+        opt.textContent = `${c.name} (${typeLabel})`;
+        catFilterSel.appendChild(opt);
+      });
+      catFilterSel.value = categories.some(c => c.categoryId === current) ? current : 'ALL';
+      state.categoryId = catFilterSel.value;
+    }
+
+    const accFilterSel = document.getElementById('fin-tx-filter-account');
+    if (accFilterSel) {
+      const current = state.account;
+      accFilterSel.innerHTML = '<option value="ALL">Semua Akun / Kas</option>';
+      accounts.forEach((a) => {
+        const opt = document.createElement('option');
+        opt.value = a;
+        opt.textContent = a;
+        accFilterSel.appendChild(opt);
+      });
+      accFilterSel.value = accounts.includes(current) ? current : 'ALL';
+      state.account = accFilterSel.value;
+    }
+
+    // Also keep payment modal account selector synced
+    const payAccSel = document.getElementById('payment-account-input');
+    if (payAccSel) {
+      const prev = payAccSel.value;
+      payAccSel.innerHTML = '';
+      accounts.forEach((a) => {
+        const opt = document.createElement('option');
+        opt.value = a;
+        opt.textContent = a;
+        payAccSel.appendChild(opt);
+      });
+      payAccSel.value = accounts.includes(prev) ? prev : (accounts[0] || 'Transfer Bank BCA');
+    }
+  }
+
+  function renderOrderLinkBadge(orderId) {
+    if (!orderId) return '<span class="text-muted text-[11px] font-mono">Umum / Non-Order</span>';
+    return `<button type="button" onclick="window.DrizzleFinance.openOrderDetailModal('${esc(orderId)}')" class="font-mono font-bold text-brand hover:text-brandDark underline decoration-dotted underline-offset-2 text-[11px]" title="Lihat detail pesanan & keuangan ${esc(orderId)}">${esc(orderId)}</button>`;
+  }
+
+  function renderTypeBadge(txType) {
+    if (txType === 'INCOME') {
+      return '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-mono font-bold border border-emerald-200 text-[10px]">KAS MASUK</span>';
+    }
+    if (txType === 'REFUND') {
+      return '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-mono font-bold border border-amber-200 text-[10px]">REFUND</span>';
+    }
+    return '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-mono font-bold border border-rose-200 text-[10px]">KAS KELUAR</span>';
+  }
+
+  function renderOverview(report) {
+    const s = report.summary;
+    const setEl = (id, text, cls = null) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      if (cls) el.className = cls;
+    };
+
+    setEl('fin-total-income', fmtRp(s.totalIncome));
+    setEl('fin-total-expense', fmtRp(s.totalExpense));
+    setEl('fin-total-receivable', fmtRp(s.totalReceivable));
+    setEl(
+      'fin-net-cash',
+      fmtRp(s.netCash),
+      `text-lg font-bold font-mono mt-1 tabular-nums ${s.netCash >= 0 ? 'text-emerald-700' : 'text-rose-600'}`
+    );
+    setEl(
+      'fin-profit-margin',
+      `${s.cashMarginPct >= 0 ? '+' : ''}${s.cashMarginPct}%`,
+      `text-lg font-bold font-mono mt-1 tabular-nums ${s.cashMarginPct >= 0 ? 'text-brand' : 'text-rose-600'}`
+    );
+    setEl('fin-margin-sub', `Margin HPP Proyek: ${s.projectMarginPct}%`);
+
+    // Visual Pemasukan vs Pengeluaran
+    const vsBox = document.getElementById('fin-income-vs-expense-box');
+    if (vsBox) {
+      const totalFlow = s.totalIncome + s.totalExpense;
+      const inPct = totalFlow > 0 ? Math.round((s.totalIncome / totalFlow) * 100) : 0;
+      const outPct = totalFlow > 0 ? Math.max(0, 100 - inPct) : 0;
+
+      vsBox.innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between items-center font-mono text-[11px]">
+            <span class="text-emerald-700 font-bold">Pemasukan (${inPct}%)</span>
+            <span class="text-rose-700 font-bold">Pengeluaran (${outPct}%)</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-canvas border border-borderCard overflow-hidden flex">
+            <div style="width: ${inPct}%" class="bg-emerald-500 h-full transition-all duration-300"></div>
+            <div style="width: ${outPct}%" class="bg-rose-500 h-full transition-all duration-300"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-2">
+            <div class="p-2.5 rounded-lg bg-canvas border border-borderCard">
+              <span class="text-[10px] font-mono text-muted uppercase block">DP 50% Diterima</span>
+              <strong class="font-mono text-emerald-700 text-xs">${fmtRp(s.dpIncome)}</strong>
+            </div>
+            <div class="p-2.5 rounded-lg bg-canvas border border-borderCard">
+              <span class="text-[10px] font-mono text-muted uppercase block">Pelunasan &amp; Lainnya</span>
+              <strong class="font-mono text-emerald-700 text-xs">${fmtRp(s.fullIncome + s.otherIncome)}</strong>
+            </div>
+            <div class="p-2.5 rounded-lg bg-canvas border border-borderCard">
+              <span class="text-[10px] font-mono text-muted uppercase block">Beban Bahan, PO &amp; Ops</span>
+              <strong class="font-mono text-rose-700 text-xs">${fmtRp(s.totalExpenseOperational)}</strong>
+            </div>
+            <div class="p-2.5 rounded-lg bg-canvas border border-borderCard">
+              <span class="text-[10px] font-mono text-muted uppercase block">Refund Pembatalan / Retur</span>
+              <strong class="font-mono text-amber-700 text-xs">${fmtRp(s.totalRefund)}</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Komposisi Pengeluaran per Kategori
+    const compBox = document.getElementById('fin-expense-composition-box');
+    if (compBox) {
+      if (report.expenseBreakdown.length === 0) {
+        compBox.innerHTML = '<div class="py-8 text-center text-xs text-muted">Belum ada catatan pengeluaran pada periode &amp; filter terpilih.</div>';
+      } else {
+        compBox.innerHTML = report.expenseBreakdown.map((item) => `
+          <div class="space-y-1">
+            <div class="flex justify-between items-center text-xs gap-2">
+              <span class="font-semibold text-dark truncate">${esc(item.name)} <span class="text-[10px] font-mono text-muted">(${item.count}x)</span></span>
+              <span class="font-mono font-bold text-dark whitespace-nowrap">${fmtRp(item.amount)} <span class="text-[10px] text-muted">(${item.pctOfExpense}%)</span></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-canvas border border-borderCard overflow-hidden">
+              <div style="width: ${Math.max(4, item.pctOfExpense)}%" class="h-full bg-brand rounded-full transition-all duration-300"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Daftar Transaksi Terbaru (Overview)
+    const recentBody = document.getElementById('fin-recent-ledger-body');
+    if (recentBody) {
+      const recent = report.periodTransactions.slice(0, 6);
+      if (recent.length === 0) {
+        recentBody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-muted text-xs">Belum ada catatan keuangan pada periode ini. Klik <strong>+ Catat Transaksi</strong> untuk menambah catatan kas.</td></tr>';
+      } else {
+        recentBody.innerHTML = recent.map((tx) => {
+          const isIncome = tx.txType === 'INCOME';
+          return `
+            <tr class="hover:bg-canvas/50 transition">
+              <td class="px-4 py-2.5 font-mono text-[11px] text-muted whitespace-nowrap">${esc(fmtDate(tx.txDate, true))}</td>
+              <td class="px-4 py-2.5">${renderTypeBadge(tx.txType)}</td>
+              <td class="px-4 py-2.5 text-xs font-medium text-dark">${esc(tx.categoryName || '-')}</td>
+              <td class="px-4 py-2.5">${tx.orderId ? renderOrderLinkBadge(tx.orderId) : `<span class="font-mono text-[11px] text-muted">${esc(tx.poId || 'Umum')}</span>`}</td>
+              <td class="px-4 py-2.5 text-xs text-dark">${esc(tx.description || '-')}</td>
+              <td class="px-4 py-2.5 text-right font-mono font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">${isIncome ? '+' : '-'}${fmtRp(tx.amount)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+  }
+
+  function renderTransactionsTable(report) {
+    const tbody = document.getElementById('ledger-table-body');
+    if (!tbody) return;
+
+    const sorted = sortTransactions(report.filteredTransactions);
+    const totalItems = sorted.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / state.pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+
+    const startIdx = (state.page - 1) * state.pageSize;
+    const pageItems = sorted.slice(startIdx, startIdx + state.pageSize);
+
+    const countEl = document.getElementById('fin-tx-pagination-info');
+    if (countEl) {
+      countEl.textContent = totalItems === 0
+        ? '0 transaksi ditemukan'
+        : `Menampilkan ${startIdx + 1}–${Math.min(startIdx + state.pageSize, totalItems)} dari ${totalItems} catatan`;
+    }
+
+    const pageEl = document.getElementById('fin-tx-page-label');
+    if (pageEl) pageEl.textContent = `Hal ${state.page} / ${totalPages}`;
+
+    const prevBtn = document.getElementById('fin-tx-prev-btn');
+    const nextBtn = document.getElementById('fin-tx-next-btn');
+    if (prevBtn) prevBtn.disabled = state.page <= 1;
+    if (nextBtn) nextBtn.disabled = state.page >= totalPages;
+
+    if (pageItems.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-muted text-xs">Tidak ada catatan transaksi yang sesuai dengan filter.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = pageItems.map((l) => {
+      const isIncome = l.txType === 'INCOME';
+      const refHtml = l.orderId
+        ? renderOrderLinkBadge(l.orderId)
+        : `<span class="font-mono text-[11px] text-muted">${esc(l.poId || '-')}</span>`;
+
+      return `
+        <tr class="hover:bg-canvas/50 transition">
+          <td class="px-3.5 py-3 font-mono font-bold text-dark whitespace-nowrap">${esc(l.txId)}</td>
+          <td class="px-3.5 py-3 font-mono text-muted text-[11px] whitespace-nowrap">${esc(fmtDate(l.txDate, true))}</td>
+          <td class="px-3.5 py-3 whitespace-nowrap">${renderTypeBadge(l.txType)}</td>
+          <td class="px-3.5 py-3 text-xs font-medium text-dark">${esc(l.categoryName || '-')}</td>
+          <td class="px-3.5 py-3 text-[11px] font-mono text-muted whitespace-nowrap">${esc(l.account || 'Transfer Bank BCA')}</td>
+          <td class="px-3.5 py-3 whitespace-nowrap">${refHtml}</td>
+          <td class="px-3.5 py-3 text-dark max-w-xs">${esc(l.description || l.note || '-')}</td>
+          <td class="px-3.5 py-3 text-right font-mono font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">
+            ${isIncome ? '+' : '-'}${fmtRp(l.amount)}
+          </td>
+          <td class="px-3.5 py-3 text-right whitespace-nowrap">
+            <button type="button" onclick="window.DrizzleFinance.openTxModal('${esc(l.txId)}')" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-[10px] font-mono font-bold text-dark mr-1">Ubah</button>
+            <button type="button" onclick="window.DrizzleFinance.deleteTx('${esc(l.txId)}')" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[10px] font-mono font-bold text-rose-700">Hapus</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderAccountsReceivablesAndHpp(report) {
+    // 1. Account Balances
+    const accGrid = document.getElementById('fin-accounts-grid');
+    if (accGrid) {
+      accGrid.innerHTML = report.accountSummary.map((acc) => `
+        <div class="bg-card border border-borderCard rounded-xl p-4 space-y-2 shadow-sm">
+          <div class="flex items-center justify-between">
+            <strong class="font-bold text-xs text-dark">${esc(acc.account)}</strong>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-canvas border border-borderCard text-muted">${acc.txCount} trx</span>
+          </div>
+          <div class="text-base font-extrabold font-mono ${acc.balance >= 0 ? 'text-dark' : 'text-rose-600'}">${fmtRp(acc.balance)}</div>
+          <div class="flex justify-between text-[11px] font-mono pt-1 border-t border-borderCard">
+            <span class="text-emerald-700">+${fmtRp(acc.income)}</span>
+            <span class="text-rose-600">-${fmtRp(acc.expense)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 2. Order Payment & DP 50% Verification Table
+    const payOrdersBody = document.getElementById('payment-orders-table-body');
+    if (payOrdersBody) {
+      if (report.orderRows.length === 0) {
+        payOrdersBody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-muted text-xs">Belum ada pesanan terdaftar pada filter ini.</td></tr>';
+      } else {
+        payOrdersBody.innerHTML = report.orderRows.map((o) => {
+          let badgeHtml = '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-mono font-bold text-[10px]">⚠ Belum Verifikasi DP 50%</span>';
+          if (o.isClosed) {
+            badgeHtml = `<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold text-[10px]">${esc(o.kanbanStage)}</span>`;
+          } else if (o.isLunas) {
+            badgeHtml = '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono font-bold text-[10px]">✓ Lunas Terverifikasi</span>';
+          } else if (o.paidAmount >= o.dpTarget || o.paymentStatus === 'DP_50_PAID') {
+            badgeHtml = '<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-mono font-bold text-[10px]">✓ DP 50% Terverifikasi (Sisa Piutang)</span>';
+          } else if (o.paidAmount > 0) {
+            badgeHtml = '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-mono font-bold text-[10px]">⚠ DP Parsial (&lt; 50%)</span>';
+          }
+
+          let actionHtml = '<span class="text-muted text-[10px] font-mono">—</span>';
+          if (!o.isClosed && !o.isLunas) {
+            if (o.paidAmount === 0) {
+              actionHtml = `
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="verifyDP50Fast('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
+                    ✓ Verifikasi DP 50%
+                  </button>
+                  <button type="button" onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-dark font-mono font-semibold text-[10px] transition whitespace-nowrap" title="Input Nominal Pembayaran">
+                    💳
+                  </button>
+                </div>`;
+            } else {
+              actionHtml = `
+                <button type="button" onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
+                  💳 Catat Pelunasan
+                </button>`;
+            }
+          } else if (o.isLunas) {
+            actionHtml = '<span class="text-emerald-700 font-mono font-bold text-[10px]">✓ Selesai</span>';
+          }
+
+          return `
+            <tr class="hover:bg-canvas/50 transition ${o.needsDpVerify ? 'bg-amber-50/30' : ''}">
+              <td class="px-4 py-3">
+                <div>${renderOrderLinkBadge(o.orderId)}</div>
+                <span class="text-[10px] font-mono text-muted">${esc(o.kanbanStage)}</span>
+              </td>
+              <td class="px-4 py-3">
+                <span class="font-bold text-dark block">${esc(o.customerName)}</span>
+                <span class="text-[11px] text-muted">${esc(o.serviceName)} (${o.qty} pcs)</span>
+              </td>
+              <td class="px-4 py-3 font-mono font-bold text-dark">${fmtRp(o.totalPrice)}</td>
+              <td class="px-4 py-3 font-mono font-bold text-brand">${fmtRp(o.dpTarget)}</td>
+              <td class="px-4 py-3 font-mono text-[11px]">
+                <span class="text-emerald-600 font-bold block">${fmtRp(o.paidAmount)}</span>
+                <span class="${o.remaining > 0 ? 'text-amber-700 font-bold' : 'text-muted'} block">Sisa: ${fmtRp(o.remaining)}</span>
+              </td>
+              <td class="px-4 py-3">${badgeHtml}</td>
+              <td class="px-4 py-3 text-right">${actionHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // 3. HPP & Margin Table
+    const hppBody = document.getElementById('hpp-table-body');
+    if (hppBody) {
+      if (report.orderRows.length === 0) {
+        hppBody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-muted text-xs">Belum ada proyek pesanan pada filter ini.</td></tr>';
+      } else {
+        hppBody.innerHTML = report.orderRows.map((o) => `
+          <tr class="hover:bg-canvas/50 transition">
+            <td class="px-4 py-3">${renderOrderLinkBadge(o.orderId)}</td>
+            <td class="px-4 py-3">
+              <span class="font-bold text-dark block">${esc(o.customerName)}</span>
+              <span class="text-[11px] text-muted">${esc(o.serviceName)}</span>
+            </td>
+            <td class="px-4 py-3 text-center font-mono font-bold">${o.qty} pcs</td>
+            <td class="px-4 py-3 font-mono font-bold text-dark">${fmtRp(o.totalPrice)}</td>
+            <td class="px-4 py-3 font-mono text-rose-600">
+              ${fmtRp(o.hppTotal)}
+              ${o.directExpenses > 0 ? `<span class="block text-[10px] text-muted">(Incl. biaya tercatat: ${fmtRp(o.directExpenses)})</span>` : ''}
+            </td>
+            <td class="px-4 py-3 font-mono font-bold ${o.estProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtRp(o.estProfit)}</td>
+            <td class="px-4 py-3 text-center font-mono font-bold ${o.marginPct >= 30 ? 'text-emerald-600' : (o.marginPct >= 0 ? 'text-amber-600' : 'text-rose-600')}">${o.marginPct}%</td>
+          </tr>
+        `).join('');
+      }
+    }
+  }
+
+  function renderCategoriesPanel(report) {
+    const body = document.getElementById('fin-categories-body');
+    if (!body) return;
+    body.innerHTML = report.categoryStats.map((c) => {
+      const badge = c.txType === 'INCOME'
+        ? '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono font-bold text-[10px]">PEMASUKAN</span>'
+        : (c.txType === 'REFUND'
+            ? '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono font-bold text-[10px]">REFUND</span>'
+            : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold text-[10px]">PENGELUARAN</span>');
+      const action = c.isDefault
+        ? '<span class="text-[10px] font-mono text-muted">Bawaan Sistem</span>'
+        : `<button type="button" onclick="window.DrizzleFinance.removeCategory('${esc(c.categoryId)}')" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[10px] font-mono font-bold">Hapus</button>`;
+      return `
+        <tr class="hover:bg-canvas/50 transition">
+          <td class="px-4 py-2.5 font-bold text-dark text-xs">${esc(c.name)}</td>
+          <td class="px-4 py-2.5">${badge}</td>
+          <td class="px-4 py-2.5 text-center font-mono font-bold">${c.count}</td>
+          <td class="px-4 py-2.5 text-right font-mono font-bold text-dark">${fmtRp(c.totalAmount)}</td>
+          <td class="px-4 py-2.5 text-right">${action}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderPLReport(report, db) {
+    const pl = report.plBreakdown;
+    const s = report.summary;
+    const periodEl = document.getElementById('fin-pl-period-label');
+    if (periodEl) {
+      const orderScope = state.orderId === 'ALL' ? 'Semua Pesanan' : `Order ${state.orderId}`;
+      periodEl.textContent = `Periode: ${getPeriodLabel()} • Cakupan: ${orderScope} • Dicetak: ${fmtDate(window.DrizzleApp.getTodayDateStr())}`;
+    }
+
+    const setPl = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    setPl('pl-inc-dp', fmtRp(pl.income.dp50));
+    setPl('pl-inc-full', fmtRp(pl.income.pelunasan));
+    setPl('pl-inc-other', fmtRp(pl.income.other));
+    setPl('pl-inc-total', fmtRp(pl.income.total));
+
+    setPl('pl-exp-fabric', fmtRp(pl.expense.fabric));
+    setPl('pl-exp-pack', fmtRp(pl.expense.packaging));
+    setPl('pl-exp-makloon', fmtRp(pl.expense.makloon));
+    setPl('pl-exp-ship', fmtRp(pl.expense.shipping));
+    setPl('pl-exp-op', fmtRp(pl.expense.operationalAndPo));
+    setPl('pl-exp-refund', fmtRp(pl.expense.refund));
+    setPl('pl-exp-total', fmtRp(pl.expense.total));
+
+    setPl('pl-net-cash', fmtRp(pl.summary.grossProfitOrNetCash));
+    setPl('pl-total-bill', fmtRp(pl.summary.totalOrderBill));
+    setPl('pl-receivable', fmtRp(pl.summary.receivable));
+    setPl('pl-margin-pct', `${pl.summary.cashMarginPct}% (Kas) / ${pl.summary.projectMarginPct}% (HPP)`);
+
+    const notesEl = document.getElementById('pl-operational-notes');
+    if (notesEl) {
+      const lowMatCount = (db.materials || []).filter(m => m.currentStock <= m.minThreshold).length;
+      const openPoCount = (db.purchaseOrders || []).filter(p => p.poStatus === 'ORDERED').length;
+      notesEl.innerHTML = `
+        <ul class="list-disc pl-4 space-y-1 text-xs text-muted">
+          <li>Tercatat <strong>${report.periodTransactions.length} transaksi kas</strong> pada filter aktif (${report.orderRows.length} pesanan terkait).</li>
+          <li><strong>${s.unverifiedDpOrdersCount} pesanan</strong> belum terverifikasi DP 50% dan <strong>${s.receivableOrdersCount} pesanan</strong> masih memiliki sisa piutang klien sebesar <strong>${fmtRp(s.totalReceivable)}</strong>.</li>
+          <li>Status Gudang SCM: <strong>${lowMatCount} material stok kritis</strong> &amp; <strong>${openPoCount} Purchase Order (ORDERED)</strong> menunggu penerimaan barang.</li>
+        </ul>
+      `;
+    }
+  }
+
+  function renderFinanceModule() {
+    if (!window.DrizzleApp || !window.DrizzleApp.getFinanceReport) return;
+    const db = window.DrizzleApp.getDB();
+    populateOrderAndFilterSelects(db);
+    const report = window.DrizzleApp.getFinanceReport(getCurrentFilters(), db);
+
+    renderOverview(report);
+    renderTransactionsTable(report);
+    renderAccountsReceivablesAndHpp(report);
+    renderCategoriesPanel(report);
+    renderPLReport(report, db);
+  }
+
+  // Filter Event Handlers
+  function setPeriod(period) {
+    state.period = period;
+    state.page = 1;
+    const customBox = document.getElementById('fin-custom-dates');
+    if (customBox) customBox.classList.toggle('hidden', period !== 'CUSTOM');
+    renderFinanceModule();
+  }
+
+  function setFilter(key, value) {
+    state[key] = value;
+    state.page = 1;
+    renderFinanceModule();
+  }
+
+  function resetFilters() {
+    state.period = 'ALL';
+    state.dateFrom = '';
+    state.dateTo = '';
+    state.orderId = 'ALL';
+    state.txType = 'ALL';
+    state.categoryId = 'ALL';
+    state.account = 'ALL';
+    state.search = '';
+    state.sortBy = 'DATE_DESC';
+    state.page = 1;
+
+    const bindVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    bindVal('fin-filter-period', 'ALL');
+    bindVal('fin-date-from', '');
+    bindVal('fin-date-to', '');
+    bindVal('fin-filter-order', 'ALL');
+    bindVal('fin-tx-filter-type', 'ALL');
+    bindVal('fin-tx-filter-category', 'ALL');
+    bindVal('fin-tx-filter-account', 'ALL');
+    bindVal('fin-tx-search', '');
+    bindVal('fin-tx-sort', 'DATE_DESC');
+
+    const customBox = document.getElementById('fin-custom-dates');
+    if (customBox) customBox.classList.add('hidden');
+    renderFinanceModule();
+  }
+
+  function changePage(delta) {
+    state.page = Math.max(1, state.page + delta);
+    renderFinanceModule();
+  }
+
+  // Modal Tambah / Ubah Transaksi
+  function syncTxModalCategories(selectedCatId = null) {
+    const db = window.DrizzleApp.getDB();
+    const typeEl = document.getElementById('fin-tx-type');
+    const catEl = document.getElementById('fin-tx-category');
+    if (!typeEl || !catEl) return;
+
+    const txType = typeEl.value;
+    const cats = (db.financeCategories || []).filter(c => c.txType === txType);
+    catEl.innerHTML = '';
+    cats.forEach((c) => {
+      const opt = document.createElement('option');
+      opt.value = c.categoryId;
+      opt.textContent = c.name;
+      catEl.appendChild(opt);
+    });
+    if (selectedCatId && cats.some(c => c.categoryId === selectedCatId)) {
+      catEl.value = selectedCatId;
+    }
+  }
+
+  function openTxModal(txId = null, prefillOrderId = null, prefillType = 'EXPENSE') {
+    const db = window.DrizzleApp.getDB();
+    state.editingTxId = txId || null;
+
+    const titleEl = document.getElementById('fin-tx-modal-title');
+    const errEl = document.getElementById('fin-tx-error');
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+    }
+
+    const orderSel = document.getElementById('fin-tx-order');
+    if (orderSel) {
+      orderSel.innerHTML = '<option value="">Umum / Non-Order</option>';
+      (db.orders || []).forEach((o) => {
+        const opt = document.createElement('option');
+        opt.value = o.orderId;
+        opt.textContent = `${o.orderId} — ${o.serviceName || o.serviceId}`;
+        orderSel.appendChild(opt);
+      });
+    }
+
+    const accSel = document.getElementById('fin-tx-account');
+    if (accSel) {
+      accSel.innerHTML = '';
+      (db.financeAccounts || window.DrizzleApp.INITIAL_FINANCE_ACCOUNTS || []).forEach((a) => {
+        const opt = document.createElement('option');
+        opt.value = a;
+        opt.textContent = a;
+        accSel.appendChild(opt);
+      });
+    }
+
+    if (txId) {
+      const tx = (db.financeLedger || []).find(t => t.txId === txId);
+      if (!tx) return;
+      if (titleEl) titleEl.textContent = `Ubah Catatan Keuangan — ${tx.txId}`;
+      document.getElementById('fin-tx-type').value = tx.txType || 'EXPENSE';
+      syncTxModalCategories(tx.categoryId);
+      document.getElementById('fin-tx-date').value = window.DrizzleApp.extractDateKey(tx.txDate) || window.DrizzleApp.getTodayDateStr();
+      document.getElementById('fin-tx-amount').value = tx.amount || '';
+      document.getElementById('fin-tx-account').value = tx.account || 'Transfer Bank BCA';
+      document.getElementById('fin-tx-order').value = tx.orderId || '';
+      document.getElementById('fin-tx-desc').value = tx.description || '';
+    } else {
+      if (titleEl) titleEl.textContent = 'Tambah Catatan Keuangan Baru';
+      document.getElementById('fin-tx-type').value = prefillType || 'EXPENSE';
+      syncTxModalCategories();
+      document.getElementById('fin-tx-date').value = window.DrizzleApp.getTodayDateStr();
+      document.getElementById('fin-tx-amount').value = '';
+      document.getElementById('fin-tx-order').value = prefillOrderId || (state.orderId !== 'ALL' ? state.orderId : '');
+      document.getElementById('fin-tx-desc').value = '';
+    }
+
+    updateTxAmountPreview();
+    document.getElementById('finance-tx-modal').classList.remove('hidden');
+  }
+
+  function closeTxModal() {
+    state.editingTxId = null;
+    const modal = document.getElementById('finance-tx-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function updateTxAmountPreview() {
+    const inp = document.getElementById('fin-tx-amount');
+    const prev = document.getElementById('fin-tx-amount-preview');
+    if (!inp || !prev) return;
+    const val = window.DrizzleApp.toSafeRupiahInt(inp.value);
+    prev.textContent = val > 0 ? fmtRp(val) : 'Rp 0';
+  }
+
+  function submitTxForm(e) {
+    if (e) e.preventDefault();
+    const errEl = document.getElementById('fin-tx-error');
+    const showErr = (msg) => {
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    const payload = {
+      txType: document.getElementById('fin-tx-type').value,
+      txDate: document.getElementById('fin-tx-date').value,
+      amount: document.getElementById('fin-tx-amount').value,
+      categoryId: document.getElementById('fin-tx-category').value,
+      account: document.getElementById('fin-tx-account').value,
+      orderId: document.getElementById('fin-tx-order').value,
+      description: document.getElementById('fin-tx-desc').value
+    };
+
+    const res = state.editingTxId
+      ? window.DrizzleApp.updateFinanceTransaction(state.editingTxId, payload)
+      : window.DrizzleApp.addFinanceTransaction(payload);
+
+    if (!res.success) {
+      showErr(res.reason || 'Gagal menyimpan catatan keuangan.');
+      return;
+    }
+
+    closeTxModal();
+    if (typeof window.renderAll === 'function') window.renderAll();
+  }
+
+  function deleteTx(txId) {
+    const db = window.DrizzleApp.getDB();
+    const tx = (db.financeLedger || []).find(t => t.txId === txId);
+    if (!tx) return;
+    const extraNote = tx.orderId && tx.txType === 'INCOME'
+      ? `\n\nPerhatian: Nominal pembayaran & status piutang pesanan ${tx.orderId} akan dihitung ulang otomatis.`
+      : '';
+    if (!confirm(`Hapus catatan keuangan ${txId} (${fmtRp(tx.amount)})?${extraNote}`)) return;
+
+    const res = window.DrizzleApp.deleteFinanceTransaction(txId);
+    if (!res.success) {
+      alert(res.reason || 'Gagal menghapus catatan.');
+      return;
+    }
+    if (typeof window.renderAll === 'function') window.renderAll();
+  }
+
+  // Kategori CRUD
+  function submitCategoryForm(e) {
+    if (e) e.preventDefault();
+    const nameEl = document.getElementById('fin-cat-name-input');
+    const typeEl = document.getElementById('fin-cat-type-input');
+    const errEl = document.getElementById('fin-cat-error');
+    if (errEl) errEl.classList.add('hidden');
+
+    const res = window.DrizzleApp.addFinanceCategory({
+      name: nameEl ? nameEl.value : '',
+      txType: typeEl ? typeEl.value : 'EXPENSE'
+    });
+
+    if (!res.success) {
+      if (errEl) {
+        errEl.textContent = res.reason;
+        errEl.classList.remove('hidden');
+      }
+      return;
+    }
+
+    if (nameEl) nameEl.value = '';
+    if (typeof window.renderAll === 'function') window.renderAll();
+  }
+
+  function removeCategory(categoryId) {
+    if (!confirm('Hapus kategori kustom ini?')) return;
+    const res = window.DrizzleApp.deleteFinanceCategory(categoryId);
+    if (!res.success) {
+      alert(res.reason || 'Gagal menghapus kategori.');
+      return;
+    }
+    if (typeof window.renderAll === 'function') window.renderAll();
+  }
+
+  // Modal Detail Pesanan & Keuangan (Klik DRZ-2026-XXX)
+  function openOrderDetailModal(orderId) {
+    const db = window.DrizzleApp.getDB();
+    const order = (db.orders || []).find(o => o.orderId === orderId);
+    if (!order) return;
+    const cust = (db.customers || []).find(c => c.customerId === order.customerId) || {};
+    const txs = (db.financeLedger || []).filter(t => t.orderId === order.orderId);
+
+    const total = window.DrizzleApp.toSafeRupiahInt(order.totalPrice);
+    const paid = window.DrizzleApp.toSafeRupiahInt(order.paidAmount);
+    const dp = window.DrizzleApp.toSafeRupiahInt(order.dpAmount) || Math.round(total * 0.5);
+    const remaining = (order.kanbanStage === 'CANCELLED' || order.kanbanStage === 'RETURNED') ? 0 : Math.max(0, total - paid);
+    const hpp = order.hppTotal !== undefined ? window.DrizzleApp.toSafeRupiahInt(order.hppTotal) : Math.round(total * 0.65);
+    const estProfit = total - hpp;
+    const marginPct = total > 0 ? Math.round((estProfit / total) * 100) : 0;
+
+    document.getElementById('order-fin-modal-title').textContent = `Detail Keuangan & Pesanan — ${order.orderId}`;
+    document.getElementById('order-fin-modal-body').innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-canvas border border-borderCard rounded-xl p-4 text-xs">
+        <div class="space-y-1">
+          <span class="text-[10px] font-mono uppercase text-muted block">Informasi Klien &amp; Produksi</span>
+          <strong class="text-dark text-sm block">${esc(cust.name || 'Klien')} <span class="font-normal text-muted">[${esc(cust.organization || 'Umum')}]</span></strong>
+          <div class="text-muted">${esc(order.serviceName || order.serviceId)} &bull; <strong>${order.qty} pcs</strong></div>
+          <div class="font-mono text-[11px] text-dark">Tahap Kanban: <span class="px-1.5 py-0.5 rounded bg-card border border-borderCard font-bold">${esc(order.kanbanStage)}</span></div>
+        </div>
+        <div class="space-y-1 font-mono">
+          <span class="text-[10px] uppercase text-muted block">Ringkasan Tagihan &amp; HPP</span>
+          <div class="flex justify-between"><span>Total Tagihan:</span><strong>${fmtRp(total)}</strong></div>
+          <div class="flex justify-between"><span>Target DP 50%:</span><strong class="text-brand">${fmtRp(dp)}</strong></div>
+          <div class="flex justify-between"><span>Sudah Dibayar:</span><strong class="text-emerald-600">${fmtRp(paid)}</strong></div>
+          <div class="flex justify-between"><span>Sisa Piutang:</span><strong class="${remaining > 0 ? 'text-amber-700' : 'text-emerald-600'}">${fmtRp(remaining)}</strong></div>
+          <div class="flex justify-between border-t border-borderCard pt-1"><span>HPP / Laba Kotor:</span><strong>${fmtRp(hpp)} / ${fmtRp(estProfit)} (${marginPct}%)</strong></div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold font-mono uppercase text-dark">Catatan Transaksi Terkait (${txs.length})</h4>
+          <div class="flex items-center gap-1.5">
+            ${remaining > 0 && order.kanbanStage !== 'CANCELLED' && order.kanbanStage !== 'RETURNED'
+              ? `<button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal(); openPaymentModal('${esc(order.orderId)}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">💳 Catat Pembayaran</button>`
+              : ''}
+            <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal(); window.DrizzleFinance.openTxModal(null, '${esc(order.orderId)}', 'EXPENSE')" class="px-2.5 py-1 rounded bg-brand hover:bg-brandDark text-white text-[11px] font-bold">+ Catat Biaya Order</button>
+          </div>
+        </div>
+        <div class="border border-borderCard rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-canvas text-muted font-mono uppercase text-[10px] border-b border-borderCard">
+              <tr>
+                <th class="px-3 py-2">Tanggal</th>
+                <th class="px-3 py-2">Tipe</th>
+                <th class="px-3 py-2">Kategori</th>
+                <th class="px-3 py-2">Keterangan</th>
+                <th class="px-3 py-2 text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-borderCard">
+              ${txs.length === 0
+                ? '<tr><td colspan="5" class="px-3 py-4 text-center text-muted text-xs">Belum ada catatan keuangan yang terhubung dengan pesanan ini.</td></tr>'
+                : txs.map(t => `
+                    <tr>
+                      <td class="px-3 py-2 font-mono text-[11px] text-muted whitespace-nowrap">${esc(fmtDate(t.txDate, true))}</td>
+                      <td class="px-3 py-2">${renderTypeBadge(t.txType)}</td>
+                      <td class="px-3 py-2">${esc(t.categoryName || '-')}</td>
+                      <td class="px-3 py-2">${esc(t.description || '-')}</td>
+                      <td class="px-3 py-2 text-right font-mono font-bold ${t.txType === 'INCOME' ? 'text-emerald-600' : 'text-rose-600'}">${t.txType === 'INCOME' ? '+' : '-'}${fmtRp(t.amount)}</td>
+                    </tr>
+                  `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-borderCard text-xs">
+        <div class="flex gap-2">
+          <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal(); openSPKModal('${esc(order.orderId)}')" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">🖨️ Lihat SPK</button>
+          <a href="tracking.html?code=${encodeURIComponent(order.orderId)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-brandLight text-brand border border-brand/30 font-bold">🔍 Lacak Pesanan &rarr;</a>
+        </div>
+        <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal()" class="px-4 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">Tutup</button>
+      </div>
+    `;
+
+    document.getElementById('order-finance-detail-modal').classList.remove('hidden');
+  }
+
+  function closeOrderDetailModal() {
+    const modal = document.getElementById('order-finance-detail-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  // Ekspor, Salin & Cetak Laporan
+  function copyPLSummary() {
+    const report = window.DrizzleApp.getFinanceReport(getCurrentFilters());
+    const pl = report.plBreakdown;
+    const text = [
+      'LAPORAN LABA-RUGI RINGKAS — DRIZZLEOS',
+      `Periode: ${getPeriodLabel()} | Order: ${state.orderId === 'ALL' ? 'Semua Pesanan' : state.orderId}`,
+      '----------------------------------------',
+      'A. PEMASUKAN (KAS MASUK)',
+      `  • DP 50% Diterima        : ${fmtRp(pl.income.dp50)}`,
+      `  • Pelunasan Diterima     : ${fmtRp(pl.income.pelunasan)}`,
+      `  • Pemasukan Lain         : ${fmtRp(pl.income.other)}`,
+      `  TOTAL PEMASUKAN          : ${fmtRp(pl.income.total)}`,
+      '',
+      'B. PENGELUARAN (BEBAN & PO)',
+      `  • Kain & Bahan Baku      : ${fmtRp(pl.expense.fabric)}`,
+      `  • Kemasan 1:1            : ${fmtRp(pl.expense.packaging)}`,
+      `  • Makloon / Sablon       : ${fmtRp(pl.expense.makloon)}`,
+      `  • Ongkir & Pengiriman    : ${fmtRp(pl.expense.shipping)}`,
+      `  • PO / Operasional       : ${fmtRp(pl.expense.operationalAndPo)}`,
+      `  • Refund Retur/Batal     : ${fmtRp(pl.expense.refund)}`,
+      `  TOTAL PENGELUARAN        : ${fmtRp(pl.expense.total)}`,
+      '',
+      'C. RINGKASAN LABA & PIUTANG',
+      `  • Laba Kotor / Kas Bersih: ${fmtRp(pl.summary.grossProfitOrNetCash)}`,
+      `  • Sisa Piutang Klien     : ${fmtRp(pl.summary.receivable)}`,
+      `  • Margin Laba (Kas/HPP)  : ${pl.summary.cashMarginPct}% / ${pl.summary.projectMarginPct}%`
+    ].join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        window.DrizzleApp.showToast('Ringkasan laporan laba-rugi disalin ke clipboard ✓', 'success');
+      }).catch(() => {
+        window.DrizzleApp.showToast('Gagal menyalin otomatis ke clipboard.', 'warning');
+      });
+    }
+  }
+
+  function exportTransactionsCSV() {
+    const report = window.DrizzleApp.getFinanceReport(getCurrentFilters());
+    const rows = sortTransactions(report.filteredTransactions);
+    if (rows.length === 0) {
+      window.DrizzleApp.showToast('Tidak ada data transaksi untuk diekspor.', 'warning');
+      return;
+    }
+
+    const csvEscape = (v) => `"${String(v === null || v === undefined ? '' : v).replace(/"/g, '""')}"`;
+    const header = ['ID Transaksi', 'Tanggal', 'Tipe', 'Kategori', 'Akun Kas', 'Kode Order', 'Kode PO', 'Nominal (IDR)', 'Keterangan'];
+    const lines = [header.map(csvEscape).join(',')];
+    rows.forEach((tx) => {
+      lines.push([
+        tx.txId,
+        tx.txDate,
+        tx.txType,
+        tx.categoryName || '',
+        tx.account || '',
+        tx.orderId || '',
+        tx.poId || '',
+        window.DrizzleApp.toSafeRupiahInt(tx.amount),
+        tx.description || ''
+      ].map(csvEscape).join(','));
+    });
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `catatan-keuangan-drizzle-${window.DrizzleApp.getTodayDateStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    window.DrizzleApp.showToast('Ekspor CSV Catatan Keuangan berhasil diunduh ✓', 'success');
+  }
+
+  function printPLReport() {
+    document.body.classList.add('print-pl-mode');
+    window.print();
+    setTimeout(() => {
+      document.body.classList.remove('print-pl-mode');
+    }, 500);
+  }
+
+  window.DrizzleFinance = {
+    renderFinanceModule,
+    switchFinanceSubTab,
+    setPeriod,
+    setFilter,
+    resetFilters,
+    changePage,
+    syncTxModalCategories,
+    openTxModal,
+    closeTxModal,
+    updateTxAmountPreview,
+    submitTxForm,
+    deleteTx,
+    submitCategoryForm,
+    removeCategory,
+    openOrderDetailModal,
+    closeOrderDetailModal,
+    copyPLSummary,
+    exportTransactionsCSV,
+    printPLReport
+  };
+})();

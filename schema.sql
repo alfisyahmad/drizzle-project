@@ -99,7 +99,44 @@ INSERT OR IGNORE INTO materials_scm (material_id, material_name, unit, stock_qty
 (6, 'Zipper Metal & Coil', 'Pcs', 120, 30, 'YKK Supplier Mitra', 'Aman'),
 (7, 'Plastik Kemasan / Packaging Premium', 'Pcs', 500, 100, 'CV Kemasan Packindo', 'Aman');
 
--- 7. DrizzleOS Full Application State (Cross-Device D1 Sync)
+-- 7. Finance Categories Table (Catatan Keuangan ERP)
+CREATE TABLE IF NOT EXISTS finance_categories (
+    category_id VARCHAR(50) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    tx_type VARCHAR(20) NOT NULL, -- 'INCOME', 'EXPENSE', 'REFUND'
+    is_default INTEGER NOT NULL DEFAULT 1
+);
+
+-- 8. Finance Ledger Table (Buku Kas & Catatan Keuangan)
+CREATE TABLE IF NOT EXISTS finance_ledger (
+    tx_id VARCHAR(50) PRIMARY KEY,
+    tx_date VARCHAR(30) NOT NULL,
+    tx_type VARCHAR(20) NOT NULL, -- 'INCOME', 'EXPENSE', 'REFUND'
+    category_id VARCHAR(50),
+    category_name VARCHAR(100),
+    account_name VARCHAR(100) NOT NULL DEFAULT 'Transfer Bank BCA',
+    order_code VARCHAR(50),
+    po_code VARCHAR(50),
+    amount INTEGER NOT NULL DEFAULT 0,
+    description TEXT,
+    source VARCHAR(50) NOT NULL DEFAULT 'MANUAL',
+    idempotency_key VARCHAR(120),
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Initial Default Finance Categories
+INSERT OR IGNORE INTO finance_categories (category_id, name, tx_type, is_default) VALUES
+('CAT-INC-DP', 'DP 50% Pesanan', 'INCOME', 1),
+('CAT-INC-FULL', 'Pelunasan Pesanan', 'INCOME', 1),
+('CAT-INC-OTHER', 'Pemasukan Lain', 'INCOME', 1),
+('CAT-EXP-FABRIC', 'Kain & Bahan Baku', 'EXPENSE', 1),
+('CAT-EXP-PACK', 'Kemasan 1:1 (Polymailer & Thank You Card)', 'EXPENSE', 1),
+('CAT-EXP-MAKLOON', 'Makloon / Sablon & Bordir', 'EXPENSE', 1),
+('CAT-EXP-SHIP', 'Ongkir & Pengiriman', 'EXPENSE', 1),
+('CAT-EXP-OP', 'Purchase Order / Operasional', 'EXPENSE', 1),
+('CAT-REF-ORDER', 'Refund Pembatalan / Retur', 'REFUND', 1);
+
+-- 9. DrizzleOS Full Application State (Cross-Device D1 Sync)
 CREATE TABLE IF NOT EXISTS drizzle_state (
     state_key VARCHAR(100) PRIMARY KEY,
     payload TEXT NOT NULL,
