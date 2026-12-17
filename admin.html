@@ -144,7 +144,7 @@
         <button onclick="resetTransactionData()" class="text-xs font-semibold px-3 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition shadow-sm" title="Mulai bersih: kosongkan seluruh transaksi tanpa menghapus katalog &amp; stok">
           <span>🗑 Reset Transaksi (Mulai Bersih)</span>
         </button>
-        <button onclick="renderAll()" class="text-xs font-semibold px-3.5 py-2 bg-card border border-borderCard rounded-lg hover:border-dark transition shadow-sm flex items-center gap-1.5">
+        <button id="btn-refresh-admin-d1" type="button" onclick="refreshAdminFromD1(true)" class="text-xs font-semibold px-3.5 py-2 bg-card border border-borderCard rounded-lg hover:border-dark transition shadow-sm flex items-center gap-1.5">
           <span>↻ Segarkan</span>
         </button>
         <button onclick="resetDatabaseToDefault()" class="text-xs font-semibold px-3.5 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg hover:bg-rose-100 transition shadow-sm">
@@ -2478,9 +2478,45 @@
       }
     });
 
+    let _adminSyncLoopRunning = false;
+    async function refreshAdminFromD1(showFeedback = false) {
+      const btn = document.getElementById('btn-refresh-admin-d1');
+      const liveBadge = document.getElementById('live-sync-badge');
+      if (btn && showFeedback) {
+        btn.disabled = true;
+        btn.classList.add('opacity-70');
+      }
+      try {
+        let synced = null;
+        if (window.DrizzleApp && typeof window.DrizzleApp.syncFromRemote === 'function') {
+          synced = await window.DrizzleApp.syncFromRemote(Boolean(showFeedback));
+        }
+        remoteAuditLogsCache = null;
+        renderAll();
+        if (liveBadge) {
+          liveBadge.title = `Terakhir sync D1: ${new Date().toLocaleTimeString('id-ID')}`;
+        }
+        if (showFeedback && window.DrizzleApp && window.DrizzleApp.showToast) {
+          if (synced) {
+            window.DrizzleApp.showToast('Data dashboard berhasil disinkronkan dari D1 ✓', 'success');
+          } else {
+            window.DrizzleApp.showToast('Menampilkan data lokal (server D1 tidak merespons).', 'info');
+          }
+        }
+      } catch (_) {
+        renderAll();
+      } finally {
+        if (btn && showFeedback) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-70');
+        }
+      }
+    }
+
     // Init
     document.addEventListener('DOMContentLoaded', () => {
       renderAll();
+      refreshAdminFromD1(false);
 
       // Show Live Sync badge
       const liveBadge = document.getElementById('live-sync-badge');
@@ -2494,6 +2530,21 @@
           liveBadge.title = `Terakhir sync: ${new Date().toLocaleTimeString('id-ID')}`;
         }
       });
+
+      // ── focus & periodic D1 sync (cross-device live updates) ──────────────
+      window.addEventListener('focus', () => {
+        if (document.visibilityState === 'visible') {
+          refreshAdminFromD1(false);
+        }
+      });
+      if (!_adminSyncLoopRunning) {
+        _adminSyncLoopRunning = true;
+        setInterval(() => {
+          if (document.visibilityState !== 'visible') return;
+          if (document.querySelector('.fixed.inset-0:not(.hidden)')) return;
+          refreshAdminFromD1(false);
+        }, 15000);
+      }
 
       // ── storage listener (cross-tab reactive updates) ──────────────────────
       window.addEventListener('storage', (e) => {

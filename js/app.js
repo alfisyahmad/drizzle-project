@@ -675,28 +675,119 @@ function pushToRemoteD1(data) {
 const _remoteOrderCreatePromises = new Map();
 
 async function submitPublicOrderToRemote(order, customer) {
-  if (typeof window === 'undefined' || typeof fetch !== 'function' || !order || !customer) return false;
-  const orderId = String(order.orderId || '').trim().toUpperCase();
+  if (typeof window === 'undefined' || typeof fetch !== 'function' || !order || !customer) {
+    return {
+      ok: false,
+      remoteSynced: false,
+      offline: true,
+      orderId: order && order.orderId,
+      error: 'Lingkungan browser tidak mendukung sinkronisasi remote.'
+    };
+  }
+  const tentativeOrderId = String(order.orderId || '').trim().toUpperCase();
   const reqPromise = (async () => {
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          order,
+          order: { ...order, autoAssignOrderId: true },
           customer
         }),
         keepalive: true
       });
-      return res.ok;
+
+      let json = null;
+      try {
+        json = await res.json();
+      } catch (_) {
+        json = null;
+      }
+
+      if (!res.ok || !json || !json.ok) {
+        return {
+          ok: false,
+          remoteSynced: false,
+          offline: false,
+          status: res.status,
+          orderId: tentativeOrderId,
+          error: (json && json.error) ? json.error : `Server menolak pesanan (HTTP ${res.status}).`
+        };
+      }
+
+      const finalOrderId = String(json.orderId || tentativeOrderId).trim().toUpperCase();
+      const finalOrder = json.order || { ...order, orderId: finalOrderId };
+      const finalCustomer = json.customer || customer;
+
+      const db = getDB();
+      const ordIdx = (db.orders || []).findIndex(
+        (o) => o && (o.orderId === tentativeOrderId || o.orderId === finalOrderId)
+      );
+      if (ordIdx >= 0) {
+        db.orders[ordIdx] = finalOrder;
+      } else {
+        db.orders = [finalOrder, ...(db.orders || [])];
+      }
+
+      if (finalCustomer && finalCustomer.customerId) {
+        const custPhoneDigits = cleanPhoneNumber(finalCustomer.whatsapp || customer.whatsapp);
+        const custIdx = (db.customers || []).findIndex(
+          (c) => c && (
+            c.customerId === finalCustomer.customerId ||
+            (customer.customerId && c.customerId === customer.customerId) ||
+            (custPhoneDigits && cleanPhoneNumber(c.whatsapp) === custPhoneDigits)
+          )
+        );
+        if (custIdx >= 0) {
+          db.customers[custIdx] = { ...db.customers[custIdx], ...finalCustomer };
+        } else {
+          db.customers.push(finalCustomer);
+        }
+      }
+
+      if (Array.isArray(json.materials) && json.materials.length > 0) {
+        db.materials = json.materials;
+      }
+      if (Array.isArray(json.purchaseOrders)) {
+        db.purchaseOrders = json.purchaseOrders;
+      }
+
+      if (tentativeOrderId && finalOrderId !== tentativeOrderId && Array.isArray(db.activityLogs)) {
+        db.activityLogs.forEach((log) => {
+          if (log && log.orderId === tentativeOrderId) {
+            log.orderId = finalOrderId;
+            if (typeof log.message === 'string') {
+              log.message = log.message.split(tentativeOrderId).join(finalOrderId);
+            }
+          }
+        });
+      }
+
+      saveDB(db);
+      return {
+        ok: true,
+        remoteSynced: true,
+        offline: false,
+        status: res.status,
+        orderId: finalOrderId,
+        requestedOrderId: tentativeOrderId,
+        order: finalOrder,
+        customer: finalCustomer
+      };
     } catch (err) {
       console.warn('[DrizzleOS] Public order remote sync skipped (offline/local):', err);
-      return false;
+      return {
+        ok: false,
+        remoteSynced: false,
+        offline: true,
+        orderId: tentativeOrderId,
+        error: 'Koneksi ke server D1 gagal.'
+      };
     } finally {
-      if (orderId) _remoteOrderCreatePromises.delete(orderId);
+      if (tentativeOrderId) _remoteOrderCreatePromises.delete(tentativeOrderId);
     }
   })();
-  if (orderId) _remoteOrderCreatePromises.set(orderId, reqPromise);
+  if (tentativeOrderId) _remoteOrderCreatePromises.set(tentativeOrderId, reqPromise);
   return reqPromise;
 }
 

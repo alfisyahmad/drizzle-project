@@ -974,7 +974,7 @@
 
       // Submit Form
       const form = document.getElementById('unified-order-form');
-      form.addEventListener('submit', (e) => {
+      form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const name = document.getElementById('cust-name').value.trim();
@@ -1083,123 +1083,159 @@
         }
 
         const dpAmount = Math.round(totalPrice * 0.5);
-
-        // 1. CRM Module: Auto Customer Detection by WhatsApp & Segment Upgrade
-        const customer = window.DrizzleApp.registerOrUpdateCustomer({
-          name: name,
-          organization: org,
-          whatsapp: phone,
-          email: email,
-          address: address
-        }, totalPrice);
-
-        // 2. Generate Order ID
-        const orderId = window.DrizzleApp.generateNextOrderId();
-        const now = new Date();
-        const dateStr = now.toISOString().split('T')[0];
-        const timeStr = now.toTimeString().split(' ')[0].substring(0, 5);
-
-        const newOrder = {
-          orderId: orderId,
-          customerId: customer.customerId,
-          serviceId: srvId,
-          serviceName: srvName,
-          serviceMode: serviceMode,
-          qty: qty,
-          sizeBreakdown: sizeBreakdown,
-          briefUrl: specsDesc,
-          totalPrice: totalPrice,
-          dpAmount: dpAmount,
-          paidAmount: 0,
-          paymentStatus: 'UNPAID',
-          kanbanStage: 'MENUNGGU_DP',
-          hppTotal: Math.round(totalPrice * 0.65),
-          trackingResi: '',
-          shippingCarrier: '',
-          createdAt: `${dateStr} ${timeStr}`,
-          historyLogs: [
-            {
-              stage: 'MENUNGGU_DP',
-              note: `Pesanan terdaftar via web portal oleh ${name}${org ? ' [' + org + ']' : ''}. Menunggu verifikasi pembayaran DP 50% (${window.DrizzleApp.formatRupiah(dpAmount)}).`,
-              timestamp: `${dateStr} ${timeStr}`,
-              author: 'Customer Portal'
-            }
-          ]
-        };
-
-        const dbNow = window.DrizzleApp.getDB();
-        dbNow.orders.unshift(newOrder);
-        if (window.DrizzleApp.logActivity) {
-          window.DrizzleApp.logActivity(dbNow, 'PESANAN_BARU', `Pesanan baru ${orderId} (${srvName}, ${qty} pcs, tagihan ${window.DrizzleApp.formatRupiah(totalPrice)}) dibuat melalui portal.`, {
-            actor: 'Portal Pelanggan',
-            orderId
-          });
+        const submitBtn = document.getElementById('btn-submit-order');
+        const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-75', 'cursor-wait');
+          submitBtn.innerHTML = '<span>⏳ Menyimpan Pesanan ke Server...</span>';
         }
-        window.DrizzleApp.saveDB(dbNow);
 
-        // Alokasikan stok bahan & kemasan wajib 1:1 di gudang SCM
-        if (serviceMode !== 'DESIGN_ONLY') {
-          window.DrizzleApp.deductOrderMaterials(newOrder);
-        } else {
-          const dbDesign = window.DrizzleApp.getDB();
-          const target = (dbDesign.orders || []).find(o => o.orderId === orderId);
-          if (target) {
-            target.materialsDeducted = true;
-            target.readyForProduction = true;
+        const preOrderSnapshot = JSON.parse(JSON.stringify(window.DrizzleApp.getDB()));
+
+        try {
+          // 1. CRM Module: Auto Customer Detection by WhatsApp & Segment Upgrade
+          const customer = window.DrizzleApp.registerOrUpdateCustomer({
+            name: name,
+            organization: org,
+            whatsapp: phone,
+            email: email,
+            address: address
+          }, totalPrice);
+
+          // 2. Generate Tentative Order ID (server D1 akan menetapkan kode otoritatif jika bentrok)
+          const tentativeOrderId = window.DrizzleApp.generateNextOrderId();
+          const now = new Date();
+          const dateStr = now.toISOString().split('T')[0];
+          const timeStr = now.toTimeString().split(' ')[0].substring(0, 5);
+
+          const newOrder = {
+            orderId: tentativeOrderId,
+            customerId: customer.customerId,
+            serviceId: srvId,
+            serviceName: srvName,
+            serviceMode: serviceMode,
+            qty: qty,
+            sizeBreakdown: sizeBreakdown,
+            briefUrl: specsDesc,
+            totalPrice: totalPrice,
+            dpAmount: dpAmount,
+            paidAmount: 0,
+            paymentStatus: 'UNPAID',
+            kanbanStage: 'MENUNGGU_DP',
+            hppTotal: Math.round(totalPrice * 0.65),
+            trackingResi: '',
+            shippingCarrier: '',
+            createdAt: `${dateStr} ${timeStr}`,
+            historyLogs: [
+              {
+                stage: 'MENUNGGU_DP',
+                note: `Pesanan terdaftar via web portal oleh ${name}${org ? ' [' + org + ']' : ''}. Menunggu verifikasi pembayaran DP 50% (${window.DrizzleApp.formatRupiah(dpAmount)}).`,
+                timestamp: `${dateStr} ${timeStr}`,
+                author: 'Customer Portal'
+              }
+            ]
+          };
+
+          const dbNow = window.DrizzleApp.getDB();
+          dbNow.orders.unshift(newOrder);
+          if (window.DrizzleApp.logActivity) {
+            window.DrizzleApp.logActivity(dbNow, 'PESANAN_BARU', `Pesanan baru ${tentativeOrderId} (${srvName}, ${qty} pcs, tagihan ${window.DrizzleApp.formatRupiah(totalPrice)}) dibuat melalui portal.`, {
+              actor: 'Portal Pelanggan',
+              orderId: tentativeOrderId
+            });
           }
-          window.DrizzleApp.saveAndSyncDB(dbDesign, `Pesanan baru ${orderId} (${srvName}) berhasil terdaftar di ERP & CRM!`);
+          window.DrizzleApp.saveDB(dbNow);
+
+          // Alokasikan stok bahan & kemasan wajib 1:1 di gudang SCM (fallback lokal jika offline)
+          if (serviceMode !== 'DESIGN_ONLY') {
+            window.DrizzleApp.deductOrderMaterials(newOrder);
+          } else {
+            const dbDesign = window.DrizzleApp.getDB();
+            const target = (dbDesign.orders || []).find(o => o.orderId === tentativeOrderId);
+            if (target) {
+              target.materialsDeducted = true;
+              target.readyForProduction = true;
+            }
+            window.DrizzleApp.saveAndSyncDB(dbDesign, `Pesanan baru ${tentativeOrderId} (${srvName}) berhasil terdaftar di ERP & CRM!`);
+          }
+
+          let finalOrderId = tentativeOrderId;
+          let finalCustomer = customer;
+          let finalTotalPrice = totalPrice;
+          let finalDpAmount = dpAmount;
+
+          // Sync & validasi otoritatif ke Cloudflare D1 (POST /api/orders)
+          if (window.DrizzleApp.submitPublicOrderToRemote) {
+            const dbAfterOrder = window.DrizzleApp.getDB();
+            const savedOrder = (dbAfterOrder.orders || []).find(o => o.orderId === tentativeOrderId) || newOrder;
+            const remoteRes = await window.DrizzleApp.submitPublicOrderToRemote(savedOrder, customer);
+            if (remoteRes && !remoteRes.ok && !remoteRes.offline) {
+              window.DrizzleApp.saveDB(preOrderSnapshot);
+              alert(remoteRes.error || 'Gagal menyimpan pesanan ke server D1. Silakan periksa data Anda.');
+              return;
+            }
+            if (remoteRes && remoteRes.ok) {
+              finalOrderId = remoteRes.orderId || tentativeOrderId;
+              finalCustomer = remoteRes.customer || customer;
+              const serverOrder = remoteRes.order || savedOrder;
+              finalTotalPrice = Number(serverOrder.totalPrice ?? totalPrice);
+              finalDpAmount = Number(serverOrder.dpAmount ?? dpAmount);
+            }
+          }
+
+          // Update WhatsApp Send Button with pre-filled order details
+          window._modalOrderWaPayload = {
+            orderId: finalOrderId,
+            name,
+            org: org || 'Umum / Pribadi',
+            wa: finalCustomer.whatsapp || phone,
+            srvName,
+            qty,
+            totalStr: window.DrizzleApp.formatRupiah(finalTotalPrice),
+            dpStr: window.DrizzleApp.formatRupiah(finalDpAmount),
+            specsDesc
+          };
+          if (typeof updateModalWaLink === 'function') updateModalWaLink();
+
+          // Show Modal with CRM & Billing Details
+          document.getElementById('modal-tracking-code').textContent = finalOrderId;
+          document.getElementById('modal-cust-name').textContent = `${finalCustomer.name || name} [${finalCustomer.organization || org || 'Umum'}]`;
+          const waEl = document.getElementById('modal-cust-wa');
+          if (waEl) waEl.textContent = finalCustomer.whatsapp || phone || '-';
+          
+          const segBadge = document.getElementById('modal-cust-segment');
+          const segLabel = finalCustomer.segment || 'Baru';
+          const segCount = finalCustomer.totalOrders || 1;
+          segBadge.textContent = `${segLabel} (${segCount}x Order)`;
+          if (segLabel === 'Instansi') {
+            segBadge.className = 'font-mono font-bold px-2.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px]';
+          } else if (segLabel === 'Repeat') {
+            segBadge.className = 'font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]';
+          } else {
+            segBadge.className = 'font-mono font-bold px-2.5 py-0.5 rounded bg-brandLight text-brand border border-brand/25 text-[10px]';
+          }
+
+          document.getElementById('modal-total-bill').textContent = window.DrizzleApp.formatRupiah(finalTotalPrice);
+          document.getElementById('modal-dp-bill').textContent = window.DrizzleApp.formatRupiah(finalDpAmount);
+          // Also sync DP amount in bank copy area
+          const dpCopyEl = document.getElementById('modal-dp-copy-amount');
+          if (dpCopyEl) dpCopyEl.textContent = window.DrizzleApp.formatRupiah(finalDpAmount);
+          // Store dpAmount for copy button
+          window._modalDpAmount = finalDpAmount;
+          if (typeof resetModalPaymentProofUI === 'function') resetModalPaymentProofUI();
+          document.getElementById('modal-goto-tracking-btn').href = `tracking.html?code=${encodeURIComponent(finalOrderId)}`;
+          const modalEl = document.getElementById('order-success-modal');
+          modalEl.classList.remove('hidden');
+          const scrollBody = modalEl.querySelector('.overflow-y-auto');
+          if (scrollBody) scrollBody.scrollTop = 0;
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-75', 'cursor-wait');
+            submitBtn.innerHTML = originalBtnHtml;
+          }
         }
-
-        // Sync order publik secara terisolasi ke Cloudflare D1 (POST /api/orders tanpa expose seluruh DB)
-        if (window.DrizzleApp.submitPublicOrderToRemote) {
-          const dbAfterOrder = window.DrizzleApp.getDB();
-          const savedOrder = (dbAfterOrder.orders || []).find(o => o.orderId === orderId) || newOrder;
-          window.DrizzleApp.submitPublicOrderToRemote(savedOrder, customer, dbAfterOrder);
-        }
-
-        // Update WhatsApp Send Button with pre-filled order details
-        window._modalOrderWaPayload = {
-          orderId,
-          name,
-          org: org || 'Umum / Pribadi',
-          wa: customer.whatsapp || phone,
-          srvName,
-          qty,
-          totalStr: window.DrizzleApp.formatRupiah(totalPrice),
-          dpStr: window.DrizzleApp.formatRupiah(dpAmount),
-          specsDesc
-        };
-        if (typeof updateModalWaLink === 'function') updateModalWaLink();
-
-        // Show Modal with CRM & Billing Details
-        document.getElementById('modal-tracking-code').textContent = orderId;
-        document.getElementById('modal-cust-name').textContent = `${customer.name} [${customer.organization || 'Umum'}]`;
-        const waEl = document.getElementById('modal-cust-wa');
-        if (waEl) waEl.textContent = customer.whatsapp || phone || '-';
-        
-        const segBadge = document.getElementById('modal-cust-segment');
-        segBadge.textContent = `${customer.segment} (${customer.totalOrders}x Order)`;
-        if (customer.segment === 'Instansi') {
-          segBadge.className = 'font-mono font-bold px-2.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px]';
-        } else if (customer.segment === 'Repeat') {
-          segBadge.className = 'font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]';
-        } else {
-          segBadge.className = 'font-mono font-bold px-2.5 py-0.5 rounded bg-brandLight text-brand border border-brand/25 text-[10px]';
-        }
-
-        document.getElementById('modal-total-bill').textContent = window.DrizzleApp.formatRupiah(totalPrice);
-        document.getElementById('modal-dp-bill').textContent = window.DrizzleApp.formatRupiah(dpAmount);
-        // Also sync DP amount in bank copy area
-        const dpCopyEl = document.getElementById('modal-dp-copy-amount');
-        if (dpCopyEl) dpCopyEl.textContent = window.DrizzleApp.formatRupiah(dpAmount);
-        // Store dpAmount for copy button
-        window._modalDpAmount = dpAmount;
-        if (typeof resetModalPaymentProofUI === 'function') resetModalPaymentProofUI();
-        document.getElementById('modal-goto-tracking-btn').href = `tracking.html?code=${encodeURIComponent(orderId)}`;
-        const modalEl = document.getElementById('order-success-modal');
-        modalEl.classList.remove('hidden');
-        const scrollBody = modalEl.querySelector('.overflow-y-auto');
-        if (scrollBody) scrollBody.scrollTop = 0;
       });
 
       // Copy Tracking Code

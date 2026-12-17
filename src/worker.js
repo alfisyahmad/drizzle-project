@@ -908,6 +908,32 @@ export default {
           });
         }
 
+        function generateServerNextOrderId(orders) {
+          const year = new Date().getFullYear();
+          const prefix = `DRZ-${year}-`;
+          let maxSeq = 0;
+          (Array.isArray(orders) ? orders : []).forEach((o) => {
+            const match = o && o.orderId && String(o.orderId).toUpperCase().match(/^DRZ-(\d{4})-(\d+)$/);
+            if (match && Number(match[1]) === year) {
+              const seq = parseInt(match[2], 10);
+              if (Number.isFinite(seq) && seq > maxSeq) maxSeq = seq;
+            }
+          });
+          return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+        }
+
+        if (path === '/api/orders/next-id' && request.method === 'GET') {
+          await ensureStateTable(env.DB);
+          const row = await env.DB.prepare(
+            'SELECT payload FROM drizzle_state WHERE state_key = ?'
+          ).bind(STATE_KEY).first();
+          const state = row ? JSON.parse(row.payload) : { orders: [] };
+          return jsonResponse({
+            ok: true,
+            nextOrderId: generateServerNextOrderId(state.orders)
+          });
+        }
+
         // Public write-only order intake endpoint (strictly validated; never trusts client stock/payment/PO mutations)
         if (path === '/api/orders' && request.method === 'POST') {
           if (!hasJsonContentType(request)) {
@@ -926,8 +952,8 @@ export default {
             return jsonResponse({ ok: false, error: 'Data pesanan atau pelanggan tidak lengkap.' }, 400);
           }
 
-          const orderId = sanitizeText(rawOrder.orderId, 40).toUpperCase();
-          if (!ORDER_ID_REGEX.test(orderId)) {
+          const requestedOrderId = sanitizeText(rawOrder.orderId, 40).toUpperCase();
+          if (requestedOrderId && !ORDER_ID_REGEX.test(requestedOrderId)) {
             return jsonResponse({ ok: false, error: 'Format kode pesanan harus DRZ-YYYY-XXX.' }, 400);
           }
 
@@ -1015,8 +1041,9 @@ export default {
             return jsonResponse({ ok: false, error: 'Total harga pesanan melebihi batas valid.' }, 400);
           }
 
-          if (state.orders.some((o) => o.orderId === orderId)) {
-            return jsonResponse({ ok: false, error: `Kode pesanan ${orderId} sudah terdaftar. Muat ulang halaman untuk kode baru.` }, 409);
+          let orderId = requestedOrderId;
+          if (!orderId || rawOrder.autoAssignOrderId === true || state.orders.some((o) => o.orderId === orderId)) {
+            orderId = generateServerNextOrderId(state.orders);
           }
 
           const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
@@ -1030,6 +1057,7 @@ export default {
             }
           });
           let resolvedCustomerId = `CUST-${String(maxCustSeq + 1).padStart(3, '0')}`;
+          let savedCustomerObj = null;
 
           // Merge pelanggan berdasarkan nomor WA tanpa menimpa PII profil lama secara sepihak dari endpoint publik
           const existingCust = state.customers.find((c) => cleanPhoneNumber(c.whatsapp) === custPhoneDigits);
@@ -1044,8 +1072,19 @@ export default {
               existingCust.segment = 'Repeat';
             }
             resolvedCustomerId = existingCust.customerId;
+            savedCustomerObj = {
+              customerId: existingCust.customerId,
+              name: custName,
+              organization: custOrg || existingCust.organization || '',
+              whatsapp: custPhoneRaw,
+              segment: existingCust.segment,
+              totalOrders: existingCust.totalOrders,
+              totalSpent: existingCust.totalSpent,
+              joinedAt: existingCust.joinedAt,
+              lastOrderAt: existingCust.lastOrderAt
+            };
           } else {
-            state.customers.push({
+            savedCustomerObj = {
               customerId: resolvedCustomerId,
               name: custName,
               organization: custOrg,
@@ -1057,7 +1096,8 @@ export default {
               totalSpent: authoritativeTotalPrice,
               joinedAt: nowStr.slice(0, 10),
               lastOrderAt: nowStr
-            });
+            };
+            state.customers.push(savedCustomerObj);
           }
 
           const sanitizedOrder = {
@@ -1112,7 +1152,12 @@ export default {
           return jsonResponse({
             ok: true,
             saved: true,
-            orderId
+            orderId,
+            requestedOrderId,
+            order: sanitizedOrder,
+            customer: savedCustomerObj,
+            materials: Array.isArray(state.materials) ? state.materials : [],
+            purchaseOrders: Array.isArray(state.purchaseOrders) ? state.purchaseOrders : []
           }, 201);
         }
 
