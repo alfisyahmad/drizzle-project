@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS finance_ledger (
     tx_type VARCHAR(20) NOT NULL, -- 'INCOME', 'EXPENSE', 'REFUND'
     category_id VARCHAR(50),
     category_name VARCHAR(100),
-    account_name VARCHAR(100) NOT NULL DEFAULT 'Transfer Bank BCA',
+    account_name VARCHAR(100) NOT NULL DEFAULT 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)',
     order_code VARCHAR(50),
     po_code VARCHAR(50),
     amount INTEGER NOT NULL DEFAULT 0,

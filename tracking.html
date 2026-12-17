@@ -211,10 +211,20 @@
         </div>
 
         <!-- Payment Info (shown when paymentStatus !== LUNAS) -->
-        <div id="res-payment-info" class="hidden p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-800">
-          <strong>💬 Konfirmasi Pembayaran via WhatsApp:</strong>
-          <span class="ml-1">Metode pembayaran &amp; bukti transfer DP 50% / pelunasan dapat dikirim langsung ke Admin. Hubungi:</span>
-          <a href="https://wa.me/6289522951860" target="_blank" class="font-bold hover:underline ml-1">+62 895-2295-1860 &rarr;</a>
+        <div id="res-payment-info" class="hidden p-3.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-2">
+          <div>
+            <strong>💳 Informasi Pembayaran DP 50% / Pelunasan (a.n DIFA PUTRA PRADANA):</strong>
+            <div class="mt-1.5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="px-2.5 py-1 rounded bg-white border border-sky-200 text-dark font-bold">BCA: 3271282972</span>
+              <span class="px-2.5 py-1 rounded bg-white border border-sky-200 text-dark font-bold">DANA: 0895608516600</span>
+            </div>
+          </div>
+          <div class="text-sky-800">
+            <strong>💬 Konfirmasi Pembayaran via WhatsApp:</strong>
+            <span class="ml-1">Kirim bukti transfer DP 50% / pelunasan ke Admin:</span>
+            <a href="https://wa.me/6289522951860" target="_blank" class="font-bold hover:underline ml-1">+62 895-2295-1860 &rarr;</a>
+          </div>
+          <div id="res-proof-status" class="hidden pt-2 border-t border-sky-200/80 text-emerald-900"></div>
         </div>
 
         <!-- Cancelled / Returned Alert Badge -->

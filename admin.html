@@ -1197,21 +1197,24 @@
         <div>
           <label class="block text-xs font-semibold text-dark mb-1">Akun / Sumber Dana *</label>
           <select id="payment-account-input" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
-            <option value="Transfer Bank BCA">Transfer Bank BCA</option>
-            <option value="Transfer Bank Mandiri">Transfer Bank Mandiri</option>
+            <option value="BCA 3271282972 (a.n DIFA PUTRA PRADANA)">BCA 3271282972 (a.n DIFA PUTRA PRADANA)</option>
+            <option value="DANA 0895608516600 (a.n DIFA PUTRA PRADANA)">DANA 0895608516600 (a.n DIFA PUTRA PRADANA)</option>
             <option value="Kas Tunai Studio">Kas Tunai Studio</option>
-            <option value="E-Wallet / QRIS">E-Wallet / QRIS</option>
           </select>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-dark mb-1">Catatan Pembayaran (Opsional)</label>
-          <input type="text" id="payment-note-input" placeholder="Misal: Transfer BCA DP 50% / Pelunasan" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
+          <input type="text" id="payment-note-input" placeholder="Misal: Transfer BCA / DANA DP 50% / Pelunasan" class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2 text-xs text-dark focus:outline-none focus:border-brand">
         </div>
 
-        <div class="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-800">
-          <span>💬 Metode &amp; nominal pembayaran dikonfirmasi bersama klien via WhatsApp:</span>
-          <a href="https://wa.me/6289522951860" target="_blank" class="font-bold hover:underline">+62 895-2295-1860</a>
+        <div class="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-1">
+          <div class="font-semibold">🏦 Tujuan Transfer Resmi (a.n DIFA PUTRA PRADANA):</div>
+          <div class="font-mono text-[11px] text-dark">BCA: <strong>3271282972</strong> &bull; DANA: <strong>0895608516600</strong></div>
+          <div class="text-sky-800">
+            <span>💬 Konfirmasi WhatsApp:</span>
+            <a href="https://wa.me/6289522951860" target="_blank" class="font-bold hover:underline">+62 895-2295-1860</a>
+          </div>
         </div>
       </div>
 
@@ -1308,6 +1311,31 @@
         <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal()" class="text-muted hover:text-dark text-xl font-bold">&times;</button>
       </div>
       <div id="order-fin-modal-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PRATINJAU FOTO BUKTI PEMBAYARAN ==================== -->
+  <div id="proof-preview-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeProofPreviewModal()">
+    <div class="bg-card border border-borderCard rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-borderCard">
+        <div>
+          <span class="text-[10px] font-mono text-brand font-bold uppercase tracking-wider block">Lampiran Bukti Pembayaran</span>
+          <h3 class="font-bold text-base text-dark" id="proof-modal-title">Foto Bukti Transfer</h3>
+        </div>
+        <button type="button" onclick="closeProofPreviewModal()" class="text-muted hover:text-dark text-xl font-bold px-2">&times;</button>
+      </div>
+      <div class="bg-canvas border border-borderCard rounded-xl p-2 flex items-center justify-center">
+        <img id="proof-modal-img" src="" alt="Bukti Pembayaran Pelanggan" class="max-h-[60vh] w-auto object-contain rounded-lg">
+      </div>
+      <div id="proof-modal-meta" class="p-3 bg-canvas rounded-xl border border-borderCard text-xs space-y-1 font-mono"></div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="proof-modal-verify-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-sm">
+          ✓ Catat / Verifikasi Pembayaran Order Ini
+        </button>
+        <button type="button" onclick="closeProofPreviewModal()" class="px-4 bg-canvas border border-borderCard rounded-xl text-xs text-dark hover:border-brand transition">
+          Tutup
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1538,6 +1566,13 @@
             </div>`;
         }
 
+        const hasValidProof = Boolean(order.paymentProof && window.DrizzleApp && window.DrizzleApp.isSafePaymentProofDataUrl && window.DrizzleApp.isSafePaymentProofDataUrl(order.paymentProof.dataUrl));
+        const proofBadgeHtml = hasValidProof
+          ? `<button type="button" data-admin-action="open-proof-preview" data-order-id="${esc(order.orderId)}" class="w-full mt-1 py-1 px-2 rounded-lg bg-brandLight/80 hover:bg-brand hover:text-white border border-brand/35 text-brand font-mono font-bold text-[10px] flex items-center justify-center gap-1 transition">
+               <span>📷 Lihat Foto Bukti Transfer</span>
+             </button>`
+          : '';
+
         card.innerHTML = `
           <div class="flex justify-between items-start gap-1">
             <button type="button" data-admin-action="open-order-detail" data-order-id="${esc(order.orderId)}" class="font-mono font-bold text-dark hover:text-brand underline decoration-dotted underline-offset-2 text-left" title="Lihat detail keuangan &amp; pesanan">${esc(order.orderId)}</button>
@@ -1556,6 +1591,7 @@
           <!-- Payment Verification Bar -->
           <div class="pt-1.5">
             ${paymentActionHtml}
+            ${proofBadgeHtml}
           </div>
 
           <div class="pt-1.5 border-t border-borderCard flex justify-between items-center text-[11px]">
@@ -1647,9 +1683,10 @@
       const msg = `Verifikasi pembayaran DP 50% sebesar ${window.DrizzleApp.formatRupiah(toPay)} untuk ${order.orderId}?\n\n• Kas Masuk dicatat otomatis di Buku Kas ERP\n• Sisa piutang klien diperbarui\n• Tahap pesanan dipindahkan dari MENUNGGU_DP ke antrean produksi`;
       if (!confirm(msg)) return;
 
+      const defaultAcc = (window.DrizzleApp && window.DrizzleApp.DEFAULT_FINANCE_ACCOUNT) || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)';
       const res = window.DrizzleApp.recordPayment(orderId, toPay, 'Verifikasi DP 50% oleh Admin', {
         idempotencyKey: `DP50-${order.orderId}-${dpTarget}`,
-        account: 'Transfer Bank BCA'
+        account: defaultAcc
       });
       if (res && !res.success) {
         alert(res.reason || 'Gagal memverifikasi DP 50%.');
@@ -1678,6 +1715,21 @@
             ? '✓ DP 50% Terverifikasi'
             : '⏳ Belum Terverifikasi (Menunggu DP 50%)');
 
+      const hasValidProof = Boolean(order.paymentProof && window.DrizzleApp && window.DrizzleApp.isSafePaymentProofDataUrl && window.DrizzleApp.isSafePaymentProofDataUrl(order.paymentProof.dataUrl));
+      const proofPreviewBlock = hasValidProof
+        ? `<div class="mt-2 pt-2 border-t border-borderCard flex items-center gap-3">
+             <img src="${order.paymentProof.dataUrl}" alt="Bukti Pembayaran" class="w-14 h-14 object-cover rounded-lg border border-borderCard flex-shrink-0 bg-card">
+             <div class="flex-1 min-w-0">
+               <span class="text-[10px] font-bold text-emerald-700 block">📷 Bukti Transfer Pelanggan Terunggah</span>
+               <span class="text-[10px] text-muted block truncate">${esc(order.paymentProof.fileName || 'foto-bukti')} • ${esc(order.paymentProof.uploadedAt || '-')}</span>
+               <span class="text-[10px] text-dark block truncate">${esc(order.paymentProof.channel || '-')}${order.paymentProof.note ? ' — ' + esc(order.paymentProof.note) : ''}</span>
+             </div>
+             <button type="button" data-admin-action="open-proof-preview" data-order-id="${esc(order.orderId)}" class="px-2.5 py-1.5 rounded-lg bg-brandLight border border-brand/35 text-brand hover:bg-brand hover:text-white font-bold text-[10px] whitespace-nowrap transition">
+               Perbesar
+             </button>
+           </div>`
+        : `<div class="mt-2 pt-2 border-t border-borderCard text-[10px] text-muted">Belum ada foto bukti transfer yang diunggah di portal order.</div>`;
+
       document.getElementById('payment-modal-title').textContent = `Catat Pembayaran — ${order.orderId}`;
       document.getElementById('payment-modal-order-info').innerHTML = `
         <div class="flex justify-between"><span class="text-muted">Klien / Item:</span><span class="font-bold text-dark text-right">${esc(cust.name || 'Klien')} — ${esc(order.serviceName || order.serviceId)} (${Number(order.qty) || 0} pcs)</span></div>
@@ -1686,7 +1738,14 @@
         <div class="flex justify-between"><span class="text-muted">Target DP 50%:</span><span class="font-bold text-brand">${window.DrizzleApp.formatRupiah(dp50)}</span></div>
         <div class="flex justify-between"><span class="text-muted">Sudah Dibayar:</span><span class="font-bold text-emerald-600">${window.DrizzleApp.formatRupiah(paid)}</span></div>
         <div class="flex justify-between font-bold border-t border-borderCard pt-1"><span class="text-dark">Sisa Tagihan / Piutang:</span><span class="text-brand">${window.DrizzleApp.formatRupiah(remaining)}</span></div>
+        ${proofPreviewBlock}
       `;
+
+      const accInputEl = document.getElementById('payment-account-input');
+      if (accInputEl && hasValidProof && order.paymentProof.channel) {
+        const hasOption = Array.from(accInputEl.options).some(opt => opt.value === order.paymentProof.channel);
+        if (hasOption) accInputEl.value = order.paymentProof.channel;
+      }
 
       // Quick 1-click buttons
       const quickContainer = document.getElementById('payment-quick-btns');
@@ -1715,7 +1774,8 @@
       const amount = Number(rawAmount);
       const note = document.getElementById('payment-note-input').value.trim();
       const accountEl = document.getElementById('payment-account-input');
-      const account = accountEl ? accountEl.value : 'Transfer Bank BCA';
+      const defaultAcc = (window.DrizzleApp && window.DrizzleApp.DEFAULT_FINANCE_ACCOUNT) || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)';
+      const account = accountEl ? accountEl.value : defaultAcc;
       if (!Number.isFinite(amount) || amount <= 0) {
         alert('Mohon masukkan nominal pembayaran yang valid (lebih dari Rp 0).');
         return;
@@ -2332,6 +2392,49 @@
     }
     function closeSPKModal() { document.getElementById('spk-modal').classList.add('hidden'); }
 
+    function openPaymentProofPreview(orderId) {
+      const db = window.DrizzleApp.getDB();
+      const order = (db.orders || []).find(o => o.orderId === orderId);
+      if (!order || !order.paymentProof || !window.DrizzleApp.isSafePaymentProofDataUrl || !window.DrizzleApp.isSafePaymentProofDataUrl(order.paymentProof.dataUrl)) {
+        alert('Foto bukti pembayaran untuk pesanan ini belum tersedia.');
+        return;
+      }
+      const proof = order.paymentProof;
+      const modal = document.getElementById('proof-preview-modal');
+      const titleEl = document.getElementById('proof-modal-title');
+      const imgEl = document.getElementById('proof-modal-img');
+      const metaEl = document.getElementById('proof-modal-meta');
+      const verifyBtn = document.getElementById('proof-modal-verify-btn');
+
+      if (titleEl) titleEl.textContent = `Bukti Pembayaran — ${order.orderId}`;
+      if (imgEl) imgEl.src = proof.dataUrl;
+      if (metaEl) {
+        metaEl.innerHTML = `
+          <div class="flex justify-between gap-2"><span class="text-muted">Nama File:</span><strong class="text-dark text-right truncate">${esc(proof.fileName || '-')}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-muted">Tujuan Transfer:</span><strong class="text-brand text-right">${esc(proof.channel || '-')}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-muted">Waktu Unggah:</span><span class="text-dark">${esc(proof.uploadedAt || '-')}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-muted">Catatan Klien:</span><span class="text-dark text-right">${esc(proof.note || '-')}</span></div>
+        `;
+      }
+      if (verifyBtn) {
+        const isClosedOrLunas = order.kanbanStage === 'CANCELLED' || order.kanbanStage === 'RETURNED' || order.paymentStatus === 'LUNAS';
+        verifyBtn.classList.toggle('hidden', isClosedOrLunas);
+        verifyBtn.onclick = () => {
+          closeProofPreviewModal();
+          openPaymentModal(order.orderId);
+        };
+      }
+      if (modal) modal.classList.remove('hidden');
+    }
+    window.openPaymentProofPreview = openPaymentProofPreview;
+
+    function closeProofPreviewModal() {
+      const modal = document.getElementById('proof-preview-modal');
+      const imgEl = document.getElementById('proof-modal-img');
+      if (imgEl) imgEl.removeAttribute('src');
+      if (modal) modal.classList.add('hidden');
+    }
+
     // Delegated Click Handler for Admin Dynamic Cards & Tables (Zero Inline-JS XSS Risk)
     document.addEventListener('click', (event) => {
       const btn = event.target && event.target.closest ? event.target.closest('[data-admin-action]') : null;
@@ -2347,6 +2450,8 @@
         window.DrizzleFinance.openOrderDetailModal(orderId);
       } else if (action === 'open-payment' && orderId) {
         openPaymentModal(orderId);
+      } else if (action === 'open-proof-preview' && orderId) {
+        openPaymentProofPreview(orderId);
       } else if (action === 'verify-dp' && orderId) {
         verifyDP50Fast(orderId);
       } else if (action === 'open-spk' && orderId) {

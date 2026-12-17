@@ -24,6 +24,8 @@ const ALLOWED_TX_TYPES = new Set(['INCOME', 'EXPENSE', 'REFUND']);
 const ALLOWED_PO_STATUSES = new Set(['ORDERED', 'RECEIVED', 'CANCELLED']);
 const ORDER_ID_REGEX = /^DRZ-\d{4}-\d{3,}$/;
 const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const SAFE_IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif|bmp|avif);base64,[A-Za-z0-9+/=]+$/i;
+const MAX_PAYMENT_PROOF_DATA_URL_CHARS = 700000;
 
 const WORKER_DEFAULT_SERVICES = [
   {
@@ -154,8 +156,32 @@ function sanitizeCustomerForTracking(cust) {
   };
 }
 
+function sanitizePaymentProof(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { valid: false, error: 'Data bukti pembayaran tidak valid.' };
+  }
+  const dataUrl = String(raw.dataUrl || '').trim();
+  if (!SAFE_IMAGE_DATA_URL_REGEX.test(dataUrl)) {
+    return { valid: false, error: 'Format foto bukti pembayaran tidak didukung. Gunakan file gambar PNG, JPG, JPEG, WEBP, GIF, BMP, atau AVIF.' };
+  }
+  if (dataUrl.length > MAX_PAYMENT_PROOF_DATA_URL_CHARS) {
+    return { valid: false, error: 'Ukuran foto bukti pembayaran terlalu besar setelah dikompres. Gunakan foto yang lebih kecil.' };
+  }
+  const fileName = sanitizeText(raw.fileName || 'bukti-pembayaran', 120) || 'bukti-pembayaran';
+  const mimeType = sanitizeText(raw.mimeType || 'image/jpeg', 40);
+  const fileSizeLabel = sanitizeText(raw.fileSizeLabel || '', 30);
+  const channel = sanitizeText(raw.channel || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)', 100);
+  const note = sanitizeText(raw.note || '', 240);
+  const uploadedAt = sanitizeText(raw.uploadedAt || new Date().toISOString().slice(0, 16).replace('T', ' '), 30);
+  return {
+    valid: true,
+    proof: { dataUrl, fileName, mimeType, fileSizeLabel, channel, note, uploadedAt }
+  };
+}
+
 function sanitizeOrderForTracking(order) {
   if (!order || typeof order !== 'object') return null;
+  const proof = order.paymentProof && typeof order.paymentProof === 'object' ? order.paymentProof : null;
   return {
     orderId: order.orderId,
     tracking_code: order.tracking_code || order.orderId,
@@ -169,6 +195,13 @@ function sanitizeOrderForTracking(order) {
     dpAmount: order.dpAmount || Math.round((order.totalPrice || 0) * 0.5),
     paidAmount: order.paidAmount || 0,
     paymentStatus: order.paymentStatus || 'UNPAID',
+    paymentProofSummary: proof
+      ? {
+          fileName: sanitizeText(proof.fileName || 'bukti-pembayaran', 120),
+          channel: sanitizeText(proof.channel || '', 100),
+          uploadedAt: sanitizeText(proof.uploadedAt || '', 30)
+        }
+      : null,
     kanbanStage: order.kanbanStage || 'MENUNGGU_DP',
     waitingPO: Boolean(order.waitingPO),
     poShortage: Array.isArray(order.poShortage) ? order.poShortage : [],
@@ -378,6 +411,12 @@ function validateAdminStatePayload(state) {
     if (!Number.isFinite(qty) || qty < 0 || !Number.isFinite(total) || total < 0 || !Number.isFinite(paid) || paid < 0 || !Number.isFinite(dp) || dp < 0 || !Number.isFinite(hpp) || hpp < 0 || !Number.isFinite(refund) || refund < 0) {
       return `Nilai angka qty/total/pembayaran/HPP pada pesanan ${ordId} tidak valid.`;
     }
+    if (o.paymentProof !== undefined && o.paymentProof !== null) {
+      const proofCheck = sanitizePaymentProof(o.paymentProof);
+      if (!proofCheck.valid) {
+        return `Bukti pembayaran pada pesanan ${ordId} tidak valid: ${proofCheck.error}`;
+      }
+    }
   }
 
   const categories = Array.isArray(state.financeCategories) ? state.financeCategories : [];
@@ -406,7 +445,7 @@ function validateAdminStatePayload(state) {
     if (!dk || !isValidCalendarDate(dk)) {
       return `Format tanggal transaksi '${sanitizeText(tx.txDate, 30)}' tidak valid (gunakan YYYY-MM-DD yang sah).`;
     }
-    if (!sanitizeText(tx.categoryId, 50) || !sanitizeText(tx.account || 'Transfer Bank BCA', 100)) {
+    if (!sanitizeText(tx.categoryId, 50) || !sanitizeText(tx.account || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)', 100)) {
       return `Kategori dan akun kas pada transaksi ${sanitizeText(tx.txId, 40)} wajib diisi.`;
     }
     if (tx.orderId && !ORDER_ID_REGEX.test(String(tx.orderId).trim())) {
@@ -697,7 +736,7 @@ async function mirrorRelationalTables(db, state) {
           tx.txType || 'EXPENSE',
           tx.categoryId || null,
           tx.categoryName || null,
-          tx.account || 'Transfer Bank BCA',
+          tx.account || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)',
           tx.orderId || null,
           tx.poId || null,
           Math.round(Number(tx.amount) || 0),
@@ -837,7 +876,7 @@ export default {
             return jsonResponse({ ok: false, error: 'Header Content-Type harus application/json.' }, 415);
           }
 
-          const parsed = await readJsonWithLimit(request, 2097152);
+          const parsed = await readJsonWithLimit(request, 4194304);
           if (parsed.error) {
             return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
           }
@@ -1077,6 +1116,79 @@ export default {
           }, 201);
         }
 
+        if (path === '/api/payment-proof' && request.method === 'POST') {
+          if (!hasJsonContentType(request)) {
+            return jsonResponse({ ok: false, error: 'Header Content-Type harus application/json.' }, 415);
+          }
+          const parsed = await readJsonWithLimit(request, 900000);
+          if (parsed.error) {
+            return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
+          }
+
+          const body = parsed.data;
+          const orderId = sanitizeText(body && body.orderId, 40).toUpperCase();
+          if (!ORDER_ID_REGEX.test(orderId)) {
+            return jsonResponse({ ok: false, error: 'Format kode pesanan harus DRZ-YYYY-XXX.' }, 400);
+          }
+
+          const proofCheck = sanitizePaymentProof(body && body.paymentProof);
+          if (!proofCheck.valid) {
+            return jsonResponse({ ok: false, error: proofCheck.error }, 400);
+          }
+
+          await ensureStateTable(env.DB);
+          const row = await env.DB.prepare(
+            'SELECT payload FROM drizzle_state WHERE state_key = ?'
+          ).bind(STATE_KEY).first();
+
+          if (!row) {
+            return jsonResponse({ ok: false, error: `Pesanan ${orderId} belum ditemukan di server.` }, 404);
+          }
+
+          const state = JSON.parse(row.payload);
+          const orders = Array.isArray(state.orders) ? state.orders : [];
+          const targetOrder = orders.find((o) => o.orderId === orderId || o.tracking_code === orderId);
+          if (!targetOrder) {
+            return jsonResponse({ ok: false, error: `Pesanan ${orderId} tidak ditemukan.` }, 404);
+          }
+
+          const proof = proofCheck.proof;
+          targetOrder.paymentProof = proof;
+          if (!Array.isArray(targetOrder.historyLogs)) targetOrder.historyLogs = [];
+          targetOrder.historyLogs.unshift({
+            stage: targetOrder.kanbanStage || 'MENUNGGU_DP',
+            note: `Bukti pembayaran (${proof.fileName}) diunggah untuk ${proof.channel}${proof.note ? ' — ' + proof.note : ''}. Menunggu verifikasi Admin.`,
+            timestamp: proof.uploadedAt,
+            author: 'Portal Pelanggan'
+          });
+
+          appendWorkerActivityLog(state, 'BUKTI_PEMBAYARAN_DIUNGGAH', `Pelanggan mengunggah bukti pembayaran (${proof.fileName}) untuk ${orderId} via ${proof.channel}.`, {
+            actor: 'Portal Pelanggan',
+            orderId
+          });
+
+          await env.DB.prepare(
+            `INSERT INTO drizzle_state (state_key, payload, updated_at)
+             VALUES (?, ?, CURRENT_TIMESTAMP)
+             ON CONFLICT(state_key) DO UPDATE SET
+               payload = excluded.payload,
+               updated_at = CURRENT_TIMESTAMP`
+          ).bind(STATE_KEY, JSON.stringify(state)).run();
+
+          await mirrorRelationalTables(env.DB, state);
+
+          return jsonResponse({
+            ok: true,
+            saved: true,
+            orderId,
+            paymentProof: {
+              fileName: proof.fileName,
+              channel: proof.channel,
+              uploadedAt: proof.uploadedAt
+            }
+          });
+        }
+
         if (path === '/api/tracking' && request.method === 'GET') {
           await ensureStateTable(env.DB);
           const query = sanitizeText(url.searchParams.get('q') || '', 60);
@@ -1130,7 +1242,7 @@ export default {
           }
 
           await ensureStateTable(env.DB);
-          const parsed = await readJsonWithLimit(request, 2097152);
+          const parsed = await readJsonWithLimit(request, 4194304);
           if (parsed.error) {
             return jsonResponse({ ok: false, error: parsed.error }, parsed.status);
           }

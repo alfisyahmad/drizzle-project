@@ -496,7 +496,7 @@
           <div class="grid grid-cols-2 gap-2">
             <button type="button" id="modal-pay-tab-bank" onclick="switchModalPayTab('bank')"
               class="py-2.5 px-3 rounded-lg text-xs font-bold border-2 border-brand bg-brand text-white transition flex items-center justify-center gap-1.5 text-center leading-tight">
-              <span>🏦</span> <span>Transfer Bank (Contoh)</span>
+              <span>🏦</span> <span>Transfer BCA &amp; DANA</span>
             </button>
             <button type="button" id="modal-pay-tab-wa" onclick="switchModalPayTab('wa')"
               class="py-2.5 px-3 rounded-lg text-xs font-semibold border-2 border-borderCard bg-card text-muted hover:border-espresso hover:text-dark transition flex items-center justify-center gap-1.5 text-center leading-tight">
@@ -507,64 +507,36 @@
           <!-- BANK TRANSFER PANEL -->
           <div id="modal-pay-panel-bank" class="space-y-3">
             <p class="text-[11px] text-muted leading-relaxed">
-              Pilih salah satu rekening bank contoh di bawah ini. Rekening berikut merupakan data contoh/simulasi (bukan rekening asli Drizzle Project).
+              Silakan lakukan transfer DP 50% ke rekening bank atau e-wallet resmi Drizzle Project berikut (<strong class="text-dark">a.n DIFA PUTRA PRADANA</strong>):
             </p>
 
-            <!-- Bank List (Contoh - 2x2 Responsive Grid) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" id="modal-bank-list">
+            <!-- Payment Destinations (BCA & DANA - Responsive 2-Col Grid) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs" id="modal-bank-list">
               <!-- Bank BCA -->
               <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span class="font-bold text-dark">BCA</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cream text-espresso border border-borderCard">Contoh</span>
+                    <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cream text-espresso border border-borderCard">Transfer Bank</span>
                   </div>
-                  <span class="font-mono text-dark text-sm font-extrabold block mt-0.5 tracking-wide">1234 5678 90</span>
-                  <span class="text-muted block text-[10px] truncate">a/n Drizzle Project (Contoh)</span>
+                  <span class="font-mono text-dark text-sm font-extrabold block mt-0.5 tracking-wide">3271282972</span>
+                  <span class="text-muted block text-[10px] truncate">a.n DIFA PUTRA PRADANA</span>
                 </div>
-                <button type="button" onclick="copyBankNumber(this, '1234567890')"
+                <button type="button" onclick="copyBankNumber(this, '3271282972')"
                   class="flex-shrink-0 text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap">Salin No.</button>
               </div>
 
-              <!-- Bank Mandiri -->
+              <!-- E-Wallet DANA -->
               <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-dark">Mandiri</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cream text-espresso border border-borderCard">Contoh</span>
+                    <span class="font-bold text-dark">DANA</span>
+                    <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cream text-espresso border border-borderCard">E-Wallet</span>
                   </div>
-                  <span class="font-mono text-dark text-sm font-extrabold block mt-0.5 tracking-wide">1400 0098 7654 32</span>
-                  <span class="text-muted block text-[10px] truncate">a/n Drizzle Project (Contoh)</span>
+                  <span class="font-mono text-dark text-sm font-extrabold block mt-0.5 tracking-wide">0895608516600</span>
+                  <span class="text-muted block text-[10px] truncate">a.n DIFA PUTRA PRADANA</span>
                 </div>
-                <button type="button" onclick="copyBankNumber(this, '14000098765432')"
-                  class="flex-shrink-0 text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap">Salin No.</button>
-              </div>
-
-              <!-- Bank BRI -->
-              <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-dark">BRI</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cream text-espresso border border-borderCard">Contoh</span>
-                  </div>
-                  <span class="font-mono text-dark text-sm font-extrabold block mt-0.5 tracking-wide">0096 0100 1234 5670</span>
-                  <span class="text-muted block text-[10px] truncate">a/n Drizzle Project (Contoh)</span>
-                </div>
-                <button type="button" onclick="copyBankNumber(this, '0096010012345670')"
-                  class="flex-shrink-0 text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap">Salin No.</button>
-              </div>
-
-              <!-- Bank BNI -->
-              <div class="bg-card border border-borderCard rounded-lg p-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-dark">BNI</span>
-                    <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cream text-espresso border border-borderCard">Contoh</span>
-                  </div>
-                  <span class="font-mono text-dark text-sm font-extrabold block mt-0.5 tracking-wide">0987 6543 21</span>
-                  <span class="text-muted block text-[10px] truncate">a/n Drizzle Project (Contoh)</span>
-                </div>
-                <button type="button" onclick="copyBankNumber(this, '0987654321')"
+                <button type="button" onclick="copyBankNumber(this, '0895608516600')"
                   class="flex-shrink-0 text-[10px] font-mono font-bold px-2.5 py-1.5 rounded bg-canvas border border-borderCard hover:border-brand hover:text-brand transition whitespace-nowrap">Salin No.</button>
               </div>
             </div>
@@ -580,7 +552,7 @@
             </div>
             <div id="bank-copy-feedback" class="text-[11px] font-mono text-emerald-700 min-h-[1rem]"></div>
             <p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
-              * Catatan: Rekening di atas bersifat contoh/simulasi. Pembayaran sesungguhnya akan dikonfirmasi langsung bersama Admin via WhatsApp.
+              * Catatan: Pembayaran DP 50% hanya ditujukan ke <strong>BCA 3271282972</strong> atau <strong>DANA 0895608516600</strong> a.n <strong>DIFA PUTRA PRADANA</strong>. Kirim bukti transfer ke Admin via WhatsApp untuk verifikasi.
             </p>
           </div>
 
@@ -589,7 +561,7 @@
             <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3.5 text-xs text-emerald-900 space-y-1.5">
               <strong class="font-bold block">Pembayaran Dialihkan ke WhatsApp Admin</strong>
               <p class="leading-relaxed text-emerald-800">
-                Proses instruksi pembayaran DP 50% dan konfirmasi rekening tujuan akan diarahkan langsung ke WhatsApp Admin Drizzle. Admin akan membalas dengan detail nomor rekening, nominal tepat, dan panduan transfer.
+                Proses instruksi pembayaran DP 50% (BCA 3271282972 / DANA 0895608516600 a.n DIFA PUTRA PRADANA) dan pengiriman bukti transfer dapat dikonfirmasi langsung bersama Admin Drizzle via WhatsApp.
               </p>
               <a href="https://wa.me/6289522951860" target="_blank" class="inline-flex items-center gap-1 font-bold text-emerald-800 hover:underline mt-1">
                 📱 Admin WA: +62 895-2295-1860 &rarr;
@@ -598,6 +570,70 @@
             <p class="text-[11px] text-muted leading-relaxed">
               Klik tombol "Kirim Rincian Pesanan ke WhatsApp Admin" di bawah — metode pembayaran ini akan disertakan otomatis dalam pesan ringkasan pesanan.
             </p>
+          </div>
+
+          <!-- 3B. UNGGAH FOTO BUKTI PEMBAYARAN -->
+          <div class="pt-3 border-t border-espresso/20 space-y-2.5" id="modal-proof-section">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">📷</span>
+                <span class="text-xs font-mono font-bold text-dark uppercase tracking-wider">Unggah Foto Bukti Pembayaran</span>
+              </div>
+              <span class="text-[10px] font-mono text-muted">PNG, JPG, JPEG, WEBP, GIF • Maks. 10 MB</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div>
+                <label for="modal-proof-channel" class="block text-[11px] font-semibold text-dark mb-1">Tujuan Transfer yang Digunakan</label>
+                <select id="modal-proof-channel" class="w-full bg-card border border-borderCard rounded-lg px-2.5 py-2 text-[11px] text-dark focus:outline-none focus:border-brand">
+                  <option value="BCA 3271282972 (a.n DIFA PUTRA PRADANA)">BCA 3271282972 (a.n DIFA PUTRA PRADANA)</option>
+                  <option value="DANA 0895608516600 (a.n DIFA PUTRA PRADANA)">DANA 0895608516600 (a.n DIFA PUTRA PRADANA)</option>
+                  <option value="Konfirmasi via WhatsApp">Konfirmasi via WhatsApp</option>
+                </select>
+              </div>
+              <div>
+                <label for="modal-proof-note" class="block text-[11px] font-semibold text-dark mb-1">Catatan Transfer (Opsional)</label>
+                <input type="text" id="modal-proof-note" maxlength="120" placeholder="Misal: DP 50% dari a.n Budi" class="w-full bg-card border border-borderCard rounded-lg px-2.5 py-2 text-[11px] text-dark focus:outline-none focus:border-brand">
+              </div>
+            </div>
+
+            <input type="file" id="modal-proof-file" accept="image/*" class="hidden">
+
+            <!-- Dropzone / Pilih File -->
+            <div id="modal-proof-dropzone"
+              onclick="document.getElementById('modal-proof-file').click()"
+              role="button" tabindex="0"
+              class="border-2 border-dashed border-espresso/35 hover:border-brand bg-card/80 hover:bg-brandLight/30 rounded-xl p-4 text-center cursor-pointer transition space-y-1">
+              <div class="text-xl">🖼️</div>
+              <div class="text-xs font-bold text-dark">Klik atau seret foto bukti pembayaran ke sini</div>
+              <p class="text-[11px] text-muted">Mendukung format gambar PNG, JPG, JPEG, WEBP, GIF, BMP, dan AVIF</p>
+            </div>
+
+            <!-- Preview Thumbnail -->
+            <div id="modal-proof-preview-box" class="hidden bg-card border border-borderCard rounded-xl p-3 space-y-3">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <img id="modal-proof-preview-img" src="" alt="Pratinjau Bukti Pembayaran" class="w-24 h-24 object-cover rounded-lg border border-borderCard bg-canvas flex-shrink-0">
+                <div class="flex-1 min-w-0 space-y-1">
+                  <div class="text-xs font-bold text-dark truncate" id="modal-proof-filename">bukti-transfer.jpg</div>
+                  <div class="text-[11px] font-mono text-muted" id="modal-proof-meta">Format gambar siap dikirim</div>
+                  <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button type="button" onclick="document.getElementById('modal-proof-file').click()" class="px-2.5 py-1 rounded-lg bg-canvas border border-borderCard hover:border-brand text-[11px] font-semibold text-dark transition">
+                      Ganti Foto
+                    </button>
+                    <button type="button" id="btn-remove-payment-proof" onclick="clearModalPaymentProof()" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 transition">
+                      Hapus File
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" id="btn-submit-payment-proof" onclick="submitModalPaymentProof()" class="w-full py-2.5 px-4 rounded-xl bg-brand hover:bg-brandDark text-white font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5">
+                <span>📤 Kirim &amp; Simpan Bukti Pembayaran</span>
+              </button>
+            </div>
+
+            <p id="modal-proof-error" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+            <p id="modal-proof-success" class="hidden text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2"></p>
           </div>
         </div>
 
@@ -1158,6 +1194,7 @@
         if (dpCopyEl) dpCopyEl.textContent = window.DrizzleApp.formatRupiah(dpAmount);
         // Store dpAmount for copy button
         window._modalDpAmount = dpAmount;
+        if (typeof resetModalPaymentProofUI === 'function') resetModalPaymentProofUI();
         document.getElementById('modal-goto-tracking-btn').href = `tracking.html?code=${encodeURIComponent(orderId)}`;
         const modalEl = document.getElementById('order-success-modal');
         modalEl.classList.remove('hidden');
@@ -1234,7 +1271,11 @@
 
       const selectedPayMethod = window._modalPayTab === 'wa'
         ? 'Dialihkan ke WhatsApp Admin (dikonfirmasi Admin)'
-        : 'Transfer Bank (Contoh)';
+        : 'Transfer BCA (3271282972) / DANA (0895608516600) a.n DIFA PUTRA PRADANA';
+
+      const proofLine = p.proofUploaded
+        ? `*Bukti Pembayaran:* Sudah diunggah ke sistem (${p.proofFileName || 'Foto Bukti'}${p.proofChannel ? ' via ' + p.proofChannel : ''})`
+        : '*Bukti Pembayaran:* Akan dilampirkan di chat ini';
 
       const lines = [
         'Halo Admin Drizzle Project (+62 895-2295-1860),',
@@ -1247,6 +1288,7 @@
         `*Total Tagihan:* ${p.totalStr}`,
         `*Nominal DP 50%:* ${p.dpStr}`,
         `*Metode Pembayaran:* ${selectedPayMethod}`,
+        proofLine,
         `*Spesifikasi / Brief:* ${p.specsDesc || '-'}`,
         '',
         'Mohon verifikasi DP 50% dan info jadwal produksi. Terima kasih!'
@@ -1281,7 +1323,7 @@
         number,
         btnEl,
         document.getElementById('bank-copy-feedback'),
-        'Nomor rekening berhasil disalin!'
+        'Nomor rekening / e-wallet berhasil disalin!'
       );
     }
 
@@ -1299,6 +1341,263 @@
       const modal = document.getElementById('order-success-modal');
       if (modal) modal.classList.add('hidden');
     }
+
+    // ==================== UNGGAH & KOMPRESI FOTO BUKTI PEMBAYARAN ====================
+    const ALLOWED_PROOF_MIME_TYPES = new Set([
+      'image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/bmp', 'image/avif'
+    ]);
+    const ALLOWED_PROOF_EXT_REGEX = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
+    const MAX_PROOF_RAW_BYTES = 10 * 1024 * 1024; // 10 MB batas awal file
+    const MAX_PROOF_DATA_URL_CHARS = 680000;      // ~500 KB base64 agar aman di localStorage & D1
+    window._modalProofDraft = null;
+
+    function showModalProofFeedback(type, message) {
+      const errEl = document.getElementById('modal-proof-error');
+      const okEl = document.getElementById('modal-proof-success');
+      if (errEl) {
+        errEl.textContent = type === 'error' && message ? message : '';
+        errEl.classList.toggle('hidden', type !== 'error' || !message);
+      }
+      if (okEl) {
+        okEl.textContent = type === 'success' && message ? message : '';
+        okEl.classList.toggle('hidden', type !== 'success' || !message);
+      }
+    }
+
+    function formatFileSizeID(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function optimizeProofImageFile(file) {
+      const rawDataUrl = await readFileAsDataURL(file);
+      const mime = String(file.type || '').toLowerCase();
+
+      // Pertahankan gambar GIF atau file kecil Web-safe jika sudah ringan
+      if (mime === 'image/gif' && rawDataUrl.length <= MAX_PROOF_DATA_URL_CHARS) {
+        return { dataUrl: rawDataUrl, mimeType: mime };
+      }
+
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('File gambar tidak dapat diproses atau rusak.'));
+        image.src = rawDataUrl;
+      });
+
+      const needsResize = img.width > 1280 || img.height > 1280;
+      const needsReencode = rawDataUrl.length > 320000 || !/^data:image\/(png|jpeg|jpg|webp|gif|bmp|avif);base64,/i.test(rawDataUrl);
+
+      if (!needsResize && !needsReencode && rawDataUrl.length <= MAX_PROOF_DATA_URL_CHARS) {
+        return { dataUrl: rawDataUrl, mimeType: mime || 'image/jpeg' };
+      }
+
+      const scale = Math.min(1, 1280 / Math.max(img.width || 1, img.height || 1));
+      const targetW = Math.max(1, Math.round((img.width || 1) * scale));
+      const targetH = Math.max(1, Math.round((img.height || 1) * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        return { dataUrl: rawDataUrl, mimeType: mime || 'image/jpeg' };
+      }
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      let outUrl = canvas.toDataURL('image/jpeg', 0.84);
+      if (outUrl.length > MAX_PROOF_DATA_URL_CHARS) {
+        outUrl = canvas.toDataURL('image/jpeg', 0.65);
+      }
+      if (outUrl.length > MAX_PROOF_DATA_URL_CHARS) {
+        outUrl = canvas.toDataURL('image/jpeg', 0.5);
+      }
+      return { dataUrl: outUrl, mimeType: 'image/jpeg' };
+    }
+
+    async function handlePaymentProofFileSelected(file) {
+      showModalProofFeedback('', '');
+      if (!file) return;
+
+      const mime = String(file.type || '').toLowerCase();
+      const fileName = String(file.name || 'bukti-pembayaran');
+
+      if (mime === 'image/svg+xml' || /\.svg$/i.test(fileName)) {
+        showModalProofFeedback('error', 'Format SVG tidak diizinkan demi keamanan. Unggah foto dalam format PNG, JPG, JPEG, WEBP, atau GIF.');
+        return;
+      }
+
+      const isAllowedMime = mime ? ALLOWED_PROOF_MIME_TYPES.has(mime) : false;
+      const isAllowedExt = ALLOWED_PROOF_EXT_REGEX.test(fileName);
+      if (!isAllowedMime && !isAllowedExt) {
+        showModalProofFeedback('error', 'Format file tidak didukung. Pilih file foto gambar (PNG, JPG, JPEG, WEBP, GIF, BMP, atau AVIF).');
+        return;
+      }
+
+      if (file.size > MAX_PROOF_RAW_BYTES) {
+        showModalProofFeedback('error', `Ukuran file (${formatFileSizeID(file.size)}) melebihi batas maksimal 10 MB. Pilih gambar yang lebih kecil.`);
+        return;
+      }
+
+      try {
+        const optimized = await optimizeProofImageFile(file);
+        if (!optimized || !optimized.dataUrl || optimized.dataUrl.length > MAX_PROOF_DATA_URL_CHARS) {
+          showModalProofFeedback('error', 'Ukuran gambar masih terlalu besar setelah dikompres. Coba gunakan tangkapan layar atau foto beresolusi lebih kecil.');
+          return;
+        }
+
+        const sizeLabel = formatFileSizeID(file.size);
+        window._modalProofDraft = {
+          dataUrl: optimized.dataUrl,
+          fileName,
+          mimeType: optimized.mimeType,
+          fileSizeLabel: sizeLabel
+        };
+
+        const previewImg = document.getElementById('modal-proof-preview-img');
+        const nameEl = document.getElementById('modal-proof-filename');
+        const metaEl = document.getElementById('modal-proof-meta');
+        const dropzone = document.getElementById('modal-proof-dropzone');
+        const previewBox = document.getElementById('modal-proof-preview-box');
+        const submitBtn = document.getElementById('btn-submit-payment-proof');
+
+        if (previewImg) previewImg.src = optimized.dataUrl;
+        if (nameEl) nameEl.textContent = fileName;
+        if (metaEl) metaEl.textContent = `${(optimized.mimeType || 'gambar').replace('image/', '').toUpperCase()} • Asli ${sizeLabel} • Siap dikirim`;
+        if (dropzone) dropzone.classList.add('hidden');
+        if (previewBox) previewBox.classList.remove('hidden');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<span>📤 Kirim &amp; Simpan Bukti Pembayaran</span>';
+        }
+      } catch (err) {
+        showModalProofFeedback('error', (err && err.message) ? err.message : 'Gagal memproses file gambar. Pastikan file tidak rusak.');
+      }
+    }
+
+    function clearModalPaymentProof() {
+      window._modalProofDraft = null;
+      const inputEl = document.getElementById('modal-proof-file');
+      const previewImg = document.getElementById('modal-proof-preview-img');
+      const dropzone = document.getElementById('modal-proof-dropzone');
+      const previewBox = document.getElementById('modal-proof-preview-box');
+      if (inputEl) inputEl.value = '';
+      if (previewImg) previewImg.removeAttribute('src');
+      if (previewBox) previewBox.classList.add('hidden');
+      if (dropzone) dropzone.classList.remove('hidden');
+      showModalProofFeedback('', '');
+    }
+
+    function resetModalPaymentProofUI() {
+      clearModalPaymentProof();
+      const noteEl = document.getElementById('modal-proof-note');
+      const chanEl = document.getElementById('modal-proof-channel');
+      if (noteEl) noteEl.value = '';
+      if (chanEl) chanEl.selectedIndex = 0;
+    }
+
+    async function submitModalPaymentProof() {
+      showModalProofFeedback('', '');
+      const draft = window._modalProofDraft;
+      const orderId = (window._modalOrderWaPayload && window._modalOrderWaPayload.orderId) ||
+        (document.getElementById('modal-tracking-code') ? document.getElementById('modal-tracking-code').textContent.trim() : '');
+
+      if (!draft || !draft.dataUrl) {
+        showModalProofFeedback('error', 'Pilih foto bukti pembayaran terlebih dahulu sebelum mengirim.');
+        return;
+      }
+      if (!orderId || !window.DrizzleApp || !window.DrizzleApp.submitPaymentProof) {
+        showModalProofFeedback('error', 'Kode pesanan belum siap. Silakan muat ulang halaman jika masalah berlanjut.');
+        return;
+      }
+
+      const channelEl = document.getElementById('modal-proof-channel');
+      const noteEl = document.getElementById('modal-proof-note');
+      const submitBtn = document.getElementById('btn-submit-payment-proof');
+      const channel = channelEl ? channelEl.value : 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)';
+      const note = noteEl ? noteEl.value.trim() : '';
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan bukti pembayaran...';
+      }
+
+      const res = await window.DrizzleApp.submitPaymentProof(orderId, {
+        dataUrl: draft.dataUrl,
+        fileName: draft.fileName,
+        mimeType: draft.mimeType,
+        fileSizeLabel: draft.fileSizeLabel,
+        channel,
+        note
+      });
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+      }
+
+      if (res && res.success) {
+        if (submitBtn) submitBtn.innerHTML = '<span>✓ Bukti Tersimpan — Klik untuk Kirim Ulang</span>';
+        const syncNote = res.remoteSynced
+          ? ' dan disinkronkan ke server studio'
+          : ' (tersimpan di perangkat & siap ditindaklanjuti via WhatsApp)';
+        showModalProofFeedback('success', `✓ Foto bukti pembayaran "${draft.fileName}" berhasil disimpan untuk pesanan ${orderId}${syncNote}.`);
+
+        if (window._modalOrderWaPayload) {
+          window._modalOrderWaPayload.proofUploaded = true;
+          window._modalOrderWaPayload.proofFileName = draft.fileName;
+          window._modalOrderWaPayload.proofChannel = channel;
+          updateModalWaLink();
+        }
+      } else {
+        if (submitBtn) submitBtn.innerHTML = '<span>📤 Kirim &amp; Simpan Bukti Pembayaran</span>';
+        showModalProofFeedback('error', (res && res.reason) || 'Gagal menyimpan foto bukti pembayaran.');
+      }
+    }
+
+    (function initPaymentProofUploadListeners() {
+      const fileInput = document.getElementById('modal-proof-file');
+      const dropzone = document.getElementById('modal-proof-dropzone');
+      if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target && e.target.files ? e.target.files[0] : null;
+          if (file) handlePaymentProofFileSelected(file);
+        });
+      }
+      if (dropzone) {
+        dropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (fileInput) fileInput.click();
+          }
+        });
+        dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropzone.classList.add('border-brand', 'bg-brandLight/40');
+        });
+        dropzone.addEventListener('dragleave', () => {
+          dropzone.classList.remove('border-brand', 'bg-brandLight/40');
+        });
+        dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('border-brand', 'bg-brandLight/40');
+          const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+          if (file) handlePaymentProofFileSelected(file);
+        });
+      }
+    })();
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {

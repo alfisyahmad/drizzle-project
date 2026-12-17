@@ -293,11 +293,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Payment Info Banner (show if not fully paid and not cancelled/returned)
     const payInfo = document.getElementById('res-payment-info');
+    const proofStatusEl = document.getElementById('res-proof-status');
     if (payInfo) {
       if (!isClosed && !isLunas) {
         payInfo.classList.remove('hidden');
       } else {
         payInfo.classList.add('hidden');
+      }
+    }
+    if (proofStatusEl) {
+      const esc = (s) => (window.DrizzleApp && window.DrizzleApp.escapeHTML)
+        ? window.DrizzleApp.escapeHTML(s)
+        : String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const localProof = order.paymentProof && window.DrizzleApp && window.DrizzleApp.isSafePaymentProofDataUrl && window.DrizzleApp.isSafePaymentProofDataUrl(order.paymentProof.dataUrl)
+        ? order.paymentProof
+        : null;
+      const summary = localProof || order.paymentProofSummary;
+      if (summary) {
+        proofStatusEl.classList.remove('hidden');
+        proofStatusEl.innerHTML = `
+          <div class="flex items-center gap-2.5 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+            ${localProof ? `<img src="${localProof.dataUrl}" alt="Bukti Pembayaran" class="w-12 h-12 object-cover rounded border border-emerald-200 bg-white flex-shrink-0">` : '<span class="text-base">📷</span>'}
+            <div class="min-w-0">
+              <strong class="block text-xs text-emerald-800">✓ Foto Bukti Pembayaran Sudah Diunggah</strong>
+              <span class="text-[11px] font-mono text-emerald-700 block truncate">${esc(summary.fileName || 'bukti-transfer')} • ${esc(summary.channel || 'Tujuan Resmi')} (${esc(summary.uploadedAt || '-')})</span>
+            </div>
+          </div>
+        `;
+      } else {
+        proofStatusEl.classList.add('hidden');
+        proofStatusEl.innerHTML = '';
       }
     }
 

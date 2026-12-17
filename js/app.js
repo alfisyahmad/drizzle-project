@@ -75,6 +75,11 @@ const DEFAULT_TENANT_CONFIG = {
   defaultDpPercentage: 0.5,   // 50% DP (default, now flexible)
   currency: 'IDR',
   activeTheme: 'warm-studio',
+  paymentInfo: {
+    holderName: 'DIFA PUTRA PRADANA',
+    bcaAccount: '3271282972',
+    danaNumber: '0895608516600'
+  },
   version: 'DrizzleOS v3.1 SaaS Multi-Tenant'
 };
 
@@ -236,12 +241,19 @@ const INITIAL_FINANCE_CATEGORIES = [
   { categoryId: 'CAT-REF-ORDER', name: 'Refund Pembatalan / Retur', txType: 'REFUND', isDefault: true }
 ];
 
+const DEFAULT_FINANCE_ACCOUNT = 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)';
+const DANA_FINANCE_ACCOUNT = 'DANA 0895608516600 (a.n DIFA PUTRA PRADANA)';
+
 const INITIAL_FINANCE_ACCOUNTS = [
-  'Transfer Bank BCA',
-  'Transfer Bank Mandiri',
-  'Kas Tunai Studio',
-  'E-Wallet / QRIS'
+  DEFAULT_FINANCE_ACCOUNT,
+  DANA_FINANCE_ACCOUNT,
+  'Kas Tunai Studio'
 ];
+
+const LEGACY_ACCOUNT_MIGRATION = {
+  'Transfer Bank BCA': DEFAULT_FINANCE_ACCOUNT,
+  'E-Wallet / QRIS': DANA_FINANCE_ACCOUNT
+};
 
 // ==================== DATA AWAL BERSIH ====================
 // Transaksi (customers, orders, purchaseOrders, financeLedger) selalu kosong di seed baru.
@@ -660,23 +672,32 @@ function pushToRemoteD1(data) {
   return _d1WriteChain;
 }
 
+const _remoteOrderCreatePromises = new Map();
+
 async function submitPublicOrderToRemote(order, customer) {
   if (typeof window === 'undefined' || typeof fetch !== 'function' || !order || !customer) return false;
-  try {
-    const res = await fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        order,
-        customer
-      }),
-      keepalive: true
-    });
-    return res.ok;
-  } catch (err) {
-    console.warn('[DrizzleOS] Public order remote sync skipped (offline/local):', err);
-    return false;
-  }
+  const orderId = String(order.orderId || '').trim().toUpperCase();
+  const reqPromise = (async () => {
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          order,
+          customer
+        }),
+        keepalive: true
+      });
+      return res.ok;
+    } catch (err) {
+      console.warn('[DrizzleOS] Public order remote sync skipped (offline/local):', err);
+      return false;
+    } finally {
+      if (orderId) _remoteOrderCreatePromises.delete(orderId);
+    }
+  })();
+  if (orderId) _remoteOrderCreatePromises.set(orderId, reqPromise);
+  return reqPromise;
 }
 
 function flushRemoteSync() {
@@ -1196,7 +1217,7 @@ function receivePurchaseOrder(poId) {
       txType: 'EXPENSE',
       categoryId: poCatId,
       categoryName: poCatObj ? poCatObj.name : (isPackagingMat ? 'Kemasan 1:1 (Polymailer & Thank You Card)' : 'Kain & Bahan Baku'),
-      account: 'Transfer Bank BCA',
+      account: DEFAULT_FINANCE_ACCOUNT,
       amount: toSafeRupiahInt(po.totalCost),
       description: `Penerimaan PO ${po.poId} dari ${po.vendorName} (+${po.qtyOrdered} ${mat ? mat.unit : 'unit'} ${mat ? (mat.materialName || mat.name) : ''})`,
       txDate: now,
@@ -1286,7 +1307,7 @@ function recordPayment(orderId, amountPaid, note = '', options = {}) {
   const dpTarget = toSafeRupiahInt(order.dpAmount) || Math.round(totalPrice * 0.5);
   const wasUnpaid = order.paymentStatus === 'UNPAID' || prevPaid === 0;
   const allowedAccounts = (db.financeAccounts && db.financeAccounts.length > 0) ? db.financeAccounts : INITIAL_FINANCE_ACCOUNTS;
-  const account = (options && options.account) ? String(options.account).trim() : 'Transfer Bank BCA';
+  const account = (options && options.account) ? String(options.account).trim() : DEFAULT_FINANCE_ACCOUNT;
   if (!allowedAccounts.includes(account)) {
     return { success: false, reason: `Akun kas '${account}' tidak terdaftar pada sistem.` };
   }
@@ -1494,7 +1515,7 @@ function cancelOrder(orderId, reason = '') {
         txType: 'REFUND',
         categoryId: 'CAT-REF-ORDER',
         categoryName: catObj ? catObj.name : 'Refund Pembatalan / Retur',
-        account: 'Transfer Bank BCA',
+        account: DEFAULT_FINANCE_ACCOUNT,
         amount: paidAmount,
         description: `Refund pembatalan Pesanan ${order.orderId} (${order.serviceName || order.serviceId})${reason ? ' — ' + reason : ''}`,
         txDate: now,
@@ -1587,7 +1608,7 @@ function returnOrder(orderId, reason = '', refundAmount = 0) {
         txType: 'REFUND',
         categoryId: 'CAT-REF-ORDER',
         categoryName: catObj ? catObj.name : 'Refund Pembatalan / Retur',
-        account: 'Transfer Bank BCA',
+        account: DEFAULT_FINANCE_ACCOUNT,
         amount: cleanRefund,
         description: `Refund retur Pesanan ${order.orderId} (${order.serviceName || order.serviceId})${reason ? ' — ' + reason : ''}`,
         txDate: now,
@@ -1618,6 +1639,91 @@ function returnOrder(orderId, reason = '', refundAmount = 0) {
   // 5. saveAndSyncDB
   saveAndSyncDB(db, `Pesanan ${order.orderId} diretur. ${cleanRefund > 0 ? 'Refund ' + formatRupiah(cleanRefund) + ' diproses.' : ''}`);
   return { success: true, order };
+}
+
+const SAFE_PAYMENT_PROOF_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif|bmp|avif);base64,[A-Za-z0-9+/=]+$/i;
+
+function isSafePaymentProofDataUrl(url) {
+  return typeof url === 'string' && SAFE_PAYMENT_PROOF_DATA_URL_REGEX.test(url.trim()) && url.trim().length <= 700000;
+}
+
+// Simpan & Sinkronkan Foto Bukti Pembayaran Klien (terikat ke kode order DRZ-2026-XXX)
+async function submitPaymentProof(orderId, proofPayload) {
+  const cleanOrderId = String(orderId || '').trim().toUpperCase();
+  if (!/^DRZ-\d{4}-\d{3,}$/.test(cleanOrderId)) {
+    return { success: false, reason: 'Kode pesanan tidak valid untuk melampirkan bukti pembayaran.' };
+  }
+  if (!proofPayload || typeof proofPayload !== 'object') {
+    return { success: false, reason: 'Data foto bukti pembayaran tidak valid.' };
+  }
+  const dataUrl = String(proofPayload.dataUrl || '').trim();
+  if (!SAFE_PAYMENT_PROOF_DATA_URL_REGEX.test(dataUrl)) {
+    return { success: false, reason: 'Format foto bukti pembayaran tidak didukung. Gunakan file PNG, JPG, JPEG, WEBP, GIF, BMP, atau AVIF.' };
+  }
+  if (dataUrl.length > 700000) {
+    return { success: false, reason: 'Ukuran foto bukti pembayaran melebihi batas penyimpanan. Pilih gambar yang lebih ringan.' };
+  }
+
+  const db = getDB();
+  const order = (db.orders || []).find(o => o.orderId === cleanOrderId || o.tracking_code === cleanOrderId);
+  if (!order) {
+    return { success: false, reason: `Pesanan ${cleanOrderId} tidak ditemukan.` };
+  }
+
+  const now = getNowTimestampStr();
+  const proof = {
+    dataUrl,
+    fileName: String(proofPayload.fileName || 'bukti-pembayaran').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 120) || 'bukti-pembayaran',
+    mimeType: String(proofPayload.mimeType || 'image/jpeg').trim().slice(0, 40),
+    fileSizeLabel: String(proofPayload.fileSizeLabel || '').trim().slice(0, 30),
+    channel: String(proofPayload.channel || DEFAULT_FINANCE_ACCOUNT).replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 100),
+    note: String(proofPayload.note || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 240),
+    uploadedAt: now
+  };
+
+  order.paymentProof = proof;
+  if (!Array.isArray(order.historyLogs)) order.historyLogs = [];
+  order.historyLogs.unshift({
+    timestamp: now,
+    stage: order.kanbanStage || 'MENUNGGU_DP',
+    note: `Bukti pembayaran (${proof.fileName}) diunggah untuk ${proof.channel}${proof.note ? ' — ' + proof.note : ''}. Menunggu verifikasi Admin.`,
+    author: 'Portal Pelanggan'
+  });
+
+  logActivity(db, 'BUKTI_PEMBAYARAN_DIUNGGAH', `Bukti pembayaran (${proof.fileName}) diunggah untuk ${cleanOrderId} via ${proof.channel}.`, {
+    actor: isAdminContext() ? 'Admin Studio' : 'Portal Pelanggan',
+    orderId: cleanOrderId
+  });
+
+  saveAndSyncDB(db, `Bukti pembayaran ${cleanOrderId} tersimpan.`, { skipRemote: !isAdminContext() });
+
+  let remoteSynced = false;
+  if (typeof window !== 'undefined' && typeof fetch === 'function') {
+    const pendingCreate = _remoteOrderCreatePromises.get(cleanOrderId);
+    if (pendingCreate) {
+      try { await pendingCreate; } catch (_) {}
+    }
+    try {
+      const res = await fetch('/api/payment-proof', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: cleanOrderId, paymentProof: proof }),
+        keepalive: true
+      });
+      if (res.ok) {
+        remoteSynced = true;
+      } else {
+        const errJson = await res.json().catch(() => null);
+        if (res.status >= 400 && res.status < 500 && errJson && errJson.error) {
+          console.warn('[DrizzleOS] Worker payment proof sync error:', errJson.error);
+        }
+      }
+    } catch (err) {
+      console.warn('[DrizzleOS] Payment proof remote sync skipped (offline/local):', err);
+    }
+  }
+
+  return { success: true, order, paymentProof: proof, remoteSynced };
 }
 
 // Update Outbound Shipping Tracking Info (Courier & Resi)
@@ -1869,11 +1975,6 @@ function ensureFinanceConsistency(data) {
     });
   }
 
-  if (!Array.isArray(data.financeAccounts) || data.financeAccounts.length === 0) {
-    data.financeAccounts = [...INITIAL_FINANCE_ACCOUNTS];
-    changed = true;
-  }
-
   if (!Array.isArray(data.financeLedger)) {
     data.financeLedger = [];
     changed = true;
@@ -1895,7 +1996,10 @@ function ensureFinanceConsistency(data) {
       changed = true;
     }
     if (!tx.account) {
-      tx.account = 'Transfer Bank BCA';
+      tx.account = DEFAULT_FINANCE_ACCOUNT;
+      changed = true;
+    } else if (LEGACY_ACCOUNT_MIGRATION[tx.account]) {
+      tx.account = LEGACY_ACCOUNT_MIGRATION[tx.account];
       changed = true;
     }
     if (!tx.source) {
@@ -1909,6 +2013,21 @@ function ensureFinanceConsistency(data) {
       changed = true;
     }
   });
+
+  // Sync daftar akun kas resmi (BCA 3271282972 & DANA 0895608516600 a.n DIFA PUTRA PRADANA + Kas Tunai Studio)
+  const usedCustomAccounts = data.financeLedger
+    .map(t => t.account)
+    .filter(acc => acc && !INITIAL_FINANCE_ACCOUNTS.includes(acc) && acc !== 'Transfer Bank BCA' && acc !== 'Transfer Bank Mandiri' && acc !== 'E-Wallet / QRIS');
+  const expectedAccounts = [...INITIAL_FINANCE_ACCOUNTS];
+  usedCustomAccounts.forEach(acc => {
+    if (!expectedAccounts.includes(acc)) expectedAccounts.push(acc);
+  });
+  if (!Array.isArray(data.financeAccounts) ||
+      data.financeAccounts.length !== expectedAccounts.length ||
+      expectedAccounts.some((acc, idx) => data.financeAccounts[idx] !== acc)) {
+    data.financeAccounts = expectedAccounts;
+    changed = true;
+  }
 
   // Safe idempotent reconciliation for pre-existing orders with payments but missing ledger entries
   (data.orders || []).forEach(ord => {
@@ -1934,7 +2053,7 @@ function ensureFinanceConsistency(data) {
           txType: 'INCOME',
           categoryId: catId,
           categoryName: catObj ? catObj.name : (isFull ? 'Pelunasan Pesanan' : 'DP 50% Pesanan'),
-          account: 'Transfer Bank BCA',
+          account: DEFAULT_FINANCE_ACCOUNT,
           amount: paid,
           description: `Sinkronisasi pembayaran awal Pesanan ${ord.orderId} (${ord.serviceName || ord.serviceId || 'Order'})`,
           txDate: ord.createdAt || getNowTimestampStr(),
@@ -1963,7 +2082,7 @@ function ensureFinanceConsistency(data) {
           txType: 'EXPENSE',
           categoryId: catId,
           categoryName: catObj ? catObj.name : 'Kain & Bahan Baku',
-          account: 'Transfer Bank BCA',
+          account: DEFAULT_FINANCE_ACCOUNT,
           amount: toSafeRupiahInt(po.totalCost),
           description: `Sinkronisasi penerimaan PO ${po.poId} (${po.materialName || po.materialId})`,
           txDate: po.createdAt || getNowTimestampStr(),
@@ -2077,7 +2196,7 @@ function addFinanceTransaction(payload) {
   const allowedAccounts = (Array.isArray(db.financeAccounts) && db.financeAccounts.length > 0)
     ? db.financeAccounts
     : INITIAL_FINANCE_ACCOUNTS;
-  const account = String(payload.account || '').trim() || 'Transfer Bank BCA';
+  const account = String(payload.account || '').trim() || DEFAULT_FINANCE_ACCOUNT;
   if (!allowedAccounts.includes(account)) {
     return { success: false, reason: `Akun kas "${account}" tidak terdaftar pada sistem.` };
   }
@@ -2173,7 +2292,7 @@ function updateFinanceTransaction(txId, updates) {
   const allowedAccounts = (Array.isArray(db.financeAccounts) && db.financeAccounts.length > 0)
     ? db.financeAccounts
     : INITIAL_FINANCE_ACCOUNTS;
-  const account = String(updates.account || '').trim() || tx.account || 'Transfer Bank BCA';
+  const account = String(updates.account || '').trim() || tx.account || DEFAULT_FINANCE_ACCOUNT;
   if (!allowedAccounts.includes(account)) {
     return { success: false, reason: `Akun kas "${account}" tidak terdaftar pada sistem.` };
   }
@@ -2379,7 +2498,7 @@ function getFinanceReport(filters = {}, providedDb = null) {
     const amt = toSafeRupiahInt(tx.amount);
     const catId = tx.categoryId || (tx.txType === 'INCOME' ? 'CAT-INC-OTHER' : (tx.txType === 'REFUND' ? 'CAT-REF-ORDER' : 'CAT-EXP-OP'));
     const catName = tx.categoryName || 'Lainnya';
-    const accName = tx.account || 'Transfer Bank BCA';
+    const accName = tx.account || DEFAULT_FINANCE_ACCOUNT;
 
     if (!categoryStatsMap.has(catId)) {
       categoryStatsMap.set(catId, { categoryId: catId, name: catName, txType: tx.txType, isDefault: false, count: 0, totalAmount: 0 });
@@ -2491,6 +2610,7 @@ function getFinanceReport(filters = {}, providedDb = null) {
       estProfit,
       marginPct,
       paymentStatus: o.paymentStatus || 'UNPAID',
+      hasPaymentProof: Boolean(o.paymentProof && isSafePaymentProofDataUrl(o.paymentProof.dataUrl)),
       kanbanStage: o.kanbanStage || 'MENUNGGU_DP',
       isClosed,
       isLunas,
@@ -2700,9 +2820,13 @@ window.DrizzleApp = {
   ensureFinanceConsistency,
   INITIAL_FINANCE_CATEGORIES,
   INITIAL_FINANCE_ACCOUNTS,
+  DEFAULT_FINANCE_ACCOUNT,
+  DANA_FINANCE_ACCOUNT,
 
-  // ERP Shipping
+  // ERP Shipping & Payment Proof
   updateShippingInfo,
+  submitPaymentProof,
+  isSafePaymentProofDataUrl,
 
   // ERP Order Lifecycle (Skenario 6)
   cancelOrder,

@@ -152,7 +152,7 @@
         opt.textContent = a;
         payAccSel.appendChild(opt);
       });
-      payAccSel.value = accounts.includes(prev) ? prev : (accounts[0] || 'Transfer Bank BCA');
+      payAccSel.value = accounts.includes(prev) ? prev : (accounts[0] || window.DrizzleApp.DEFAULT_FINANCE_ACCOUNT || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)');
     }
   }
 
@@ -323,7 +323,7 @@
           <td class="px-3.5 py-3 font-mono text-muted text-[11px] whitespace-nowrap">${esc(fmtDate(l.txDate, true))}</td>
           <td class="px-3.5 py-3 whitespace-nowrap">${renderTypeBadge(l.txType)}</td>
           <td class="px-3.5 py-3 text-xs font-medium text-dark">${esc(l.categoryName || '-')}</td>
-          <td class="px-3.5 py-3 text-[11px] font-mono text-muted whitespace-nowrap">${esc(l.account || 'Transfer Bank BCA')}</td>
+          <td class="px-3.5 py-3 text-[11px] font-mono text-muted whitespace-nowrap">${esc(l.account || window.DrizzleApp.DEFAULT_FINANCE_ACCOUNT || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)')}</td>
           <td class="px-3.5 py-3 whitespace-nowrap">${refHtml}</td>
           <td class="px-3.5 py-3 text-dark max-w-xs">${esc(l.description || l.note || '-')}</td>
           <td class="px-3.5 py-3 text-right font-mono font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">
@@ -397,6 +397,10 @@
             actionHtml = '<span class="text-emerald-700 font-mono font-bold text-[10px]">✓ Selesai</span>';
           }
 
+          const proofBadgeHtml = o.hasPaymentProof
+            ? `<button type="button" data-fin-action="open-proof-preview" data-order-id="${esc(o.orderId)}" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-brandLight border border-brand/30 text-brand hover:bg-brand hover:text-white font-mono font-bold text-[10px] transition">📷 Bukti Transfer</button>`
+            : '';
+
           return `
             <tr class="hover:bg-canvas/50 transition ${o.needsDpVerify ? 'bg-amber-50/30' : ''}">
               <td class="px-4 py-3">
@@ -413,7 +417,10 @@
                 <span class="text-emerald-600 font-bold block">${fmtRp(o.paidAmount)}</span>
                 <span class="${o.remaining > 0 ? 'text-amber-700 font-bold' : 'text-muted'} block">Sisa: ${fmtRp(o.remaining)}</span>
               </td>
-              <td class="px-4 py-3">${badgeHtml}</td>
+              <td class="px-4 py-3">
+                <div>${badgeHtml}</div>
+                ${proofBadgeHtml}
+              </td>
               <td class="px-4 py-3 text-right">${actionHtml}</td>
             </tr>
           `;
@@ -641,7 +648,7 @@
       syncTxModalCategories(tx.categoryId);
       document.getElementById('fin-tx-date').value = window.DrizzleApp.extractDateKey(tx.txDate) || window.DrizzleApp.getTodayDateStr();
       document.getElementById('fin-tx-amount').value = tx.amount || '';
-      document.getElementById('fin-tx-account').value = tx.account || 'Transfer Bank BCA';
+      document.getElementById('fin-tx-account').value = tx.account || window.DrizzleApp.DEFAULT_FINANCE_ACCOUNT || 'BCA 3271282972 (a.n DIFA PUTRA PRADANA)';
       document.getElementById('fin-tx-order').value = tx.orderId || '';
       document.getElementById('fin-tx-desc').value = tx.description || '';
     } else {
@@ -796,6 +803,21 @@
     const estProfit = total - hpp;
     const marginPct = total > 0 ? Math.round((estProfit / total) * 100) : 0;
 
+    const hasProof = Boolean(order.paymentProof && window.DrizzleApp.isSafePaymentProofDataUrl && window.DrizzleApp.isSafePaymentProofDataUrl(order.paymentProof.dataUrl));
+    const proofSectionHtml = hasProof
+      ? `<div class="bg-canvas border border-brand/30 rounded-xl p-3 flex items-center gap-3 text-xs">
+           <img src="${order.paymentProof.dataUrl}" alt="Bukti Pembayaran" class="w-16 h-16 object-cover rounded-lg border border-borderCard bg-card flex-shrink-0">
+           <div class="flex-1 min-w-0 space-y-0.5">
+             <span class="font-bold text-emerald-700 block">📷 Bukti Pembayaran Pelanggan</span>
+             <span class="text-[11px] font-mono text-dark block truncate">${esc(order.paymentProof.channel || '-')}</span>
+             <span class="text-[11px] text-muted block truncate">${esc(order.paymentProof.fileName || '-')} • ${esc(order.paymentProof.uploadedAt || '-')}${order.paymentProof.note ? ' • ' + esc(order.paymentProof.note) : ''}</span>
+           </div>
+           <button type="button" data-fin-action="modal-open-proof" data-order-id="${esc(order.orderId)}" class="px-3 py-1.5 rounded-lg bg-brandLight border border-brand/35 text-brand hover:bg-brand hover:text-white font-bold text-[11px] whitespace-nowrap transition">
+             Perbesar Foto
+           </button>
+         </div>`
+      : '';
+
     document.getElementById('order-fin-modal-title').textContent = `Detail Keuangan & Pesanan — ${order.orderId}`;
     document.getElementById('order-fin-modal-body').innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-canvas border border-borderCard rounded-xl p-4 text-xs">
@@ -814,6 +836,7 @@
           <div class="flex justify-between border-t border-borderCard pt-1"><span>HPP / Laba Kotor:</span><strong>${fmtRp(hpp)} / ${fmtRp(estProfit)} (${marginPct}%)</strong></div>
         </div>
       </div>
+      ${proofSectionHtml}
 
       <div class="space-y-2">
         <div class="flex items-center justify-between">
@@ -1286,6 +1309,11 @@
         window.verifyDP50Fast(orderId);
       } else if (action === 'open-payment' && orderId && typeof window.openPaymentModal === 'function') {
         window.openPaymentModal(orderId);
+      } else if (action === 'open-proof-preview' && orderId && typeof window.openPaymentProofPreview === 'function') {
+        window.openPaymentProofPreview(orderId);
+      } else if (action === 'modal-open-proof' && orderId) {
+        closeOrderDetailModal();
+        if (typeof window.openPaymentProofPreview === 'function') window.openPaymentProofPreview(orderId);
       } else if (action === 'remove-category' && catId) {
         removeCategory(catId);
       } else if (action === 'modal-open-payment' && orderId) {
