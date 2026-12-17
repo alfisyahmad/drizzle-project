@@ -270,6 +270,14 @@ function extractDateKey(dateStr) {
   return match ? match[1] : '';
 }
 
+function isValidCalendarDate(dateStr) {
+  const dk = extractDateKey(dateStr);
+  if (!dk) return false;
+  const [y, m, d] = dk.split('-').map((n) => parseInt(n, 10));
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === m && dt.getUTCDate() === d;
+}
+
 function formatTanggalID(dateStr, includeTime = false) {
   if (!dateStr) return '-';
   const str = String(dateStr).trim();
@@ -393,6 +401,100 @@ function setAdminSessionKey(key) {
   } catch (_) {}
 }
 
+function getAdminSessionKey() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      return (sessionStorage.getItem('drizzle_admin_api_key') || '').trim();
+    }
+  } catch (_) {}
+  return '';
+}
+
+function clearAdminSessionKey() {
+  setAdminSessionKey('');
+}
+
+async function checkRemoteAuthStatus() {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') {
+    return { online: false, authProtected: false, authConfigured: false };
+  }
+  try {
+    const res = await fetch('/api/health', { cache: 'no-store' });
+    if (!res.ok) return { online: false, authProtected: false, authConfigured: false };
+    const json = await res.json();
+    return {
+      online: true,
+      authProtected: Boolean(json && json.authProtected),
+      authConfigured: Boolean(json && json.authConfigured)
+    };
+  } catch (_) {
+    return { online: false, authProtected: false, authConfigured: false };
+  }
+}
+
+async function verifyAdminKeyWithRemote(candidateKey) {
+  const cleanKey = String(candidateKey || '').trim();
+  if (!cleanKey) {
+    return { ok: false, authorized: false, message: 'Kunci admin (ADMIN_API_KEY) wajib diisi.' };
+  }
+  if (typeof fetch !== 'function') {
+    return { ok: false, offline: true, message: 'Fitur verifikasi jaringan tidak tersedia.' };
+  }
+  try {
+    const res = await fetch('/api/admin/verify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Key': cleanKey
+      },
+      body: JSON.stringify({ action: 'verify' }),
+      cache: 'no-store'
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json && json.ok) {
+      setAdminSessionKey(cleanKey);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthVerified'));
+      }
+      return { ok: true, authorized: true, message: 'Autentikasi admin berhasil.' };
+    }
+    return {
+      ok: false,
+      authorized: false,
+      misconfigured: Boolean(json && json.authMisconfigured),
+      status: res.status,
+      message: (json && json.error) ? json.error : 'Kunci admin tidak valid atau akses ditolak.'
+    };
+  } catch (_) {
+    return {
+      ok: false,
+      offline: true,
+      message: 'Tidak dapat terhubung ke Cloudflare Worker (mode lokal/offline).'
+    };
+  }
+}
+
+function logActivity(db, action, summary, meta = {}) {
+  if (!db || typeof db !== 'object') return;
+  if (!Array.isArray(db.activityLogs)) db.activityLogs = [];
+  const ts = typeof getNowTimestampStr === 'function'
+    ? getNowTimestampStr()
+    : new Date().toISOString().replace('T', ' ').substring(0, 16);
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  db.activityLogs.unshift({
+    logId: `LOG-${Date.now()}-${rand}`,
+    createdAt: ts,
+    actor: (meta && meta.actor) ? String(meta.actor).trim() : (isAdminContext() ? 'Admin Studio' : 'Portal Publik'),
+    action: String(action || 'AKTIVITAS').trim(),
+    orderId: (meta && meta.orderId) ? String(meta.orderId).trim() : null,
+    summary: String(summary || '-').trim().slice(0, 400),
+    meta: (meta && meta.detail) ? JSON.stringify(meta.detail).slice(0, 400) : null
+  });
+  if (db.activityLogs.length > 300) {
+    db.activityLogs = db.activityLogs.slice(0, 300);
+  }
+}
+
 // Tiered Price Calculator
 function calculateTieredPrice(serviceId, totalPcs) {
   const db = getDB();
@@ -473,7 +575,8 @@ function getDB() {
       customers: [],
       orders: [],
       purchaseOrders: [],
-      financeLedger: []
+      financeLedger: [],
+      activityLogs: []
     };
     saveDB(initData, '', { skipRemote: true });
     return initData;
@@ -512,6 +615,7 @@ function getDB() {
     if (!Array.isArray(data.orders))         { data.orders = [];          changed = true; }
     if (!Array.isArray(data.purchaseOrders)) { data.purchaseOrders = [];  changed = true; }
     if (!Array.isArray(data.financeLedger))  { data.financeLedger = [];   changed = true; }
+    if (!Array.isArray(data.activityLogs))   { data.activityLogs = [];    changed = true; }
 
     if (ensureFinanceConsistency(data)) {
       changed = true;
@@ -532,7 +636,8 @@ function getDB() {
       customers: [],
       orders: [],
       purchaseOrders: [],
-      financeLedger: []
+      financeLedger: [],
+      activityLogs: []
     };
     saveDB(initData, '', { skipRemote: true });
     return initData;
@@ -606,6 +711,7 @@ function normalizeDBStructure(data) {
   if (!Array.isArray(data.orders)) data.orders = [];
   if (!Array.isArray(data.purchaseOrders)) data.purchaseOrders = [];
   if (!Array.isArray(data.financeLedger)) data.financeLedger = [];
+  if (!Array.isArray(data.activityLogs)) data.activityLogs = [];
   ensureFinanceConsistency(data);
   return data;
 }
@@ -637,8 +743,15 @@ function pushToRemoteD1(data) {
         body: JSON.stringify({ data: payloadToSend }),
         keepalive: true
       });
-      if (res.status === 401) {
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+      if (res.status === 401 || res.status === 503) {
+        const errJson = await res.json().catch(() => null);
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
+          detail: {
+            status: res.status,
+            misconfigured: Boolean(errJson && errJson.authMisconfigured),
+            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk sinkronisasi Cloudflare D1.'
+          }
+        }));
         return false;
       }
       if (res.ok) {
@@ -656,18 +769,15 @@ function pushToRemoteD1(data) {
   return _d1WriteChain;
 }
 
-async function submitPublicOrderToRemote(order, customer, dbSnapshot = null) {
+async function submitPublicOrderToRemote(order, customer) {
   if (typeof window === 'undefined' || typeof fetch !== 'function' || !order || !customer) return false;
   try {
-    const db = dbSnapshot || getDB();
     const res = await fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         order,
-        customer,
-        materials: db.materials || [],
-        purchaseOrders: db.purchaseOrders || []
+        customer
       }),
       keepalive: true
     });
@@ -694,8 +804,15 @@ async function syncFromRemote(force = false) {
         cache: 'no-store',
         headers: getAdminSessionHeaders()
       });
-      if (res.status === 401) {
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+      if (res.status === 401 || res.status === 503) {
+        const errJson = await res.json().catch(() => null);
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
+          detail: {
+            status: res.status,
+            misconfigured: Boolean(errJson && errJson.authMisconfigured),
+            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk memuat data dari Cloudflare D1.'
+          }
+        }));
         return null;
       }
       if (!res.ok) return null;
@@ -822,6 +939,9 @@ function resetTransactionData() {
   db.purchaseOrders = [];
   db.financeLedger = [];
   db.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
+  logActivity(db, 'RESET_TRANSAKSI', 'Seluruh data transaksi (pesanan, pelanggan, PO, kas) direset bersih; master data tetap utuh.', {
+    actor: 'Admin Studio'
+  });
   saveAndSyncDB(db, 'Data transaksi berhasil direset. Mulai dari 0 pesanan.', { skipRemote: true });
   if (typeof fetch === 'function' && isAdminContext()) {
     fetch('/api/reset', {
@@ -829,9 +949,16 @@ function resetTransactionData() {
       headers: getAdminSessionHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ data: db }),
       keepalive: true
-    }).then((res) => {
-      if (res.status === 401) {
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+    }).then(async (res) => {
+      if (res.status === 401 || res.status === 503) {
+        const errJson = await res.json().catch(() => null);
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
+          detail: {
+            status: res.status,
+            misconfigured: Boolean(errJson && errJson.authMisconfigured),
+            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk mereset Cloudflare D1.'
+          }
+        }));
         return;
       }
       if (res.ok) _d1LastSyncedJson = JSON.stringify(db);
@@ -848,11 +975,19 @@ async function resetRemoteAndLocal() {
     if (typeof fetch === 'function' && isAdminContext()) {
       const res = await fetch('/api/reset', {
         method: 'POST',
-        headers: getAdminSessionHeaders(),
+        headers: getAdminSessionHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({}),
         keepalive: true
       });
-      if (res.status === 401) {
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired'));
+      if (res.status === 401 || res.status === 503) {
+        const errJson = await res.json().catch(() => null);
+        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
+          detail: {
+            status: res.status,
+            misconfigured: Boolean(errJson && errJson.authMisconfigured),
+            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk mereset Cloudflare D1.'
+          }
+        }));
       }
     }
   } catch (err) {
@@ -872,6 +1007,10 @@ function resetDB() {
 // Backup seluruh database sebagai file JSON yang dapat diunduh
 function backupDatabaseJSON() {
   const db = getDB();
+  logActivity(db, 'EKSPOR_BACKUP', `Ekspor backup penuh database (${(db.orders || []).length} pesanan, ${(db.financeLedger || []).length} transaksi kas).`, {
+    actor: 'Admin Studio'
+  });
+  saveAndSyncDB(db, '', { skipRemote: false });
   const json = JSON.stringify(db, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -931,10 +1070,10 @@ function getPrevStage(currentStage, serviceMode = 'PRODUCTION') {
 function moveKanbanStage(orderId, newStage, note = '') {
   const db = getDB();
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
-  if (!order) return { success: false, reason: 'Order not found' };
+  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan.' };
 
   const validStages = ['MENUNGGU_DP', 'DESIGN', 'PRINTING', 'SEWING', 'QC', 'SHIPPED', 'CANCELLED', 'RETURNED'];
-  if (!validStages.includes(newStage)) return { success: false, reason: 'Invalid stage' };
+  if (!validStages.includes(newStage)) return { success: false, reason: `Tahap produksi '${newStage}' tidak valid.` };
 
   // Otomatis kembalikan stok gudang SCM & proses refund jika status diubah ke CANCELLED
   if (newStage === 'CANCELLED') {
@@ -975,6 +1114,11 @@ function moveKanbanStage(orderId, newStage, note = '') {
   if (['PRINTING', 'SEWING', 'QC', 'SHIPPED'].includes(newStage) && !order.materialsDeducted) {
     deductOrderMaterials(order);
   }
+
+  logActivity(db, 'PERUBAHAN_TAHAP', `Status ${order.orderId} dipindahkan dari ${oldStage} ke ${newStage}.`, {
+    orderId: order.orderId,
+    detail: { dari: oldStage, ke: newStage }
+  });
 
   saveAndSyncDB(db, `Tahap order ${order.orderId} dipindahkan ke ${newStage}`);
   return { success: true, order };
@@ -1121,11 +1265,23 @@ function deductOrderMaterials(order) {
 function createPurchaseOrder(materialId, qtyToAdd, vendorName = null, orderId = null) {
   const db = getDB();
   const mat = (db.materials || []).find(m => m.materialId === materialId);
-  if (!mat) return { success: false, reason: 'Material not found' };
+  if (!mat) return { success: false, reason: 'Material tidak ditemukan di gudang.' };
+
+  const parsedQty = qtyToAdd === undefined || qtyToAdd === null
+    ? Math.max(20, mat.minThreshold * 2)
+    : Math.round(Number(qtyToAdd));
+  if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+    return { success: false, reason: 'Jumlah pemesanan PO harus berupa angka lebih dari 0.' };
+  }
+
+  const resolvedVendor = String(vendorName !== null ? vendorName : (mat.supplierName || '')).trim();
+  if (!resolvedVendor) {
+    return { success: false, reason: 'Nama vendor atau supplier wajib diisi.' };
+  }
 
   const poId = generateNextPOId(db);
-  const qty = qtyToAdd || Math.max(20, mat.minThreshold * 2);
-  const totalCost = qty * mat.unitCost;
+  const qty = parsedQty;
+  const totalCost = Math.round(qty * (Number(mat.unitCost) || 0));
   const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
 
   const newPO = {
@@ -1133,7 +1289,7 @@ function createPurchaseOrder(materialId, qtyToAdd, vendorName = null, orderId = 
     orderId: orderId || null,
     materialId: mat.materialId,
     materialName: mat.materialName || mat.name,
-    vendorName: vendorName || mat.supplierName || 'Vendor Rekanan',
+    vendorName: resolvedVendor,
     qtyOrdered: qty,
     unit: mat.unit,
     totalCost,
@@ -1142,6 +1298,10 @@ function createPurchaseOrder(materialId, qtyToAdd, vendorName = null, orderId = 
   };
 
   db.purchaseOrders.unshift(newPO);
+  logActivity(db, 'TERBIT_PO', `PO ${poId} diterbitkan ke ${newPO.vendorName} untuk ${newPO.materialName} (${qty} ${mat.unit}, estimasi ${formatRupiah(totalCost)}).`, {
+    orderId: orderId || null,
+    detail: { poId, totalCost }
+  });
   saveAndSyncDB(db, `PO ${poId} berhasil diterbitkan ke ${newPO.vendorName}`);
   return { success: true, po: newPO };
 }
@@ -1210,6 +1370,11 @@ function receivePurchaseOrder(poId) {
     }
   });
 
+  logActivity(db, 'TERIMA_PO', `Barang PO ${po.poId} diterima (+${po.qtyOrdered} ${mat ? mat.unit : 'unit'}) & beban ${formatRupiah(toSafeRupiahInt(po.totalCost))} dicatat ke Buku Kas.`, {
+    orderId: po.orderId || null,
+    detail: { poId: po.poId, nominal: toSafeRupiahInt(po.totalCost) }
+  });
+
   saveAndSyncDB(db, `Penerimaan PO ${po.poId} berhasil (+${po.qtyOrdered} ${mat ? mat.unit : 'unit'}). Arus kas keluar tercatat.`);
   return { success: true, po, material: mat };
 }
@@ -1223,11 +1388,18 @@ function createAutoPO(materialId, qtyToAdd, orderId = null) {
 function recordPayment(orderId, amountPaid, note = '', options = {}) {
   const db = getDB();
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
-  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan' };
+  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan.' };
+  if (order.cancelled || order.returned || order.kanbanStage === 'CANCELLED' || order.kanbanStage === 'RETURNED') {
+    return { success: false, reason: 'Tidak dapat mencatat pembayaran untuk pesanan yang sudah dibatalkan atau diretur.' };
+  }
 
-  const cleanAmount = toSafeRupiahInt(amountPaid);
+  const numericAmount = Number(amountPaid);
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 2000000000) {
+    return { success: false, reason: 'Nominal pembayaran harus berupa angka valid lebih besar dari Rp 0.' };
+  }
+  const cleanAmount = toSafeRupiahInt(numericAmount);
   if (cleanAmount <= 0) {
-    return { success: false, reason: 'Nominal pembayaran harus lebih besar dari Rp 0' };
+    return { success: false, reason: 'Nominal pembayaran harus lebih besar dari Rp 0.' };
   }
 
   const idemKey = options && options.idempotencyKey ? String(options.idempotencyKey) : '';
@@ -1235,6 +1407,9 @@ function recordPayment(orderId, amountPaid, note = '', options = {}) {
     return { success: true, duplicate: true, order };
   }
 
+  if (options && options.txDate && !isValidCalendarDate(options.txDate)) {
+    return { success: false, reason: 'Tanggal pembayaran tidak valid.' };
+  }
   const now = options && options.txDate ? String(options.txDate) : getNowTimestampStr();
   if (!order.historyLogs) order.historyLogs = [];
 
@@ -1252,7 +1427,11 @@ function recordPayment(orderId, amountPaid, note = '', options = {}) {
   const newTotalPaid = prevPaid + effectiveAmount;
   const dpTarget = toSafeRupiahInt(order.dpAmount) || Math.round(totalPrice * 0.5);
   const wasUnpaid = order.paymentStatus === 'UNPAID' || prevPaid === 0;
+  const allowedAccounts = (db.financeAccounts && db.financeAccounts.length > 0) ? db.financeAccounts : INITIAL_FINANCE_ACCOUNTS;
   const account = (options && options.account) ? String(options.account).trim() : 'Transfer Bank BCA';
+  if (!allowedAccounts.includes(account)) {
+    return { success: false, reason: `Akun kas '${account}' tidak terdaftar pada sistem.` };
+  }
 
   // Preserve 50% DP target & update paidAmount
   order.dpAmount = dpTarget;
@@ -1330,6 +1509,11 @@ function recordPayment(orderId, amountPaid, note = '', options = {}) {
     }
   }
 
+  logActivity(db, 'PEMBAYARAN_PESANAN', `Pembayaran ${formatRupiah(effectiveAmount)} untuk ${order.orderId} dicatat via ${account} (${order.paymentStatus}).`, {
+    orderId: order.orderId,
+    detail: { nominal: effectiveAmount, status: order.paymentStatus }
+  });
+
   // Persist payment + stage update first before running MRP so deductOrderMaterials reads latest DB
   if (effectiveAmount > 0 && !order.materialsDeducted && order.serviceMode !== 'DESIGN_ONLY') {
     saveDB(db);
@@ -1347,7 +1531,10 @@ function recordPayment(orderId, amountPaid, note = '', options = {}) {
 function updatePaymentStatus(orderId, newStatus) {
   const db = getDB();
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
-  if (!order) return { success: false, reason: 'Order not found' };
+  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan.' };
+  if (!['UNPAID', 'DP_50_PAID', 'LUNAS'].includes(newStatus)) {
+    return { success: false, reason: 'Status pembayaran target tidak valid.' };
+  }
 
   const totalPrice = toSafeRupiahInt(order.totalPrice);
   const prevPaid = toSafeRupiahInt(order.paidAmount);
@@ -1372,6 +1559,9 @@ function updatePaymentStatus(orderId, newStatus) {
       note: `Status pembayaran diubah menjadi UNPAID oleh Finance Admin & catatan kas masuk order disesuaikan.`,
       author: 'Finance ERP'
     });
+    logActivity(db, 'RESET_PEMBAYARAN', `Status pembayaran ${order.orderId} diubah menjadi UNPAID & catatan pemasukan terkait disinkronkan.`, {
+      orderId: order.orderId
+    });
     saveAndSyncDB(db, `Status pembayaran ${order.orderId} diperbarui ke UNPAID`);
     return { success: true, order };
   }
@@ -1381,9 +1571,9 @@ function updatePaymentStatus(orderId, newStatus) {
 function cancelOrder(orderId, reason = '') {
   const db = getDB();
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
-  if (!order) return { success: false, reason: 'Order not found' };
+  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan.' };
   if (order.cancelled || order.kanbanStage === 'CANCELLED') {
-    return { success: false, reason: 'Order sudah dibatalkan sebelumnya' };
+    return { success: false, reason: 'Pesanan sudah dibatalkan sebelumnya.' };
   }
 
   const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
@@ -1475,6 +1665,11 @@ function cancelOrder(orderId, reason = '') {
     author: 'Drizzle ERP Admin'
   });
 
+  logActivity(db, 'PEMBATALAN_PESANAN', `Pesanan ${order.orderId} dibatalkan${reason ? ' (' + reason + ')' : ''}.${paidAmount > 0 ? ' Refund ' + formatRupiah(paidAmount) + ' dicatat.' : ''}`, {
+    orderId: order.orderId,
+    detail: { refund: paidAmount }
+  });
+
   // 6. saveAndSyncDB
   saveAndSyncDB(db, `Pesanan ${order.orderId} dibatalkan. ${paidAmount > 0 ? 'Refund ' + formatRupiah(paidAmount) + ' diproses.' : ''}`);
   return { success: true, order };
@@ -1484,10 +1679,18 @@ function cancelOrder(orderId, reason = '') {
 function returnOrder(orderId, reason = '', refundAmount = 0) {
   const db = getDB();
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
-  if (!order) return { success: false, reason: 'Order not found' };
-  if (order.returned || order.kanbanStage === 'RETURNED') {
-    return { success: false, reason: 'Order sudah diretur sebelumnya' };
+  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan.' };
+  if (order.cancelled || order.kanbanStage === 'CANCELLED') {
+    return { success: false, reason: 'Pesanan yang sudah dibatalkan tidak dapat diretur.' };
   }
+  if (order.returned || order.kanbanStage === 'RETURNED') {
+    return { success: false, reason: 'Pesanan sudah diretur sebelumnya.' };
+  }
+  const numericRefund = Number(refundAmount);
+  if (!Number.isFinite(numericRefund) || numericRefund < 0) {
+    return { success: false, reason: 'Nominal refund tidak boleh negatif atau tidak valid.' };
+  }
+  const cleanRefund = toSafeRupiahInt(numericRefund);
 
   const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
   if (!order.historyLogs) order.historyLogs = [];
@@ -1496,7 +1699,7 @@ function returnOrder(orderId, reason = '', refundAmount = 0) {
   order.kanbanStage = 'RETURNED';
   order.returned = true;
   order.returnReason = reason || '';
-  order.returnRefundAmount = refundAmount || 0;
+  order.returnRefundAmount = cleanRefund;
 
   // 2. Catat log barang retur di gudang SCM — kembalikan packaging (MAT-05, MAT-06) sebagai stok retur
   const qty = order.qty || 1;
@@ -1513,7 +1716,6 @@ function returnOrder(orderId, reason = '', refundAmount = 0) {
   });
 
   // 3. Jika refundAmount > 0 → catat REFUND di financeLedger & kurangi totalSpent di CRM
-  const cleanRefund = toSafeRupiahInt(refundAmount);
   if (cleanRefund > 0) {
     const returnIdemKey = `RETURN-REFUND-${order.orderId}`;
     const alreadyRefunded = (db.financeLedger || []).some(t => t.idempotencyKey === returnIdemKey);
@@ -1546,12 +1748,17 @@ function returnOrder(orderId, reason = '', refundAmount = 0) {
   order.historyLogs.unshift({
     timestamp: now,
     stage: 'RETURNED',
-    note: `Pesanan diretur${reason ? ' — Alasan: ' + reason : ''}. ${refundAmount > 0 ? 'Refund ' + formatRupiah(refundAmount) + ' dicatat di buku kas.' : 'Tidak ada refund yang diproses.'}`,
+    note: `Pesanan diretur${reason ? ' — Alasan: ' + reason : ''}. ${cleanRefund > 0 ? 'Refund ' + formatRupiah(cleanRefund) + ' dicatat di buku kas.' : 'Tidak ada refund yang diproses.'}`,
     author: 'Drizzle ERP Admin'
   });
 
+  logActivity(db, 'RETUR_PESANAN', `Pesanan ${order.orderId} diretur${reason ? ' (' + reason + ')' : ''}.${cleanRefund > 0 ? ' Refund ' + formatRupiah(cleanRefund) + '.' : ''}`, {
+    orderId: order.orderId,
+    detail: { refund: cleanRefund }
+  });
+
   // 5. saveAndSyncDB
-  saveAndSyncDB(db, `Pesanan ${order.orderId} diretur. ${refundAmount > 0 ? 'Refund ' + formatRupiah(refundAmount) + ' diproses.' : ''}`);
+  saveAndSyncDB(db, `Pesanan ${order.orderId} diretur. ${cleanRefund > 0 ? 'Refund ' + formatRupiah(cleanRefund) + ' diproses.' : ''}`);
   return { success: true, order };
 }
 
@@ -1559,10 +1766,16 @@ function returnOrder(orderId, reason = '', refundAmount = 0) {
 function updateShippingInfo(orderId, carrier, resi) {
   const db = getDB();
   const order = (db.orders || []).find(o => o.orderId === orderId || o.tracking_code === orderId);
-  if (!order) return { success: false };
+  if (!order) return { success: false, reason: 'Pesanan tidak ditemukan.' };
 
-  order.shippingCarrier = carrier;
-  order.trackingResi = resi;
+  const cleanCarrier = String(carrier || '').trim();
+  const cleanResi = String(resi || '').trim();
+  if (!cleanCarrier || cleanResi.length < 4) {
+    return { success: false, reason: 'Ekspedisi dan nomor resi pengiriman wajib diisi (minimal 4 karakter).' };
+  }
+
+  order.shippingCarrier = cleanCarrier;
+  order.trackingResi = cleanResi;
   order.kanbanStage = 'SHIPPED';
 
   const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
@@ -1570,11 +1783,15 @@ function updateShippingInfo(orderId, carrier, resi) {
   order.historyLogs.unshift({
     timestamp: now,
     stage: 'SHIPPED',
-    note: `Pesanan telah selesai QC & dikirimkan via ${carrier} dengan nomor resi/AWB: ${resi}.`,
+    note: `Pesanan telah selesai QC & dikirimkan via ${cleanCarrier} dengan nomor resi/AWB: ${cleanResi}.`,
     author: 'Outbound SCM Logistics'
   });
 
-  saveAndSyncDB(db, `Resi ${resi} (${carrier}) disimpan untuk ${order.orderId}. Status: Terkirim.`);
+  logActivity(db, 'PENGIRIMAN_RESI', `Resi pengiriman ${cleanCarrier} (${cleanResi}) diperbarui untuk ${order.orderId}.`, {
+    orderId: order.orderId
+  });
+
+  saveAndSyncDB(db, `Resi ${cleanResi} (${cleanCarrier}) disimpan untuk ${order.orderId}. Status: Terkirim.`);
   return { success: true, order };
 }
 
@@ -1965,21 +2182,29 @@ function addFinanceTransaction(payload) {
     return { success: false, reason: 'Data transaksi tidak valid.' };
   }
 
-  const txType = ['INCOME', 'EXPENSE', 'REFUND'].includes(payload.txType) ? payload.txType : 'EXPENSE';
-  const amount = toSafeRupiahInt(payload.amount);
+  if (!['INCOME', 'EXPENSE', 'REFUND'].includes(payload.txType)) {
+    return { success: false, reason: 'Tipe transaksi tidak valid (harus INCOME, EXPENSE, atau REFUND).' };
+  }
+  const txType = payload.txType;
+
+  const rawNumAmount = Number(payload.amount);
+  if (!Number.isFinite(rawNumAmount) || rawNumAmount <= 0 || rawNumAmount > 2000000000) {
+    return { success: false, reason: 'Nominal transaksi harus berupa angka valid lebih dari Rp 0.' };
+  }
+  const amount = toSafeRupiahInt(rawNumAmount);
   if (amount <= 0) {
     return { success: false, reason: 'Nominal transaksi harus lebih dari Rp 0.' };
   }
 
   const rawDate = String(payload.txDate || '').trim();
   const dateKey = extractDateKey(rawDate);
-  if (!dateKey || isNaN(Date.parse(dateKey))) {
-    return { success: false, reason: 'Tanggal transaksi tidak valid.' };
+  if (!dateKey || !isValidCalendarDate(dateKey)) {
+    return { success: false, reason: 'Tanggal transaksi tidak valid (gunakan format YYYY-MM-DD yang benar).' };
   }
 
-  const description = String(payload.description || '').trim();
-  if (!description) {
-    return { success: false, reason: 'Deskripsi atau keterangan transaksi wajib diisi.' };
+  const description = String(payload.description || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 300);
+  if (description.length < 2) {
+    return { success: false, reason: 'Deskripsi atau keterangan transaksi wajib diisi (minimal 2 karakter).' };
   }
 
   const categories = db.financeCategories || INITIAL_FINANCE_CATEGORIES;
@@ -1987,11 +2212,26 @@ function addFinanceTransaction(payload) {
   if (!matchedCat) {
     return { success: false, reason: 'Kategori transaksi wajib dipilih.' };
   }
+  if (matchedCat.txType !== txType) {
+    return { success: false, reason: `Kategori "${matchedCat.name}" tidak sesuai dengan tipe transaksi ${txType}.` };
+  }
 
+  const allowedAccounts = (Array.isArray(db.financeAccounts) && db.financeAccounts.length > 0)
+    ? db.financeAccounts
+    : INITIAL_FINANCE_ACCOUNTS;
   const account = String(payload.account || '').trim() || 'Transfer Bank BCA';
-  const orderId = String(payload.orderId || '').trim() || null;
-  if (orderId && !(db.orders || []).some(o => o.orderId === orderId)) {
-    return { success: false, reason: `Kode order ${orderId} tidak ditemukan.` };
+  if (!allowedAccounts.includes(account)) {
+    return { success: false, reason: `Akun kas "${account}" tidak terdaftar pada sistem.` };
+  }
+
+  const orderId = String(payload.orderId || '').trim().toUpperCase() || null;
+  if (orderId) {
+    if (!/^DRZ-\d{4}-\d{3,}$/.test(orderId)) {
+      return { success: false, reason: `Format kode pesanan '${orderId}' tidak valid (gunakan DRZ-YYYY-XXX).` };
+    }
+    if (!(db.orders || []).some(o => o.orderId === orderId)) {
+      return { success: false, reason: `Kode order ${orderId} tidak ditemukan.` };
+    }
   }
 
   const timeMatch = rawDate.match(/(\d{2}:\d{2})/);
@@ -2019,6 +2259,11 @@ function addFinanceTransaction(payload) {
     if (txType === 'EXPENSE') recalculateOrderHppFromExpenses(db, orderId);
   }
 
+  logActivity(db, 'TRANSAKSI_KEUANGAN_BARU', `Catatan kas ${tx.txId} (${txType} • ${matchedCat.name} • ${formatRupiah(amount)}) ditambahkan${orderId ? ' untuk ' + orderId : ''}.`, {
+    orderId: orderId || null,
+    detail: { txId: tx.txId, txType, nominal: amount, akun: account }
+  });
+
   saveAndSyncDB(db, `Catatan keuangan ${tx.txId} (${formatRupiah(amount)}) berhasil ditambahkan.`);
   return { success: true, transaction: tx };
 }
@@ -2027,23 +2272,35 @@ function updateFinanceTransaction(txId, updates) {
   const db = getDB();
   const tx = (db.financeLedger || []).find(t => t.txId === txId);
   if (!tx) return { success: false, reason: 'Catatan transaksi tidak ditemukan.' };
+  if (!updates || typeof updates !== 'object') {
+    return { success: false, reason: 'Data pembaruan transaksi tidak valid.' };
+  }
 
   const prevOrderId = tx.orderId;
-  const txType = ['INCOME', 'EXPENSE', 'REFUND'].includes(updates.txType) ? updates.txType : tx.txType;
-  const amount = toSafeRupiahInt(updates.amount);
+  const prevAmount = toSafeRupiahInt(tx.amount);
+  const txType = updates.txType !== undefined ? updates.txType : tx.txType;
+  if (!['INCOME', 'EXPENSE', 'REFUND'].includes(txType)) {
+    return { success: false, reason: 'Tipe transaksi tidak valid (harus INCOME, EXPENSE, atau REFUND).' };
+  }
+
+  const rawNumAmount = Number(updates.amount);
+  if (!Number.isFinite(rawNumAmount) || rawNumAmount <= 0 || rawNumAmount > 2000000000) {
+    return { success: false, reason: 'Nominal transaksi harus berupa angka valid lebih dari Rp 0.' };
+  }
+  const amount = toSafeRupiahInt(rawNumAmount);
   if (amount <= 0) {
     return { success: false, reason: 'Nominal transaksi harus lebih dari Rp 0.' };
   }
 
   const rawDate = String(updates.txDate || '').trim();
   const dateKey = extractDateKey(rawDate);
-  if (!dateKey || isNaN(Date.parse(dateKey))) {
-    return { success: false, reason: 'Tanggal transaksi tidak valid.' };
+  if (!dateKey || !isValidCalendarDate(dateKey)) {
+    return { success: false, reason: 'Tanggal transaksi tidak valid (gunakan format YYYY-MM-DD yang benar).' };
   }
 
-  const description = String(updates.description || '').trim();
-  if (!description) {
-    return { success: false, reason: 'Deskripsi atau keterangan transaksi wajib diisi.' };
+  const description = String(updates.description || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 300);
+  if (description.length < 2) {
+    return { success: false, reason: 'Deskripsi atau keterangan transaksi wajib diisi (minimal 2 karakter).' };
   }
 
   const categories = db.financeCategories || INITIAL_FINANCE_CATEGORIES;
@@ -2051,10 +2308,26 @@ function updateFinanceTransaction(txId, updates) {
   if (!matchedCat) {
     return { success: false, reason: 'Kategori transaksi wajib dipilih.' };
   }
+  if (matchedCat.txType !== txType) {
+    return { success: false, reason: `Kategori "${matchedCat.name}" tidak sesuai dengan tipe transaksi ${txType}.` };
+  }
 
-  const orderId = String(updates.orderId || '').trim() || null;
-  if (orderId && !(db.orders || []).some(o => o.orderId === orderId)) {
-    return { success: false, reason: `Kode order ${orderId} tidak ditemukan.` };
+  const allowedAccounts = (Array.isArray(db.financeAccounts) && db.financeAccounts.length > 0)
+    ? db.financeAccounts
+    : INITIAL_FINANCE_ACCOUNTS;
+  const account = String(updates.account || '').trim() || tx.account || 'Transfer Bank BCA';
+  if (!allowedAccounts.includes(account)) {
+    return { success: false, reason: `Akun kas "${account}" tidak terdaftar pada sistem.` };
+  }
+
+  const orderId = String(updates.orderId || '').trim().toUpperCase() || null;
+  if (orderId) {
+    if (!/^DRZ-\d{4}-\d{3,}$/.test(orderId)) {
+      return { success: false, reason: `Format kode pesanan '${orderId}' tidak valid (gunakan DRZ-YYYY-XXX).` };
+    }
+    if (!(db.orders || []).some(o => o.orderId === orderId)) {
+      return { success: false, reason: `Kode order ${orderId} tidak ditemukan.` };
+    }
   }
 
   const oldTime = String(tx.txDate || '').match(/(\d{2}:\d{2})/);
@@ -2065,7 +2338,7 @@ function updateFinanceTransaction(txId, updates) {
   tx.amount = amount;
   tx.categoryId = matchedCat.categoryId;
   tx.categoryName = matchedCat.name;
-  tx.account = String(updates.account || '').trim() || tx.account || 'Transfer Bank BCA';
+  tx.account = account;
   tx.orderId = orderId;
   tx.description = description;
   tx.txDate = `${dateKey} ${timePart}`;
@@ -2078,6 +2351,11 @@ function updateFinanceTransaction(txId, updates) {
     recalculateOrderPaymentFromLedger(db, orderId);
     recalculateOrderHppFromExpenses(db, orderId);
   }
+
+  logActivity(db, 'UBAH_TRANSAKSI_KEUANGAN', `Catatan kas ${tx.txId} diperbarui (${formatRupiah(prevAmount)} → ${formatRupiah(amount)}, ${matchedCat.name}).`, {
+    orderId: orderId || prevOrderId || null,
+    detail: { txId: tx.txId, sebelum: prevAmount, sesudah: amount }
+  });
 
   saveAndSyncDB(db, `Catatan keuangan ${tx.txId} berhasil diperbarui.`);
   return { success: true, transaction: tx };
@@ -2095,15 +2373,23 @@ function deleteFinanceTransaction(txId) {
     if (removed.txType === 'EXPENSE') recalculateOrderHppFromExpenses(db, removed.orderId);
   }
 
+  logActivity(db, 'HAPUS_TRANSAKSI_KEUANGAN', `Catatan kas ${removed.txId} (${removed.txType} • ${formatRupiah(removed.amount)}) dihapus.`, {
+    orderId: removed.orderId || null,
+    detail: { txId: removed.txId, nominal: toSafeRupiahInt(removed.amount) }
+  });
+
   saveAndSyncDB(db, `Catatan keuangan ${removed.txId} berhasil dihapus.`);
   return { success: true, removed };
 }
 
 function addFinanceCategory(catData) {
   const db = getDB();
-  const name = String(catData && catData.name ? catData.name : '').trim();
-  const txType = ['INCOME', 'EXPENSE', 'REFUND'].includes(catData && catData.txType) ? catData.txType : 'EXPENSE';
-  if (!name) return { success: false, reason: 'Nama kategori wajib diisi.' };
+  const name = String(catData && catData.name ? catData.name : '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 80);
+  if (!catData || !['INCOME', 'EXPENSE', 'REFUND'].includes(catData.txType)) {
+    return { success: false, reason: 'Tipe aliran kategori tidak valid.' };
+  }
+  const txType = catData.txType;
+  if (name.length < 2) return { success: false, reason: 'Nama kategori wajib diisi (minimal 2 karakter).' };
 
   const duplicate = (db.financeCategories || []).some(c => c.name.toLowerCase() === name.toLowerCase() && c.txType === txType);
   if (duplicate) return { success: false, reason: `Kategori "${name}" sudah ada untuk tipe ini.` };
@@ -2114,6 +2400,9 @@ function addFinanceCategory(catData) {
 
   const newCat = { categoryId, name, txType, isDefault: false };
   db.financeCategories.push(newCat);
+  logActivity(db, 'TAMBAH_KATEGORI_KEUANGAN', `Kategori keuangan baru "${name}" (${txType}) ditambahkan.`, {
+    detail: { categoryId, txType }
+  });
   saveAndSyncDB(db, `Kategori "${name}" berhasil ditambahkan.`);
   return { success: true, category: newCat };
 }
@@ -2130,6 +2419,9 @@ function deleteFinanceCategory(categoryId) {
   }
 
   db.financeCategories = db.financeCategories.filter(c => c.categoryId !== categoryId);
+  logActivity(db, 'HAPUS_KATEGORI_KEUANGAN', `Kategori keuangan kustom "${cat.name}" (${cat.txType}) dihapus.`, {
+    detail: { categoryId }
+  });
   saveAndSyncDB(db, `Kategori "${cat.name}" berhasil dihapus.`);
   return { success: true };
 }
@@ -2492,7 +2784,12 @@ window.DrizzleApp = {
   flushRemoteSync,
   resetRemoteAndLocal,
   setAdminSessionKey,
+  getAdminSessionKey,
+  clearAdminSessionKey,
+  checkRemoteAuthStatus,
+  verifyAdminKeyWithRemote,
   isAdminContext,
+  logActivity,
   showToast,
   resetDB,
   resetTransactionData,
@@ -2505,6 +2802,7 @@ window.DrizzleApp = {
   toSafeRupiahInt,
   formatTanggalID,
   extractDateKey,
+  isValidCalendarDate,
   getTodayDateStr,
   escapeHTML,
   cleanPhoneNumber,

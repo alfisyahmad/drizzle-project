@@ -158,7 +158,7 @@
 
   function renderOrderLinkBadge(orderId) {
     if (!orderId) return '<span class="text-muted text-[11px] font-mono">Umum / Non-Order</span>';
-    return `<button type="button" onclick="window.DrizzleFinance.openOrderDetailModal('${esc(orderId)}')" class="font-mono font-bold text-brand hover:text-brandDark underline decoration-dotted underline-offset-2 text-[11px]" title="Lihat detail pesanan & keuangan ${esc(orderId)}">${esc(orderId)}</button>`;
+    return `<button type="button" data-fin-action="open-order-detail" data-order-id="${esc(orderId)}" class="font-mono font-bold text-brand hover:text-brandDark underline decoration-dotted underline-offset-2 text-[11px]" title="Lihat detail pesanan &amp; keuangan ${esc(orderId)}">${esc(orderId)}</button>`;
   }
 
   function renderTypeBadge(txType) {
@@ -330,8 +330,8 @@
             ${isIncome ? '+' : '-'}${fmtRp(l.amount)}
           </td>
           <td class="px-3.5 py-3 text-right whitespace-nowrap">
-            <button type="button" onclick="window.DrizzleFinance.openTxModal('${esc(l.txId)}')" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-[10px] font-mono font-bold text-dark mr-1">Ubah</button>
-            <button type="button" onclick="window.DrizzleFinance.deleteTx('${esc(l.txId)}')" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[10px] font-mono font-bold text-rose-700">Hapus</button>
+            <button type="button" data-fin-action="edit-tx" data-tx-id="${esc(l.txId)}" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-[10px] font-mono font-bold text-dark mr-1">Ubah</button>
+            <button type="button" data-fin-action="delete-tx" data-tx-id="${esc(l.txId)}" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[10px] font-mono font-bold text-rose-700">Hapus</button>
           </td>
         </tr>
       `;
@@ -380,16 +380,16 @@
             if (o.paidAmount === 0) {
               actionHtml = `
                 <div class="inline-flex items-center gap-1">
-                  <button type="button" onclick="verifyDP50Fast('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
+                  <button type="button" data-fin-action="verify-dp" data-order-id="${esc(o.orderId)}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
                     ✓ Verifikasi DP 50%
                   </button>
-                  <button type="button" onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-dark font-mono font-semibold text-[10px] transition whitespace-nowrap" title="Input Nominal Pembayaran">
+                  <button type="button" data-fin-action="open-payment" data-order-id="${esc(o.orderId)}" class="px-2 py-1 rounded bg-canvas border border-borderCard hover:border-brand text-dark font-mono font-semibold text-[10px] transition whitespace-nowrap" title="Input Nominal Pembayaran">
                     💳
                   </button>
                 </div>`;
             } else {
               actionHtml = `
-                <button type="button" onclick="openPaymentModal('${esc(o.orderId)}')" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
+                <button type="button" data-fin-action="open-payment" data-order-id="${esc(o.orderId)}" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-mono font-bold text-[10px] transition whitespace-nowrap">
                   💳 Catat Pelunasan
                 </button>`;
             }
@@ -459,7 +459,7 @@
             : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-mono font-bold text-[10px]">PENGELUARAN</span>');
       const action = c.isDefault
         ? '<span class="text-[10px] font-mono text-muted">Bawaan Sistem</span>'
-        : `<button type="button" onclick="window.DrizzleFinance.removeCategory('${esc(c.categoryId)}')" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[10px] font-mono font-bold">Hapus</button>`;
+        : `<button type="button" data-fin-action="remove-category" data-cat-id="${esc(c.categoryId)}" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[10px] font-mono font-bold">Hapus</button>`;
       return `
         <tr class="hover:bg-canvas/50 transition">
           <td class="px-4 py-2.5 font-bold text-dark text-xs">${esc(c.name)}</td>
@@ -682,14 +682,37 @@
       }
     };
 
+    const rawAmount = document.getElementById('fin-tx-amount').value;
+    const numericAmount = Number(rawAmount);
+    const txDate = document.getElementById('fin-tx-date').value;
+    const desc = (document.getElementById('fin-tx-desc').value || '').trim();
+    const orderId = (document.getElementById('fin-tx-order').value || '').trim();
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      showErr('Nominal transaksi harus berupa angka lebih besar dari Rp 0.');
+      return;
+    }
+    if (!txDate || (window.DrizzleApp.isValidCalendarDate && !window.DrizzleApp.isValidCalendarDate(txDate))) {
+      showErr('Tanggal transaksi tidak valid. Gunakan tanggal kalender yang benar.');
+      return;
+    }
+    if (desc.length < 2) {
+      showErr('Deskripsi atau keterangan transaksi wajib diisi (minimal 2 karakter).');
+      return;
+    }
+    if (orderId && !/^DRZ-\d{4}-\d{3,}$/.test(orderId)) {
+      showErr('Format referensi kode pesanan harus DRZ-YYYY-XXX.');
+      return;
+    }
+
     const payload = {
       txType: document.getElementById('fin-tx-type').value,
-      txDate: document.getElementById('fin-tx-date').value,
-      amount: document.getElementById('fin-tx-amount').value,
+      txDate,
+      amount: numericAmount,
       categoryId: document.getElementById('fin-tx-category').value,
       account: document.getElementById('fin-tx-account').value,
-      orderId: document.getElementById('fin-tx-order').value,
-      description: document.getElementById('fin-tx-desc').value
+      orderId,
+      description: desc
     };
 
     const res = state.editingTxId
@@ -797,9 +820,9 @@
           <h4 class="text-xs font-bold font-mono uppercase text-dark">Catatan Transaksi Terkait (${txs.length})</h4>
           <div class="flex items-center gap-1.5">
             ${remaining > 0 && order.kanbanStage !== 'CANCELLED' && order.kanbanStage !== 'RETURNED'
-              ? `<button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal(); openPaymentModal('${esc(order.orderId)}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">💳 Catat Pembayaran</button>`
+              ? `<button type="button" data-fin-action="modal-open-payment" data-order-id="${esc(order.orderId)}" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">💳 Catat Pembayaran</button>`
               : ''}
-            <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal(); window.DrizzleFinance.openTxModal(null, '${esc(order.orderId)}', 'EXPENSE')" class="px-2.5 py-1 rounded bg-brand hover:bg-brandDark text-white text-[11px] font-bold">+ Catat Biaya Order</button>
+            <button type="button" data-fin-action="modal-open-tx" data-order-id="${esc(order.orderId)}" class="px-2.5 py-1 rounded bg-brand hover:bg-brandDark text-white text-[11px] font-bold">+ Catat Biaya Order</button>
           </div>
         </div>
         <div class="border border-borderCard rounded-xl overflow-hidden">
@@ -832,10 +855,10 @@
 
       <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-borderCard text-xs">
         <div class="flex gap-2">
-          <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal(); openSPKModal('${esc(order.orderId)}')" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">🖨️ Lihat SPK</button>
-          <a href="tracking.html?code=${encodeURIComponent(order.orderId)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#FF791D] hover:bg-[#E0630B] active:bg-[#CC783F] text-white border border-[#33302D] font-bold transition shadow-[2px_2px_0_0_#665448] inline-flex items-center gap-1">🔍 Lacak Pesanan &rarr;</a>
+          <button type="button" data-fin-action="modal-open-spk" data-order-id="${esc(order.orderId)}" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">🖨️ Lihat SPK</button>
+          <a href="tracking.html?code=${encodeURIComponent(order.orderId)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#FF791D] hover:bg-[#E0630B] active:bg-[#CC783F] text-white border border-[#33302D] font-bold transition shadow-[2px_2px_0_0_#665448] inline-flex items-center gap-1">🔍 Lacak Pesanan &rarr;</a>
         </div>
-        <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal()" class="px-4 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">Tutup</button>
+        <button type="button" data-fin-action="close-order-detail" class="px-4 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">Tutup</button>
       </div>
     `;
 
@@ -1243,4 +1266,40 @@
     exportTransactionsCSV,
     printPLReport
   };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (event) => {
+      const btn = event.target && event.target.closest ? event.target.closest('[data-fin-action]') : null;
+      if (!btn) return;
+      const action = btn.getAttribute('data-fin-action');
+      const orderId = btn.getAttribute('data-order-id') || '';
+      const txId = btn.getAttribute('data-tx-id') || '';
+      const catId = btn.getAttribute('data-cat-id') || '';
+
+      if (action === 'open-order-detail' && orderId) {
+        openOrderDetailModal(orderId);
+      } else if (action === 'edit-tx' && txId) {
+        openTxModal(txId);
+      } else if (action === 'delete-tx' && txId) {
+        deleteTx(txId);
+      } else if (action === 'verify-dp' && orderId && typeof window.verifyDP50Fast === 'function') {
+        window.verifyDP50Fast(orderId);
+      } else if (action === 'open-payment' && orderId && typeof window.openPaymentModal === 'function') {
+        window.openPaymentModal(orderId);
+      } else if (action === 'remove-category' && catId) {
+        removeCategory(catId);
+      } else if (action === 'modal-open-payment' && orderId) {
+        closeOrderDetailModal();
+        if (typeof window.openPaymentModal === 'function') window.openPaymentModal(orderId);
+      } else if (action === 'modal-open-tx' && orderId) {
+        closeOrderDetailModal();
+        openTxModal(null, orderId, 'EXPENSE');
+      } else if (action === 'modal-open-spk' && orderId) {
+        closeOrderDetailModal();
+        if (typeof window.openSPKModal === 'function') window.openSPKModal(orderId);
+      } else if (action === 'close-order-detail') {
+        closeOrderDetailModal();
+      }
+    });
+  }
 })();

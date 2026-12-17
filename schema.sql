@@ -142,3 +142,14 @@ CREATE TABLE IF NOT EXISTS drizzle_state (
     payload TEXT NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 10. Audit & Activity Logs Table (Jejak Perubahan Penting)
+CREATE TABLE IF NOT EXISTS activity_logs (
+    log_id VARCHAR(60) PRIMARY KEY,
+    created_at VARCHAR(30) NOT NULL,
+    actor VARCHAR(60) NOT NULL DEFAULT 'Admin Studio',
+    action VARCHAR(60) NOT NULL,
+    order_code VARCHAR(50),
+    summary TEXT NOT NULL,
+    meta_json TEXT
+);

@@ -687,6 +687,7 @@
       const services = db.services || [];
 
       // Render 17 Portfolio Reference List
+      const esc = (s) => (window.DrizzleApp && window.DrizzleApp.escapeHTML) ? window.DrizzleApp.escapeHTML(s) : String(s || '');
       const refList = document.getElementById('portfolio-ref-list');
       PORTFOLIO_RECAPS.forEach(p => {
         const catBadge = p.item.includes('T-Shirt') ? 'bg-amber-50 text-amber-700 border-amber-200'
@@ -700,14 +701,14 @@
         item.innerHTML = `
           <div>
             <div class="flex justify-between items-start gap-1">
-              <strong class="font-bold text-dark text-xs">${p.client}</strong>
-              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brandLight text-brand font-bold whitespace-nowrap">${p.qty} Pcs</span>
+              <strong class="font-bold text-dark text-xs">${esc(p.client)}</strong>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brandLight text-brand font-bold whitespace-nowrap">${Number(p.qty) || 0} Pcs</span>
             </div>
             <div class="flex items-center gap-1 mt-1">
-              <span class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${catBadge} border">${catLabel}</span>
-              <span class="text-[11px] text-brandDark font-medium truncate">${p.item} &bull; ${p.fabric}</span>
+              <span class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${catBadge} border">${esc(catLabel)}</span>
+              <span class="text-[11px] text-brandDark font-medium truncate">${esc(p.item)} &bull; ${esc(p.fabric)}</span>
             </div>
-            <p class="text-[10px] text-muted mt-1 leading-normal">${p.notes}</p>
+            <p class="text-[10px] text-muted mt-1 leading-normal">${esc(p.notes)}</p>
           </div>
           <button type="button" class="mt-2.5 w-full py-1.5 bg-card hover:bg-brand hover:text-white border border-borderCard text-dark font-semibold rounded-lg text-[10px] transition text-center btn-apply-ref">
             Gunakan Format Ini &rarr;
@@ -946,8 +947,18 @@
         const email = document.getElementById('cust-email').value.trim();
         const address = document.getElementById('cust-address').value.trim();
 
-        if (!name || !phone || !email || !address) {
-          alert('Mohon lengkapi seluruh kolom identitas pemesan (nama, WhatsApp, email) & alamat pengiriman.');
+        const isSafeOptionalHttpUrl = (val) => {
+          if (!val) return true;
+          try {
+            const parsed = new URL(val);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+          } catch (_) {
+            return false;
+          }
+        };
+
+        if (name.length < 2 || !phone || !email || address.length < 3) {
+          alert('Mohon lengkapi nama pemesan (minimal 2 karakter), nomor WhatsApp, email, serta alamat pengiriman (minimal 3 karakter).');
           return;
         }
 
@@ -971,15 +982,24 @@
         let totalPrice = 0;
 
         if (currentCategory === 'APPAREL' || currentCategory === 'MERCH') {
-          const s = Math.max(0, parseInt(document.getElementById('size-s').value, 10) || 0);
-          const m = Math.max(0, parseInt(document.getElementById('size-m').value, 10) || 0);
-          const l = Math.max(0, parseInt(document.getElementById('size-l').value, 10) || 0);
-          const xl = Math.max(0, parseInt(document.getElementById('size-xl').value, 10) || 0);
-          const xxl = Math.max(0, parseInt(document.getElementById('size-xxl').value, 10) || 0);
+          const sVal = Number(document.getElementById('size-s').value || 0);
+          const mVal = Number(document.getElementById('size-m').value || 0);
+          const lVal = Number(document.getElementById('size-l').value || 0);
+          const xlVal = Number(document.getElementById('size-xl').value || 0);
+          const xxlVal = Number(document.getElementById('size-xxl').value || 0);
+          if ([sVal, mVal, lVal, xlVal, xxlVal].some(v => !Number.isFinite(v) || v < 0 || !Number.isInteger(v))) {
+            alert('Jumlah masing-masing ukuran (S–XXL) harus berupa bilangan bulat non-negatif.');
+            return;
+          }
+          const s = sVal;
+          const m = mVal;
+          const l = lVal;
+          const xl = xlVal;
+          const xxl = xxlVal;
           qty = s + m + l + xl + xxl;
 
-          if (qty <= 0) {
-            alert('Mohon isi kuantitas minimal 1 pcs pada matrix ukuran.');
+          if (qty <= 0 || qty > 50000) {
+            alert('Mohon isi kuantitas antara 1 sampai 50.000 pcs pada matrix ukuran.');
             return;
           }
 
@@ -995,6 +1015,11 @@
           const notes = document.getElementById('spec-notes').value.trim();
           const driveUrl = document.getElementById('spec-artwork-url').value.trim();
 
+          if (!isSafeOptionalHttpUrl(driveUrl)) {
+            alert('Tautan Google Drive Desain harus berupa URL valid berawalan http:// atau https://.');
+            return;
+          }
+
           specsDesc = `Aplikasi: ${printType} | Warna: ${fabricColor}${nicknames ? ' | Nicknames: ' + nicknames : ''}${notes ? ' | Catatan: ' + notes : ''}${driveUrl ? ' | Artwork: ' + driveUrl : ''}`;
           
           const unitPrice = window.DrizzleApp.calculateTieredPrice(srvId, qty);
@@ -1008,6 +1033,14 @@
 
           const brief = document.getElementById('creative-brief').value.trim();
           const refUrl = document.getElementById('creative-ref-url').value.trim();
+          if (brief.length < 5) {
+            alert('Mohon isi brief kebutuhan & ekspektasi desain minimal 5 karakter.');
+            return;
+          }
+          if (!isSafeOptionalHttpUrl(refUrl)) {
+            alert('Tautan referensi moodboard harus berupa URL valid berawalan http:// atau https://.');
+            return;
+          }
           specsDesc = `Brief: ${brief}${refUrl ? ' | Ref: ' + refUrl : ''}`;
 
           totalPrice = matchedSrv ? matchedSrv.basePrice : 500000;
@@ -1060,6 +1093,12 @@
 
         const dbNow = window.DrizzleApp.getDB();
         dbNow.orders.unshift(newOrder);
+        if (window.DrizzleApp.logActivity) {
+          window.DrizzleApp.logActivity(dbNow, 'PESANAN_BARU', `Pesanan baru ${orderId} (${srvName}, ${qty} pcs, tagihan ${window.DrizzleApp.formatRupiah(totalPrice)}) dibuat melalui portal.`, {
+            actor: 'Portal Pelanggan',
+            orderId
+          });
+        }
         window.DrizzleApp.saveDB(dbNow);
 
         // Alokasikan stok bahan & kemasan wajib 1:1 di gudang SCM
@@ -1119,7 +1158,7 @@
         if (dpCopyEl) dpCopyEl.textContent = window.DrizzleApp.formatRupiah(dpAmount);
         // Store dpAmount for copy button
         window._modalDpAmount = dpAmount;
-        document.getElementById('modal-goto-tracking-btn').href = `tracking.html?code=${orderId}`;
+        document.getElementById('modal-goto-tracking-btn').href = `tracking.html?code=${encodeURIComponent(orderId)}`;
         const modalEl = document.getElementById('order-success-modal');
         modalEl.classList.remove('hidden');
         const scrollBody = modalEl.querySelector('.overflow-y-auto');
