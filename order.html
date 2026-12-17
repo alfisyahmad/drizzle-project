@@ -641,7 +641,10 @@
 
       <!-- Modal Footer Action Buttons (Fixed Bottom) -->
       <div class="bg-cream/60 border-t border-borderCard px-5 sm:px-6 py-3.5 space-y-2 flex-shrink-0">
-        <a id="modal-wa-send-btn" href="https://wa.me/6289522951860" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm shadow-sm">
+        <button type="button" id="modal-finish-home-btn" onclick="submitAndFinishOrderModal()" class="w-full bg-[#33302D] hover:bg-[#665448] text-[#FAF8F4] font-bold py-3 px-4 rounded-xl border border-[#996C4E]/60 transition flex items-center justify-center gap-2 text-xs sm:text-sm shadow-sm">
+          <span>✓ Kirim &amp; Selesai</span>
+        </button>
+        <a id="modal-wa-send-btn" href="https://wa.me/6289522951860" target="_blank" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm shadow-sm">
           <span>📱 Kirim Rincian Pesanan ke WhatsApp Admin</span>
         </a>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1524,8 +1527,20 @@
       }
     }
 
+    function getModalProofSignature(draft) {
+      if (!draft || !draft.dataUrl) return '';
+      const orderId = (window._modalOrderWaPayload && window._modalOrderWaPayload.orderId) ||
+        (document.getElementById('modal-tracking-code') ? document.getElementById('modal-tracking-code').textContent.trim() : '');
+      const channelEl = document.getElementById('modal-proof-channel');
+      const noteEl = document.getElementById('modal-proof-note');
+      const channel = channelEl ? channelEl.value : '';
+      const note = noteEl ? noteEl.value.trim() : '';
+      return `${orderId}|${draft.fileName}|${draft.dataUrl.length}|${channel}|${note}`;
+    }
+
     function clearModalPaymentProof() {
       window._modalProofDraft = null;
+      window._modalProofUploadedSignature = '';
       const inputEl = document.getElementById('modal-proof-file');
       const previewImg = document.getElementById('modal-proof-preview-img');
       const dropzone = document.getElementById('modal-proof-dropzone');
@@ -1553,11 +1568,11 @@
 
       if (!draft || !draft.dataUrl) {
         showModalProofFeedback('error', 'Pilih foto bukti pembayaran terlebih dahulu sebelum mengirim.');
-        return;
+        return false;
       }
       if (!orderId || !window.DrizzleApp || !window.DrizzleApp.submitPaymentProof) {
         showModalProofFeedback('error', 'Kode pesanan belum siap. Silakan muat ulang halaman jika masalah berlanjut.');
-        return;
+        return false;
       }
 
       const channelEl = document.getElementById('modal-proof-channel');
@@ -1585,6 +1600,7 @@
       }
 
       if (res && res.success) {
+        window._modalProofUploadedSignature = getModalProofSignature(draft);
         if (submitBtn) submitBtn.innerHTML = '<span>✓ Bukti Tersimpan — Klik untuk Kirim Ulang</span>';
         const syncNote = res.remoteSynced
           ? ' dan disinkronkan ke server studio'
@@ -1597,9 +1613,44 @@
           window._modalOrderWaPayload.proofChannel = channel;
           updateModalWaLink();
         }
+        return true;
       } else {
         if (submitBtn) submitBtn.innerHTML = '<span>📤 Kirim &amp; Simpan Bukti Pembayaran</span>';
         showModalProofFeedback('error', (res && res.reason) || 'Gagal menyimpan foto bukti pembayaran.');
+        return false;
+      }
+    }
+
+    async function submitAndFinishOrderModal() {
+      const finishBtn = document.getElementById('modal-finish-home-btn');
+      const originalHtml = finishBtn ? finishBtn.innerHTML : '';
+      if (finishBtn) {
+        finishBtn.disabled = true;
+        finishBtn.classList.add('opacity-75', 'cursor-wait');
+        finishBtn.innerHTML = '<span>⏳ Menyimpan &amp; Menyelesaikan...</span>';
+      }
+      try {
+        const draft = window._modalProofDraft;
+        if (draft && draft.dataUrl) {
+          const sig = getModalProofSignature(draft);
+          if (!sig || sig !== window._modalProofUploadedSignature) {
+            const uploadedOk = await submitModalPaymentProof();
+            if (!uploadedOk) {
+              const sec = document.getElementById('modal-proof-section');
+              if (sec && typeof sec.scrollIntoView === 'function') {
+                sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+              return;
+            }
+          }
+        }
+        window.location.href = 'index.html';
+      } finally {
+        if (finishBtn) {
+          finishBtn.disabled = false;
+          finishBtn.classList.remove('opacity-75', 'cursor-wait');
+          finishBtn.innerHTML = originalHtml;
+        }
       }
     }
 
