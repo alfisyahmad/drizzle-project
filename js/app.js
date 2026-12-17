@@ -376,104 +376,6 @@ function isAdminContext() {
   return false;
 }
 
-function getAdminSessionHeaders(extra = {}) {
-  const headers = Object.assign({}, extra);
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      const key = sessionStorage.getItem('drizzle_admin_api_key');
-      if (key && key.trim()) {
-        headers['X-Admin-Key'] = key.trim();
-      }
-    }
-  } catch (_) {}
-  return headers;
-}
-
-function setAdminSessionKey(key) {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      if (key && String(key).trim()) {
-        sessionStorage.setItem('drizzle_admin_api_key', String(key).trim());
-      } else {
-        sessionStorage.removeItem('drizzle_admin_api_key');
-      }
-    }
-  } catch (_) {}
-}
-
-function getAdminSessionKey() {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      return (sessionStorage.getItem('drizzle_admin_api_key') || '').trim();
-    }
-  } catch (_) {}
-  return '';
-}
-
-function clearAdminSessionKey() {
-  setAdminSessionKey('');
-}
-
-async function checkRemoteAuthStatus() {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') {
-    return { online: false, authProtected: false, authConfigured: false };
-  }
-  try {
-    const res = await fetch('/api/health', { cache: 'no-store' });
-    if (!res.ok) return { online: false, authProtected: false, authConfigured: false };
-    const json = await res.json();
-    return {
-      online: true,
-      authProtected: Boolean(json && json.authProtected),
-      authConfigured: Boolean(json && json.authConfigured)
-    };
-  } catch (_) {
-    return { online: false, authProtected: false, authConfigured: false };
-  }
-}
-
-async function verifyAdminKeyWithRemote(candidateKey) {
-  const cleanKey = String(candidateKey || '').trim();
-  if (!cleanKey) {
-    return { ok: false, authorized: false, message: 'Kunci admin (ADMIN_API_KEY) wajib diisi.' };
-  }
-  if (typeof fetch !== 'function') {
-    return { ok: false, offline: true, message: 'Fitur verifikasi jaringan tidak tersedia.' };
-  }
-  try {
-    const res = await fetch('/api/admin/verify', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Admin-Key': cleanKey
-      },
-      body: JSON.stringify({ action: 'verify' }),
-      cache: 'no-store'
-    });
-    const json = await res.json().catch(() => null);
-    if (res.ok && json && json.ok) {
-      setAdminSessionKey(cleanKey);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthVerified'));
-      }
-      return { ok: true, authorized: true, message: 'Autentikasi admin berhasil.' };
-    }
-    return {
-      ok: false,
-      authorized: false,
-      misconfigured: Boolean(json && json.authMisconfigured),
-      status: res.status,
-      message: (json && json.error) ? json.error : 'Kunci admin tidak valid atau akses ditolak.'
-    };
-  } catch (_) {
-    return {
-      ok: false,
-      offline: true,
-      message: 'Tidak dapat terhubung ke Cloudflare Worker (mode lokal/offline).'
-    };
-  }
-}
-
 function logActivity(db, action, summary, meta = {}) {
   if (!db || typeof db !== 'object') return;
   if (!Array.isArray(db.activityLogs)) db.activityLogs = [];
@@ -739,21 +641,10 @@ function pushToRemoteD1(data) {
     try {
       const res = await fetch('/api/db', {
         method: 'PUT',
-        headers: getAdminSessionHeaders({ 'Content-Type': 'application/json' }),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: payloadToSend }),
         keepalive: true
       });
-      if (res.status === 401 || res.status === 503) {
-        const errJson = await res.json().catch(() => null);
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
-          detail: {
-            status: res.status,
-            misconfigured: Boolean(errJson && errJson.authMisconfigured),
-            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk sinkronisasi Cloudflare D1.'
-          }
-        }));
-        return false;
-      }
       if (res.ok) {
         _d1LastSyncedJson = serialized;
         return true;
@@ -801,20 +692,8 @@ async function syncFromRemote(force = false) {
   _d1SyncInFlight = (async () => {
     try {
       const res = await fetch('/api/db', {
-        cache: 'no-store',
-        headers: getAdminSessionHeaders()
+        cache: 'no-store'
       });
-      if (res.status === 401 || res.status === 503) {
-        const errJson = await res.json().catch(() => null);
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
-          detail: {
-            status: res.status,
-            misconfigured: Boolean(errJson && errJson.authMisconfigured),
-            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk memuat data dari Cloudflare D1.'
-          }
-        }));
-        return null;
-      }
       if (!res.ok) return null;
       const json = await res.json();
       if (!json || !json.ok) return null;
@@ -946,21 +825,10 @@ function resetTransactionData() {
   if (typeof fetch === 'function' && isAdminContext()) {
     fetch('/api/reset', {
       method: 'POST',
-      headers: getAdminSessionHeaders({ 'Content-Type': 'application/json' }),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ data: db }),
       keepalive: true
-    }).then(async (res) => {
-      if (res.status === 401 || res.status === 503) {
-        const errJson = await res.json().catch(() => null);
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
-          detail: {
-            status: res.status,
-            misconfigured: Boolean(errJson && errJson.authMisconfigured),
-            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk mereset Cloudflare D1.'
-          }
-        }));
-        return;
-      }
+    }).then((res) => {
       if (res.ok) _d1LastSyncedJson = JSON.stringify(db);
     }).catch((err) => {
       console.warn('[DrizzleOS] D1 reset skipped:', err);
@@ -973,22 +841,12 @@ async function resetRemoteAndLocal() {
   purgeLegacyCaches();
   try {
     if (typeof fetch === 'function' && isAdminContext()) {
-      const res = await fetch('/api/reset', {
+      await fetch('/api/reset', {
         method: 'POST',
-        headers: getAdminSessionHeaders({ 'Content-Type': 'application/json' }),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
         keepalive: true
       });
-      if (res.status === 401 || res.status === 503) {
-        const errJson = await res.json().catch(() => null);
-        window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
-          detail: {
-            status: res.status,
-            misconfigured: Boolean(errJson && errJson.authMisconfigured),
-            error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk mereset Cloudflare D1.'
-          }
-        }));
-      }
     }
   } catch (err) {
     console.warn('[DrizzleOS] D1 reset skipped:', err);
@@ -2783,11 +2641,6 @@ window.DrizzleApp = {
   submitPublicOrderToRemote,
   flushRemoteSync,
   resetRemoteAndLocal,
-  setAdminSessionKey,
-  getAdminSessionKey,
-  clearAdminSessionKey,
-  checkRemoteAuthStatus,
-  verifyAdminKeyWithRemote,
   isAdminContext,
   logActivity,
   showToast,

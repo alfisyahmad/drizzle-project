@@ -120,36 +120,6 @@
     </div>
   </header>
 
-  <!-- ==================== ADMIN AUTH GATE (HANYA AKTIF JIKA WORKER TERPROTEKSI) ==================== -->
-  <section id="admin-auth-gate" class="hidden max-w-md mx-auto my-12 px-4 w-full flex-1 flex items-center justify-center">
-    <div class="w-full bg-card border-2 border-espresso/40 rounded-2xl p-6 sm:p-7 shadow-[5px_5px_0_0_#C4B299] space-y-4">
-      <div class="flex items-center gap-3 pb-3 border-b border-borderCard">
-        <div class="w-10 h-10 rounded-xl bg-brandLight border border-brand/30 text-brand flex items-center justify-center text-lg font-bold">🔐</div>
-        <div>
-          <span class="text-[10px] font-mono font-bold text-brand uppercase tracking-wider block">Autentikasi Admin Diperlukan</span>
-          <h2 class="font-serif text-xl font-bold text-dark">Masuk Dashboard DrizzleOS</h2>
-        </div>
-      </div>
-      <p id="admin-auth-gate-desc" class="text-xs text-muted leading-relaxed">
-        Endpoint admin dilindungi oleh kunci rahasia server (<code>ADMIN_API_KEY</code>). Masukkan kunci admin untuk membuka data pelanggan, Kanban produksi, SCM, dan Catatan Keuangan.
-      </p>
-      <form onsubmit="submitAdminAuthGate(event)" class="space-y-3 text-xs">
-        <div>
-          <label for="admin-gate-key-input" class="block font-semibold text-dark mb-1">Kunci Admin (ADMIN_API_KEY) *</label>
-          <input type="password" id="admin-gate-key-input" required autocomplete="current-password" placeholder="Masukkan ADMIN_API_KEY..." class="w-full bg-canvas border border-borderCard rounded-lg px-3.5 py-2.5 text-xs text-dark font-mono focus:outline-none focus:border-brand">
-        </div>
-        <p id="admin-auth-gate-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5 font-semibold"></p>
-        <button type="submit" id="admin-gate-submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-brand hover:bg-brandDark text-white font-bold transition shadow-sm">
-          Verifikasi &amp; Buka Dashboard &rarr;
-        </button>
-      </form>
-      <div class="pt-2 border-t border-borderCard flex items-center justify-between text-[11px] font-mono text-muted">
-        <span>Disimpan aman di <code>sessionStorage</code></span>
-        <a href="index.html" class="text-brand hover:underline font-semibold">&larr; Kembali ke Beranda</a>
-      </div>
-    </div>
-  </section>
-
   <!-- ==================== MAIN DASHBOARD ==================== -->
   <main id="admin-main-content" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-7">
     
@@ -180,22 +150,7 @@
         <button onclick="resetDatabaseToDefault()" class="text-xs font-semibold px-3.5 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg hover:bg-rose-100 transition shadow-sm">
           Reset DB Default
         </button>
-        <button id="btn-lock-admin-session" onclick="lockAdminSession()" class="hidden text-xs font-semibold px-3 py-2 bg-dark text-white rounded-lg hover:bg-espresso transition shadow-sm" title="Kunci sesi admin dan bersihkan kunci dari sessionStorage">
-          🔒 Kunci Sesi
-        </button>
       </div>
-    </div>
-
-    <!-- Optional Worker Secret Auth Banner (Only visible if Cloudflare Worker ADMIN_API_KEY is active and returns 401) -->
-    <div id="admin-d1-auth-banner" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-      <div>
-        <strong class="font-bold text-amber-900 block">🔐 Sinkronisasi Cloudflare D1 Dilindungi Secret (ADMIN_API_KEY)</strong>
-        <span class="text-amber-800">Masukkan Admin API Key (disimpan hanya pada <code>sessionStorage</code> tab ini) untuk mengaktifkan sync jarak jauh ke D1.</span>
-      </div>
-      <form onsubmit="submitWorkerAdminKey(event)" class="flex items-center gap-2">
-        <input type="password" id="worker-admin-key-input" placeholder="Masukkan ADMIN_API_KEY..." class="bg-card border border-amber-300 rounded-lg px-3 py-1.5 text-xs text-dark font-mono focus:outline-none focus:border-brand">
-        <button type="submit" class="px-3 py-1.5 rounded-lg bg-brand hover:bg-brandDark text-white font-bold transition whitespace-nowrap">Aktifkan Sync</button>
-      </form>
     </div>
 
     <!-- 4 KPI CARDS (DrizzleOS Executive Dashboard) -->
@@ -1382,109 +1337,6 @@
     // Anti-XSS Sanitizer helper
     const esc = (s) => (window.DrizzleApp && window.DrizzleApp.escapeHTML) ? window.DrizzleApp.escapeHTML(s) : String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-    // Admin Session Authentication Gate (Enforced when Worker ADMIN_API_KEY / production protection active)
-    let isAdminAuthProtected = false;
-    let isAdminSessionUnlocked = false;
-
-    function setDashboardLockedState(locked, message = '', misconfigured = false) {
-      isAdminSessionUnlocked = !locked;
-      const gate = document.getElementById('admin-auth-gate');
-      const mainEl = document.getElementById('admin-main-content');
-      const lockBtn = document.getElementById('btn-lock-admin-session');
-      const errEl = document.getElementById('admin-auth-gate-error');
-      const descEl = document.getElementById('admin-auth-gate-desc');
-
-      if (gate) gate.classList.toggle('hidden', !locked);
-      if (mainEl) mainEl.classList.toggle('hidden', locked);
-      if (lockBtn) lockBtn.classList.toggle('hidden', locked || !isAdminAuthProtected);
-
-      if (descEl && misconfigured) {
-        descEl.textContent = 'Server Worker berjalan di lingkungan produksi, tetapi secret ADMIN_API_KEY belum dikonfigurasi. Atur ADMIN_API_KEY melalui Cloudflare Wrangler Secret terlebih dahulu.';
-      }
-      if (errEl) {
-        if (message) {
-          errEl.textContent = message;
-          errEl.classList.remove('hidden');
-        } else {
-          errEl.textContent = '';
-          errEl.classList.add('hidden');
-        }
-      }
-    }
-
-    function requireAdminSession() {
-      if (!isAdminAuthProtected || isAdminSessionUnlocked) return true;
-      setDashboardLockedState(true, 'Sesi admin belum terautentikasi. Masukkan kunci admin untuk melanjutkan.');
-      return false;
-    }
-
-    async function checkAdminAuth() {
-      if (!window.DrizzleApp || !window.DrizzleApp.checkRemoteAuthStatus) {
-        setDashboardLockedState(false);
-        return true;
-      }
-      const status = await window.DrizzleApp.checkRemoteAuthStatus();
-      isAdminAuthProtected = Boolean(status && status.online && status.authProtected);
-
-      if (!isAdminAuthProtected) {
-        setDashboardLockedState(false);
-        return true;
-      }
-
-      const existingKey = window.DrizzleApp.getAdminSessionKey ? window.DrizzleApp.getAdminSessionKey() : '';
-      if (existingKey && window.DrizzleApp.verifyAdminKeyWithRemote) {
-        const res = await window.DrizzleApp.verifyAdminKeyWithRemote(existingKey);
-        if (res && res.ok) {
-          setDashboardLockedState(false);
-          return true;
-        }
-        if (window.DrizzleApp.clearAdminSessionKey) window.DrizzleApp.clearAdminSessionKey();
-        setDashboardLockedState(true, (res && res.message) || 'Sesi admin kedaluwarsa atau kunci tidak valid.', Boolean(res && res.misconfigured));
-        return false;
-      }
-
-      setDashboardLockedState(true, status.authConfigured === false ? 'ADMIN_API_KEY belum dikonfigurasi pada Cloudflare Worker.' : '', status.authConfigured === false);
-      return false;
-    }
-
-    async function submitAdminAuthGate(e) {
-      if (e) e.preventDefault();
-      if (!window.DrizzleApp || !window.DrizzleApp.verifyAdminKeyWithRemote) return;
-      const input = document.getElementById('admin-gate-key-input');
-      const submitBtn = document.getElementById('admin-gate-submit-btn');
-      const key = input ? input.value.trim() : '';
-      if (!key) {
-        setDashboardLockedState(true, 'Kunci admin (ADMIN_API_KEY) wajib diisi.');
-        return;
-      }
-      if (submitBtn) submitBtn.disabled = true;
-      const res = await window.DrizzleApp.verifyAdminKeyWithRemote(key);
-      if (submitBtn) submitBtn.disabled = false;
-
-      if (res && res.ok) {
-        if (input) input.value = '';
-        setDashboardLockedState(false);
-        const banner = document.getElementById('admin-d1-auth-banner');
-        if (banner) banner.classList.add('hidden');
-        await window.DrizzleApp.syncFromRemote(true);
-        renderAll();
-        window.DrizzleApp.showToast('Sesi admin terverifikasi ✓', 'success');
-      } else {
-        if (window.DrizzleApp.clearAdminSessionKey) window.DrizzleApp.clearAdminSessionKey();
-        setDashboardLockedState(true, (res && res.message) || 'Kunci admin tidak valid atau akses ditolak.', Boolean(res && res.misconfigured));
-      }
-    }
-
-    function lockAdminSession() {
-      if (window.DrizzleApp && window.DrizzleApp.clearAdminSessionKey) {
-        window.DrizzleApp.clearAdminSessionKey();
-      }
-      setDashboardLockedState(true, 'Sesi admin telah dikunci. Masukkan kembali ADMIN_API_KEY untuk melanjutkan.');
-      if (window.DrizzleApp && window.DrizzleApp.showToast) {
-        window.DrizzleApp.showToast('Sesi admin dikunci', 'info');
-      }
-    }
-
     let activeTab = 'kanban';
 
     function switchTab(tabId) {
@@ -1506,7 +1358,6 @@
     }
 
     async function resetDatabaseToDefault() {
-      if (!requireAdminSession()) return;
       if (confirm('Apakah Anda yakin ingin mereset seluruh database DrizzleOS ke kondisi bersih (mulai dari 0 transaksi)?')) {
         if (window.DrizzleApp && window.DrizzleApp.resetRemoteAndLocal) {
           await window.DrizzleApp.resetRemoteAndLocal();
@@ -1521,7 +1372,6 @@
     }
 
     function renderAll() {
-      if (isAdminAuthProtected && !isAdminSessionUnlocked) return;
       const db = window.DrizzleApp.getDB();
       renderKPICards(db);
       if (window.DrizzleFinance && window.DrizzleFinance.renderBusinessLineChart) {
@@ -1774,7 +1624,6 @@
     }
 
     function advanceStage(orderId, targetStage) {
-      if (!requireAdminSession()) return;
       const res = window.DrizzleApp.moveKanbanStage(orderId, targetStage);
       if (res && !res.success) {
         alert(res.reason || 'Gagal memindahkan tahap pesanan.');
@@ -1785,7 +1634,6 @@
 
     // Modal Catat Pembayaran Fleksibel & Verifikasi DP 50% (Skenario 4)
     function verifyDP50Fast(orderId) {
-      if (!requireAdminSession()) return;
       const db = window.DrizzleApp.getDB();
       const order = (db.orders || []).find(o => o.orderId === orderId);
       if (!order) return;
@@ -1812,7 +1660,6 @@
 
     let currentPaymentOrderId = null;
     function openPaymentModal(orderId) {
-      if (!requireAdminSession()) return;
       currentPaymentOrderId = orderId;
       const db = window.DrizzleApp.getDB();
       const order = (db.orders || []).find(o => o.orderId === orderId);
@@ -1864,7 +1711,6 @@
     }
 
     function confirmPayment() {
-      if (!requireAdminSession()) return;
       const rawAmount = document.getElementById('payment-amount-input').value;
       const amount = Number(rawAmount);
       const note = document.getElementById('payment-note-input').value.trim();
@@ -1887,7 +1733,6 @@
 
     // Modal Pembatalan & Retur Pesanan (Skenario 6)
     function openCancelModal(orderId) {
-      if (!requireAdminSession()) return;
       const reason = prompt(`Masukkan alasan pembatalan pesanan ${orderId}:\n(Stok bahan di gudang SCM akan otomatis dikembalikan, dan jika sudah ada pembayaran akan dicatat REFUND di kas ERP)`);
       if (reason !== null) {
         if (window.DrizzleApp && window.DrizzleApp.cancelOrder) {
@@ -1902,7 +1747,6 @@
     }
 
     function openReturnModal(orderId) {
-      if (!requireAdminSession()) return;
       const reason = prompt(`Masukkan alasan retur pesanan ${orderId}:\n(Barang retur akan dicatat di gudang SCM)`);
       if (reason !== null) {
         const refundStr = prompt('Masukkan nominal refund yang dikembalikan ke pelanggan (Rp):\n(Isi 0 jika tidak ada pengembalian dana)', '0');
@@ -1924,7 +1768,6 @@
     }
 
     function resetTransactionData() {
-      if (!requireAdminSession()) return;
       if (confirm('Apakah Anda yakin ingin mengosongkan seluruh data transaksi (Pesanan, Pelanggan, PO, dan Buku Kas)?\n\n✓ Master data layanan (5 produk) dan inventaris stok gudang tetap utuh.\n✓ Mulai dari 0 pesanan siap pakai operasional nyata.')) {
         if (window.DrizzleApp && window.DrizzleApp.resetTransactionData) {
           window.DrizzleApp.resetTransactionData();
@@ -1939,7 +1782,6 @@
 
     // Resi Modal
     function openResiModal(orderId) {
-      if (!requireAdminSession()) return;
       const db = window.DrizzleApp.getDB();
       const order = db.orders.find(o => o.orderId === orderId);
       if (!order) return;
@@ -1952,7 +1794,6 @@
 
     document.getElementById('resi-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!requireAdminSession()) return;
       const orderId = document.getElementById('resi-order-id').value;
       const carrier = document.getElementById('resi-carrier').value;
       const resi = document.getElementById('resi-number').value.trim();
@@ -2288,7 +2129,6 @@
 
     document.getElementById('po-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!requireAdminSession()) return;
       const matId = document.getElementById('po-mat-select').value;
       const qty = Number(document.getElementById('po-qty').value);
       const vendor = document.getElementById('po-vendor').value.trim();
@@ -2311,7 +2151,6 @@
     });
 
     function triggerAutoPOAll() {
-      if (!requireAdminSession()) return;
       const db = window.DrizzleApp.getDB();
       const lowMaterials = (db.materials || []).filter(m => m.currentStock <= m.minThreshold);
       if (lowMaterials.length === 0) {
@@ -2327,7 +2166,6 @@
     }
 
     function receivePO(poId) {
-      if (!requireAdminSession()) return;
       const res = window.DrizzleApp.receivePurchaseOrder(poId);
       if (res.success) {
         alert(`Barang dari PO ${poId} berhasil diterima di gudang Drizzle!\nStok ${res.material ? (res.material.materialName || res.material.name) : ''} bertambah +${res.po.qtyOrdered} ${res.po.unit}.\nBiaya ${window.DrizzleApp.formatRupiah(res.po.totalCost)} otomatis dicatat sebagai pengeluaran (EXPENSE) di Buku Kas.`);
@@ -2389,24 +2227,9 @@
     }
 
     async function refreshAuditLogsFromWorker() {
-      if (!requireAdminSession()) return;
       if (typeof fetch !== 'function') return;
       try {
-        const headers = {};
-        const key = window.DrizzleApp && window.DrizzleApp.getAdminSessionKey ? window.DrizzleApp.getAdminSessionKey() : '';
-        if (key) headers['X-Admin-Key'] = key;
-        const res = await fetch('/api/audit-logs?limit=150', { cache: 'no-store', headers });
-        if (res.status === 401 || res.status === 503) {
-          const errJson = await res.json().catch(() => null);
-          window.dispatchEvent(new CustomEvent('drizzle:adminAuthRequired', {
-            detail: {
-              status: res.status,
-              misconfigured: Boolean(errJson && errJson.authMisconfigured),
-              error: (errJson && errJson.error) || 'Autentikasi admin diperlukan untuk memuat log audit.'
-            }
-          }));
-          return;
-        }
+        const res = await fetch('/api/audit-logs?limit=150', { cache: 'no-store' });
         const json = await res.json().catch(() => null);
         if (res.ok && json && json.ok && Array.isArray(json.logs)) {
           remoteAuditLogsCache = json.logs;
@@ -2551,18 +2374,15 @@
     });
 
     // Init
-    document.addEventListener('DOMContentLoaded', async () => {
-      const unlocked = await checkAdminAuth();
-      if (unlocked) {
-        renderAll();
-      }
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
 
       // Show Live Sync badge
       const liveBadge = document.getElementById('live-sync-badge');
       if (liveBadge) liveBadge.classList.remove('hidden');
 
       // ── drizzle:sync listener (same-tab reactive updates) ──────────────────
-      window.addEventListener('drizzle:sync', (e) => {
+      window.addEventListener('drizzle:sync', () => {
         remoteAuditLogsCache = null;
         renderAll();
         if (liveBadge) {
@@ -2583,38 +2403,7 @@
           }
         }
       });
-
-      // ── Worker ADMIN_API_KEY prompt gate / banner ────────────────────────
-      window.addEventListener('drizzle:adminAuthRequired', (e) => {
-        const detail = (e && e.detail) || {};
-        isAdminAuthProtected = true;
-        setDashboardLockedState(true, detail.error || 'Autentikasi admin diperlukan.', Boolean(detail.misconfigured));
-        const banner = document.getElementById('admin-d1-auth-banner');
-        if (banner) banner.classList.remove('hidden');
-      });
     });
-
-    async function submitWorkerAdminKey(e) {
-      if (e) e.preventDefault();
-      const input = document.getElementById('worker-admin-key-input');
-      const key = input ? input.value.trim() : '';
-      if (!key || !window.DrizzleApp) return;
-      const res = window.DrizzleApp.verifyAdminKeyWithRemote
-        ? await window.DrizzleApp.verifyAdminKeyWithRemote(key)
-        : { ok: false };
-      if (input) input.value = '';
-      if (res && res.ok) {
-        setDashboardLockedState(false);
-        const banner = document.getElementById('admin-d1-auth-banner');
-        if (banner) banner.classList.add('hidden');
-        await window.DrizzleApp.syncFromRemote(true);
-        renderAll();
-        window.DrizzleApp.showToast('Sync D1 terautentikasi ✓', 'success');
-      } else {
-        if (window.DrizzleApp.clearAdminSessionKey) window.DrizzleApp.clearAdminSessionKey();
-        window.DrizzleApp.showToast((res && res.message) || 'Admin API Key tidak valid untuk Worker D1', 'danger');
-      }
-    }
   </script>
 </body>
 </html>

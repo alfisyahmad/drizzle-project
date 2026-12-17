@@ -189,45 +189,6 @@ function sanitizeOrderForTracking(order) {
   };
 }
 
-function constantTimeEqual(a, b) {
-  const strA = String(a || '');
-  const strB = String(b || '');
-  if (strA.length !== strB.length) return false;
-  let diff = 0;
-  for (let i = 0; i < strA.length; i++) {
-    diff |= strA.charCodeAt(i) ^ strB.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
-function getProvidedAdminKey(request) {
-  const xKey = request.headers.get('X-Admin-Key');
-  if (xKey) return xKey.trim();
-  const auth = request.headers.get('Authorization') || '';
-  if (auth.toLowerCase().startsWith('bearer ')) {
-    return auth.slice(7).trim();
-  }
-  return '';
-}
-
-function isLocalHostname(url) {
-  const host = (url && url.hostname ? url.hostname : '').toLowerCase();
-  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
-}
-
-function isAdminAuthorized(request, env, url) {
-  const secret = env && env.ADMIN_API_KEY ? String(env.ADMIN_API_KEY).trim() : '';
-  if (!secret) {
-    // Fail-closed di environment produksi non-localhost jika ADMIN_API_KEY belum dikonfigurasi
-    if (!isLocalHostname(url)) {
-      return { configured: false, authorized: false, misconfigured: true };
-    }
-    return { configured: false, authorized: true, misconfigured: false };
-  }
-  const provided = getProvidedAdminKey(request);
-  return { configured: true, authorized: Boolean(provided) && constantTimeEqual(provided, secret), misconfigured: false };
-}
-
 function isOriginAllowed(request, url, env) {
   const origin = request.headers.get('Origin');
   const extra = env && env.ALLOWED_ORIGINS ? String(env.ALLOWED_ORIGINS) : '';
@@ -826,22 +787,6 @@ function searchOrdersInState(state, rawQuery) {
   return null;
 }
 
-function adminAuthErrorResponse(auth) {
-  if (auth && auth.misconfigured) {
-    return jsonResponse({
-      ok: false,
-      error: 'Akses admin dinonaktifkan: secret ADMIN_API_KEY belum dikonfigurasi pada Cloudflare Worker.',
-      authRequired: true,
-      authMisconfigured: true
-    }, 503);
-  }
-  return jsonResponse({
-    ok: false,
-    error: 'Akses ditolak: kunci admin (ADMIN_API_KEY) belum dimasukkan atau tidak valid.',
-    authRequired: true
-  }, 401);
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -862,35 +807,14 @@ export default {
           const tablesRes = await env.DB.prepare(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
           ).all();
-          const hasSecret = Boolean(env && env.ADMIN_API_KEY && String(env.ADMIN_API_KEY).trim().length > 0);
-          const isLocal = isLocalHostname(url);
           return jsonResponse({
             ok: true,
             database: 'drizzle-db',
-            authProtected: hasSecret || !isLocal,
-            authConfigured: hasSecret,
             tables: (tablesRes.results || []).map((r) => r.name)
           });
         }
 
-        if (path === '/api/admin/verify' && (request.method === 'GET' || request.method === 'POST')) {
-          const auth = isAdminAuthorized(request, env, url);
-          if (!auth.authorized) {
-            return adminAuthErrorResponse(auth);
-          }
-          return jsonResponse({
-            ok: true,
-            authorized: true,
-            configured: auth.configured
-          });
-        }
-
         if (path === '/api/db' && request.method === 'GET') {
-          const auth = isAdminAuthorized(request, env, url);
-          if (!auth.authorized) {
-            return adminAuthErrorResponse(auth);
-          }
-
           await ensureStateTable(env.DB);
           const row = await env.DB.prepare(
             'SELECT payload, updated_at FROM drizzle_state WHERE state_key = ?'
@@ -909,10 +833,6 @@ export default {
         }
 
         if (path === '/api/db' && request.method === 'PUT') {
-          const auth = isAdminAuthorized(request, env, url);
-          if (!auth.authorized) {
-            return adminAuthErrorResponse(auth);
-          }
           if (!hasJsonContentType(request)) {
             return jsonResponse({ ok: false, error: 'Header Content-Type harus application/json.' }, 415);
           }
@@ -1179,10 +1099,6 @@ export default {
         }
 
         if (path === '/api/audit-logs' && request.method === 'GET') {
-          const auth = isAdminAuthorized(request, env, url);
-          if (!auth.authorized) {
-            return adminAuthErrorResponse(auth);
-          }
           await ensureStateTable(env.DB);
           const limit = Math.min(300, Math.max(1, parseInt(url.searchParams.get('limit') || '100', 10) || 100));
           const orderFilter = sanitizeText(url.searchParams.get('orderId') || '', 50).toUpperCase();
@@ -1209,10 +1125,6 @@ export default {
         }
 
         if (path === '/api/reset' && request.method === 'POST') {
-          const auth = isAdminAuthorized(request, env, url);
-          if (!auth.authorized) {
-            return adminAuthErrorResponse(auth);
-          }
           if (!hasJsonContentType(request)) {
             return jsonResponse({ ok: false, error: 'Header Content-Type harus application/json.' }, 415);
           }
