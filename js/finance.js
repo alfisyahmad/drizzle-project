@@ -833,7 +833,7 @@
       <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-borderCard text-xs">
         <div class="flex gap-2">
           <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal(); openSPKModal('${esc(order.orderId)}')" class="px-3 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">🖨️ Lihat SPK</button>
-          <a href="tracking.html?code=${encodeURIComponent(order.orderId)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-brandLight text-brand border border-brand/30 font-bold">🔍 Lacak Pesanan &rarr;</a>
+          <a href="tracking.html?code=${encodeURIComponent(order.orderId)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#FF791D] hover:bg-[#E0630B] active:bg-[#CC783F] text-white border border-[#33302D] font-bold transition shadow-[2px_2px_0_0_#665448] inline-flex items-center gap-1">🔍 Lacak Pesanan &rarr;</a>
         </div>
         <button type="button" onclick="window.DrizzleFinance.closeOrderDetailModal()" class="px-4 py-1.5 rounded-lg bg-canvas border border-borderCard hover:border-dark font-semibold">Tutup</button>
       </div>
