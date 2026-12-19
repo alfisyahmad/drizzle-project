@@ -229,8 +229,10 @@ function isOriginAllowed(request, url, env) {
   const method = (request.method || 'GET').toUpperCase();
   const isMutating = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
 
+  const secFetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
   if (origin) {
-    if (origin !== url.origin && !allowedList.includes(origin)) {
+    const isWebViewNullSameOrigin = origin === 'null' && secFetchSite === 'same-origin';
+    if (!isWebViewNullSameOrigin && origin !== url.origin && !allowedList.includes(origin)) {
       return false;
     }
   } else if (isMutating) {
@@ -249,7 +251,6 @@ function isOriginAllowed(request, url, env) {
 
   // Tolak permintaan mutasi lintas situs (CSRF defense-in-depth)
   if (isMutating) {
-    const secFetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
     if (secFetchSite === 'cross-site' && (!origin || !allowedList.includes(origin))) {
       return false;
     }
@@ -333,10 +334,14 @@ function sanitizeText(val, maxLen = 300) {
   return String(val === null || val === undefined ? '' : val).replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, maxLen);
 }
 
+function getWorkerNowWibStr(withSeconds = false) {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, withSeconds ? 19 : 16).replace('T', ' ');
+}
+
 function appendWorkerActivityLog(state, action, summary, meta = {}) {
   if (!state || typeof state !== 'object') return;
   if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
-  const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const nowStr = getWorkerNowWibStr(true);
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
   state.activityLogs.unshift({
     logId: `LOG-${Date.now()}-${rand}`,
@@ -871,6 +876,26 @@ export default {
           });
         }
 
+        if (path === '/api/orders' && request.method === 'GET') {
+          await ensureStateTable(env.DB);
+          const row = await env.DB.prepare(
+            'SELECT payload, updated_at FROM drizzle_state WHERE state_key = ?'
+          ).bind(STATE_KEY).first();
+
+          if (!row) {
+            return jsonResponse({ ok: true, exists: false, orders: [], customers: [], updatedAt: null });
+          }
+
+          const state = JSON.parse(row.payload);
+          return jsonResponse({
+            ok: true,
+            exists: true,
+            orders: Array.isArray(state.orders) ? state.orders : [],
+            customers: Array.isArray(state.customers) ? state.customers : [],
+            updatedAt: row.updated_at
+          });
+        }
+
         if (path === '/api/db' && request.method === 'PUT') {
           if (!hasJsonContentType(request)) {
             return jsonResponse({ ok: false, error: 'Header Content-Type harus application/json.' }, 415);
@@ -889,6 +914,53 @@ export default {
             return jsonResponse({ ok: false, error: validationErr }, 400);
           }
 
+          // Cegah Admin menimpa pesanan baru dari HP yang masuk bersamaan sejak sinkronisasi terakhir
+          let mergedNewOrdersCount = 0;
+          const knownOrderIds = body && Array.isArray(body.knownOrderIds) ? body.knownOrderIds : null;
+          if (knownOrderIds) {
+            const existingRow = await env.DB.prepare(
+              'SELECT payload FROM drizzle_state WHERE state_key = ?'
+            ).bind(STATE_KEY).first();
+            if (existingRow && existingRow.payload) {
+              try {
+                const remoteState = JSON.parse(existingRow.payload);
+                const knownSet = new Set(knownOrderIds.map((id) => String(id || '').trim().toUpperCase()).filter(Boolean));
+                const clientOrderSet = new Set((Array.isArray(state.orders) ? state.orders : []).map((o) => String((o && o.orderId) || '').trim().toUpperCase()).filter(Boolean));
+                const remoteOrders = Array.isArray(remoteState.orders) ? remoteState.orders : [];
+                const missingRemoteOrders = remoteOrders.filter((o) => {
+                  const oid = String((o && o.orderId) || '').trim().toUpperCase();
+                  return oid && !knownSet.has(oid) && !clientOrderSet.has(oid);
+                });
+
+                if (missingRemoteOrders.length > 0) {
+                  if (!Array.isArray(state.orders)) state.orders = [];
+                  if (!Array.isArray(state.customers)) state.customers = [];
+                  if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+
+                  const remoteCustomers = Array.isArray(remoteState.customers) ? remoteState.customers : [];
+                  missingRemoteOrders.slice().reverse().forEach((ro) => {
+                    state.orders.unshift(ro);
+                    mergedNewOrdersCount += 1;
+                    const rc = remoteCustomers.find((c) => c && c.customerId === ro.customerId);
+                    if (rc && !state.customers.some((c) => c && c.customerId === rc.customerId)) {
+                      state.customers.push(rc);
+                    }
+                  });
+
+                  const clientLogIds = new Set(state.activityLogs.map((l) => l && l.logId).filter(Boolean));
+                  const missingOrderSet = new Set(missingRemoteOrders.map((o) => o.orderId));
+                  const remoteLogs = Array.isArray(remoteState.activityLogs) ? remoteState.activityLogs : [];
+                  remoteLogs.forEach((rl) => {
+                    if (rl && rl.logId && !clientLogIds.has(rl.logId) && (!rl.orderId || missingOrderSet.has(rl.orderId))) {
+                      state.activityLogs.unshift(rl);
+                    }
+                  });
+                  state.activityLogs = state.activityLogs.slice(0, 300);
+                }
+              } catch (_) {}
+            }
+          }
+
           const serialized = JSON.stringify(state);
           await env.DB.prepare(
             `INSERT INTO drizzle_state (state_key, payload, updated_at)
@@ -903,6 +975,8 @@ export default {
           return jsonResponse({
             ok: true,
             saved: true,
+            mergedNewOrdersCount,
+            data: mergedNewOrdersCount > 0 ? state : undefined,
             ordersCount: Array.isArray(state.orders) ? state.orders.length : 0,
             customersCount: Array.isArray(state.customers) ? state.customers.length : 0
           });
@@ -1046,7 +1120,7 @@ export default {
             orderId = generateServerNextOrderId(state.orders);
           }
 
-          const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          const nowStr = getWorkerNowWibStr(false);
           const dpAmount = Math.round(authoritativeTotalPrice * 0.5);
           let maxCustSeq = 0;
           state.customers.forEach((c) => {

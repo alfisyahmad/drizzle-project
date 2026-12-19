@@ -449,6 +449,9 @@
           <button type="button" id="btn-copy-code" class="flex-shrink-0 text-xs font-mono font-bold px-3.5 py-2 rounded-lg bg-card border border-borderCard hover:border-brand hover:text-brand transition shadow-xs">Salin</button>
         </div>
 
+        <!-- 1B. Status Sinkronisasi Server D1 -->
+        <div id="modal-remote-sync-banner" class="hidden rounded-xl px-3.5 py-2.5 text-[11px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border"></div>
+
         <!-- 2. Ringkasan Order & Tagihan DP 50% -->
         <div class="bg-canvas/70 border border-borderCard rounded-xl p-4 text-left text-xs space-y-3">
           <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-borderCard">
@@ -1167,6 +1170,8 @@
           let finalCustomer = customer;
           let finalTotalPrice = totalPrice;
           let finalDpAmount = dpAmount;
+          let orderRemoteSynced = false;
+          let orderRemoteError = '';
 
           // Sync & validasi otoritatif ke Cloudflare D1 (POST /api/orders)
           if (window.DrizzleApp.submitPublicOrderToRemote) {
@@ -1179,12 +1184,26 @@
               return;
             }
             if (remoteRes && remoteRes.ok) {
+              orderRemoteSynced = Boolean(remoteRes.remoteSynced);
               finalOrderId = remoteRes.orderId || tentativeOrderId;
               finalCustomer = remoteRes.customer || customer;
               const serverOrder = remoteRes.order || savedOrder;
               finalTotalPrice = Number(serverOrder.totalPrice ?? totalPrice);
               finalDpAmount = Number(serverOrder.dpAmount ?? dpAmount);
+            } else if (remoteRes) {
+              orderRemoteError = remoteRes.error || 'Koneksi ke server D1 terputus.';
             }
+          }
+
+          window._modalPendingRemoteSyncPayload = {
+            orderId: finalOrderId,
+            order: (window.DrizzleApp.getDB().orders || []).find(o => o.orderId === finalOrderId) || newOrder,
+            customer: finalCustomer,
+            remoteSynced: orderRemoteSynced,
+            error: orderRemoteError
+          };
+          if (typeof renderModalRemoteSyncBanner === 'function') {
+            renderModalRemoteSyncBanner(orderRemoteSynced, orderRemoteError);
           }
 
           // Update WhatsApp Send Button with pre-filled order details
@@ -1621,6 +1640,63 @@
       }
     }
 
+    function renderModalRemoteSyncBanner(synced, errorText = '') {
+      const banner = document.getElementById('modal-remote-sync-banner');
+      if (!banner) return;
+      banner.classList.remove('hidden');
+      if (synced) {
+        banner.className = 'rounded-xl px-3.5 py-2.5 text-[11px] flex items-center justify-between gap-2 border bg-emerald-50 border-emerald-200 text-emerald-800';
+        banner.innerHTML = '<span>✓ <strong>Tersinkron ke Server D1 Studio:</strong> Pesanan sudah masuk ke dashboard Admin &amp; pelacakan online.</span>';
+      } else {
+        banner.className = 'rounded-xl px-3.5 py-2.5 text-[11px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border bg-amber-50 border-amber-300 text-amber-900';
+        const safeErr = errorText ? ` (${window.DrizzleApp.escapeHTML(errorText)})` : '';
+        banner.innerHTML = `
+          <span>⚠️ <strong>Belum tersinkron ke Server D1${safeErr}.</strong> Pastikan internet aktif lalu kirim ulang agar muncul di Admin.</span>
+          <button type="button" id="btn-retry-remote-order" onclick="retryModalOrderRemoteSync()" class="flex-shrink-0 px-3 py-1.5 rounded-lg bg-[#FF791D] hover:bg-[#CC783F] text-white font-bold text-[11px] transition shadow-xs">
+            ↻ Kirim Ulang ke Server
+          </button>
+        `;
+      }
+    }
+
+    async function retryModalOrderRemoteSync() {
+      const pending = window._modalPendingRemoteSyncPayload;
+      if (!pending || !window.DrizzleApp || !window.DrizzleApp.submitPublicOrderToRemote) return false;
+      if (pending.remoteSynced) return true;
+
+      const retryBtn = document.getElementById('btn-retry-remote-order');
+      if (retryBtn) {
+        retryBtn.disabled = true;
+        retryBtn.textContent = 'Mengirim ke D1...';
+      }
+
+      const res = await window.DrizzleApp.submitPublicOrderToRemote(pending.order, pending.customer);
+      if (res && res.ok) {
+        const syncedOrderId = res.orderId || pending.orderId;
+        pending.remoteSynced = true;
+        pending.orderId = syncedOrderId;
+        pending.order = res.order || pending.order;
+        pending.customer = res.customer || pending.customer;
+        pending.error = '';
+
+        const codeEl = document.getElementById('modal-tracking-code');
+        const trackLinkEl = document.getElementById('modal-goto-tracking-btn');
+        if (codeEl) codeEl.textContent = syncedOrderId;
+        if (trackLinkEl) trackLinkEl.href = `tracking.html?code=${encodeURIComponent(syncedOrderId)}`;
+        if (window._modalOrderWaPayload) {
+          window._modalOrderWaPayload.orderId = syncedOrderId;
+          if (typeof updateModalWaLink === 'function') updateModalWaLink();
+        }
+        renderModalRemoteSyncBanner(true);
+        return true;
+      }
+
+      const errMsg = (res && res.error) || 'Gagal menghubungi server D1.';
+      pending.error = errMsg;
+      renderModalRemoteSyncBanner(false, errMsg);
+      return false;
+    }
+
     async function submitAndFinishOrderModal() {
       const finishBtn = document.getElementById('modal-finish-home-btn');
       const originalHtml = finishBtn ? finishBtn.innerHTML : '';
@@ -1630,6 +1706,19 @@
         finishBtn.innerHTML = '<span>⏳ Menyimpan &amp; Menyelesaikan...</span>';
       }
       try {
+        const pending = window._modalPendingRemoteSyncPayload;
+        if (pending && !pending.remoteSynced) {
+          const syncedNow = await retryModalOrderRemoteSync();
+          if (!syncedNow) {
+            const banner = document.getElementById('modal-remote-sync-banner');
+            if (banner && typeof banner.scrollIntoView === 'function') {
+              banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            alert('Pesanan belum berhasil terkirim ke server D1. Periksa koneksi internet Anda lalu tekan "Kirim Ulang ke Server".');
+            return;
+          }
+        }
+
         const draft = window._modalProofDraft;
         if (draft && draft.dataUrl) {
           const sig = getModalProofSignature(draft);

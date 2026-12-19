@@ -349,8 +349,7 @@ if (typeof window !== 'undefined') {
 
 // Helper: Phone Number Validator (Indonesian format 9-15 digits)
 function isValidPhoneNumber(phone) {
-  if (!phone) return false;
-  const digits = String(phone).replace(/\D/g, '');
+  const digits = cleanPhoneNumber(phone);
   return digits.length >= 9 && digits.length <= 15;
 }
 
@@ -382,7 +381,7 @@ function maskAddress(address) {
 
 function isAdminContext() {
   if (typeof window === 'undefined' || !window.location) return false;
-  const path = String(window.location.pathname || '').toLowerCase();
+  const path = String(window.location.pathname || '').toLowerCase().replace(/\/+$/, '');
   if (path.endsWith('/admin.html') || path === 'admin.html' || path.endsWith('/admin')) return true;
   if (typeof document !== 'undefined' && document.getElementById('tab-kanban')) return true;
   return false;
@@ -607,6 +606,15 @@ let _d1WriteChain = Promise.resolve();
 let _d1PendingWrites = 0;
 let _d1LatestQueuedData = null;
 let _d1LastSyncedJson = '';
+let _d1SyncedOrderIds = new Set();
+
+function recordSyncedOrderIds(data) {
+  if (!data || !Array.isArray(data.orders)) return;
+  data.orders.forEach((o) => {
+    const oid = o && o.orderId ? String(o.orderId).trim().toUpperCase() : '';
+    if (oid) _d1SyncedOrderIds.add(oid);
+  });
+}
 
 function normalizeDBStructure(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
@@ -654,11 +662,36 @@ function pushToRemoteD1(data) {
       const res = await fetch('/api/db', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: payloadToSend }),
+        body: JSON.stringify({
+          data: payloadToSend,
+          knownOrderIds: Array.from(_d1SyncedOrderIds)
+        }),
         keepalive: true
       });
       if (res.ok) {
+        const json = await res.json().catch(() => null);
+        if (json && json.mergedNewOrdersCount > 0 && json.data) {
+          const mergedData = normalizeDBStructure(json.data);
+          if (mergedData) {
+            const mergedSerialized = JSON.stringify(mergedData);
+            _d1LastSyncedJson = mergedSerialized;
+            recordSyncedOrderIds(mergedData);
+            try {
+              localStorage.setItem(DRIZZLE_SIM_DB_KEY, mergedSerialized);
+              window.dispatchEvent(new CustomEvent('drizzle:sync', {
+                detail: {
+                  message: `${json.mergedNewOrdersCount} pesanan baru dari HP disinkronkan dari D1.`,
+                  remote: true,
+                  timestamp: Date.now(),
+                  data: mergedData
+                }
+              }));
+            } catch (_) {}
+            return true;
+          }
+        }
         _d1LastSyncedJson = serialized;
+        recordSyncedOrderIds(payloadToSend);
         return true;
       }
     } catch (err) {
@@ -687,15 +720,33 @@ async function submitPublicOrderToRemote(order, customer) {
   const tentativeOrderId = String(order.orderId || '').trim().toUpperCase();
   const reqPromise = (async () => {
     try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          order: { ...order, autoAssignOrderId: true },
-          customer
-        }),
-        keepalive: true
+      const requestBody = JSON.stringify({
+        order: { ...order, autoAssignOrderId: true },
+        customer
       });
+
+      let res = null;
+      let lastNetErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          res = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: requestBody
+          });
+          if (res.status < 500 || attempt === 1) break;
+        } catch (err) {
+          lastNetErr = err;
+          res = null;
+          if (attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 400));
+          }
+        }
+      }
+
+      if (!res) {
+        throw lastNetErr || new Error('Gagal menghubungi server D1');
+      }
 
       let json = null;
       try {
@@ -803,8 +854,9 @@ async function syncFromRemote(force = false) {
 
   _d1SyncInFlight = (async () => {
     try {
-      const res = await fetch('/api/db', {
-        cache: 'no-store'
+      const res = await fetch(`/api/db?_ts=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
       });
       if (!res.ok) return null;
       const json = await res.json();
@@ -819,6 +871,7 @@ async function syncFromRemote(force = false) {
         const remoteSerialized = JSON.stringify(remoteData);
         const currentRaw = localStorage.getItem(DRIZZLE_SIM_DB_KEY);
         _d1LastSyncedJson = remoteSerialized;
+        recordSyncedOrderIds(remoteData);
 
         if (currentRaw !== remoteSerialized) {
           localStorage.setItem(DRIZZLE_SIM_DB_KEY, remoteSerialized);
