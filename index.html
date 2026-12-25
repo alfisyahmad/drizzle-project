@@ -84,7 +84,7 @@
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.18em] text-muted">
         <span>SOLO, INDONESIA &bull; EST. 2023</span>
         <span class="hidden sm:inline">Merch &amp; Creative Studio</span>
-        <span>EDISI LOOKBOOK &bull; KEMASAN 1:1</span>
+        <span>EDISI LOOKBOOK</span>
       </div>
     </div>
 
@@ -227,12 +227,6 @@
             <button onclick="filterServices('MERCH', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">Merchandise (3)</button>
             <button onclick="filterServices('DESIGN', this)" class="srv-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-canvas text-muted hover:text-dark border border-brand/30 hover:border-brand transition-all duration-200">Kreatif (7)</button>
           </div>
-        </div>
-
-        <!-- Packaging Banner Alert -->
-        <div class="mb-7 p-3.5 bg-cream/90 border border-brand/35 rounded-lg text-xs text-dark flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span>&#10003; <strong>Aturan Wajib Kemasan 1:1:</strong> Seluruh produk fisik apparel &amp; merchandise sudah termasuk kemasan eksklusif Polymailer/Box dan Thank You Card gratis.</span>
-          <a href="order.html" class="underline font-mono font-bold text-brand hover:text-brandDark whitespace-nowrap sm:ml-2 transition">Pesan Sekarang &rarr;</a>
         </div>
 
         <!-- Dynamic Service Cards Grid -->
@@ -398,20 +392,25 @@
         const card = document.createElement('div');
         card.className = 'bg-card border border-brand/35 rounded-xl p-5 flex flex-col justify-between hover:border-brand hover:-translate-y-0.5 transition-all duration-200 group shadow-[3px_3px_0_0_#C4B299] hover:shadow-[4px_4px_0_0_#D6C7B2]';
         
-        let packNotice = p.category === 'DESIGN' 
-          ? (p.basePrice === 0 
+        const packNotice = p.category === 'DESIGN'
+          ? (p.basePrice === 0
               ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cream text-brand border border-brand/30 font-bold">Gratis Min. 2 Lusin</span>`
               : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brandLight text-brand border border-brand/35 font-bold">Studio Creative</span>`)
-          : `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-brand text-white border border-brand font-bold">Include Packaging 1:1</span>`;
+          : '';
 
         const minText = p.minQty > 1 ? `Min ${Number(p.minQty) || 1} pcs` : (p.basePrice === 0 ? 'Min 2 Lusin' : 'Paket Desain');
+        const headerRowHtml = packNotice
+          ? `<div class="flex items-center justify-between gap-2 mb-2.5 min-h-[24px]">
+              ${packNotice}
+              <span class="text-[10px] font-mono text-secondaryLight font-semibold whitespace-nowrap">${esc(minText)}</span>
+            </div>`
+          : `<div class="flex items-center justify-start mb-2.5 min-h-[24px]">
+              <span class="inline-flex items-center text-[10px] font-mono px-2 py-0.5 rounded bg-canvas text-secondaryLight border border-brand/25 font-semibold whitespace-nowrap">${esc(minText)}</span>
+            </div>`;
 
         card.innerHTML = `
           <div>
-            <div class="flex justify-between items-start mb-2">
-              ${packNotice}
-              <span class="text-[10px] font-mono text-secondaryLight font-semibold">${esc(minText)}</span>
-            </div>
+            ${headerRowHtml}
             <h3 class="font-bold text-dark text-base group-hover:text-brand transition-colors mt-1">${esc(p.name)}</h3>
             <p class="text-xs text-muted mt-1.5 leading-relaxed">${esc(p.desc)}</p>
           </div>
